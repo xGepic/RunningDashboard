@@ -102,7 +102,9 @@ export class CalendarPage {
     };
   });
 
-  protected readonly reviewing = computed(() => this.view() === 'review' && this.selectedMonth() === null);
+  /** A Year in Review: a past year always, the current one only in December. */
+  protected readonly hasReview = computed(() => this.selectedYear() < new Date().getFullYear() || new Date().getMonth() === 11);
+  protected readonly reviewing = computed(() => this.view() === 'review' && this.selectedMonth() === null && this.hasReview());
   /** The Review, which the toolbar's "Download image" saves. */
   protected readonly reviewPanel = viewChild(YearReviewPanel);
 

@@ -584,10 +584,11 @@ describe('CalendarPage', () => {
       expect(rows).toEqual(expected);
     });
 
-    it('compares the current year so far with the same time last year', async () => {
-      const { element } = await openReview('/calendar?view=review', { ...review2025, year: 2026, from: '2026-01-01', until: '2026-10-12' }, year2026);
+    it('compares the current year so far with the same time last year, in December', async () => {
+      vi.setSystemTime(new Date(2026, 11, 11, 9));
+      const { element } = await openReview('/calendar?view=review', { ...review2025, year: 2026, from: '2026-01-01', until: '2026-12-11' }, year2026);
 
-      expect(element.querySelector('.hero h2')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('2026 in Runs · so far, up to 12 Oct');
+      expect(element.querySelector('.hero h2')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('2026 in Runs · so far, up to 11 Dec');
       expect(text(element.querySelector('.headline')!)).toContain('vs. the same time in 2025');
     });
 
@@ -655,7 +656,8 @@ describe('CalendarPage', () => {
       });
 
       it('says "so far" for the current year, and goes without a name when no Athlete is connected', async () => {
-        const page = await openReview('/calendar?view=review', { ...review2025, year: 2026, from: '2026-01-01', until: '2026-10-12' }, year2026);
+        vi.setSystemTime(new Date(2026, 11, 11, 9));
+        const page = await openReview('/calendar?view=review', { ...review2025, year: 2026, from: '2026-01-01', until: '2026-12-11' }, year2026);
 
         const { image, fileName } = await download(page, { connected: false, athlete: null, connectedAt: null, stravaApp: null });
 
@@ -664,17 +666,23 @@ describe('CalendarPage', () => {
       });
     });
 
+    it('has no Review for the current year before December, so it shows the months', async () => {
+      const { element } = await open('/calendar?view=review', year2026);
+
+      expect(element.querySelector('.review-button')).toBeNull();
+      expect(element.querySelector('app-year-review')).toBeNull();
+    });
+
     it('switches between the months and the review, keeping the year', async () => {
       const { element, settle } = await open('/calendar/2025', months2025);
-      const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>('[aria-label="View"] button')].find((b) => b.textContent === label)!;
-      expect(button('Months').getAttribute('aria-pressed')).toBe('true');
+      const button = (label: string) => [...element.querySelectorAll<HTMLButtonElement>('.toolbar button')].find((b) => b.textContent!.trim() === label)!;
 
-      button('Review').click();
+      button('Year in Review 2025').click();
       await settle();
 
       expect(TestBed.inject(Router).url).toBe('/calendar/2025?view=review');
-      expect(button('Review').getAttribute('aria-pressed')).toBe('true');
-      button('Months').click();
+      expect(element.querySelector('.review-button')).toBeNull();
+      button('← Months').click();
       await settle();
       expect(TestBed.inject(Router).url).toBe('/calendar/2025');
     });

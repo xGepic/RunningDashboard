@@ -33,17 +33,22 @@
         <button type="button" class="step" (click)="shiftYear(1)" [disabled]="isCurrentYear()"
                 [attr.aria-label]="'Next year: {year}' | t: { year: selectedYear() + 1 }" [title]="selectedYear() + 1">→</button>
       </nav>
-      <div class="segmented" role="group" [attr.aria-label]="'View' | t">
-        <button type="button" [attr.aria-pressed]="!reviewing()" (click)="showView(null)">{{ 'Months' | t }}</button>
-        <button type="button" [attr.aria-pressed]="reviewing()" (click)="showView('review')">{{ 'Review' | t }}</button>
-      </div>
       @if (reviewing()) {
-        @if (reviewPanel()?.canPlay()) {
-          <button type="button" class="btn btn-primary" (click)="reviewPanel()?.play()">{{ '▶ Play' | t }}</button>
-        }
-        <button type="button" class="btn" [disabled]="!reviewPanel()?.canDownload()"
-                (click)="reviewPanel()?.downloadImage()">{{ 'Download image' | t }}</button>
+        <button type="button" class="btn back" (click)="showView(null)">← {{ 'Months' | t }}</button>
       }
+      <div class="actions">
+        @if (reviewing()) {
+          @if (reviewPanel()?.canPlay()) {
+            <button type="button" class="btn btn-primary" (click)="reviewPanel()?.play()">{{ '▶ Play' | t }}</button>
+          }
+          <button type="button" class="btn" [disabled]="!reviewPanel()?.canDownload()"
+                  (click)="reviewPanel()?.downloadImage()">{{ 'Download image' | t }}</button>
+        } @else if (hasReview()) {
+          <button type="button" class="btn review-button" (click)="showView('review')">
+            {{ 'Year in Review {year}' | t: { year: selectedYear() } }}
+          </button>
+        }
+      </div>
     }
   </div>
 
