@@ -27,6 +27,28 @@ While the backend runs, it syncs every hour, and the dashboard syncs when its ta
 
 Everything runs locally, except that the maps (a Run's and the Heatmap) load their tiles from OpenStreetMap, Esri and OpenTopoMap, so it needs an internet connection. None of them needs an account or API key.
 
+## Give it to a friend
+
+A friend on Windows or on a Mac with Apple Silicon (M1 and later) can run the whole dashboard without installing .NET or Node. Build it with:
+
+```powershell
+./publish.ps1
+```
+
+It fills `deploy/` (not committed; the apps are over 100 MB):
+
+- `deploy/win` and `deploy/RunningDashboard-win.zip`: `RunningDashboard.exe` for Windows
+- `deploy/mac` and `deploy/RunningDashboard-mac.tar.gz`: `RunningDashboard` for the Mac
+
+Send them the zip or the tarball (about 50 MB), by download or on a USB stick. It holds no data and no credentials of yours. They:
+
+1. Unpack it somewhere on their computer (not on the USB stick: the database goes next to the app) and start the app in the `RunningDashboard` folder. The dashboard opens in the browser at http://localhost:5148; closing the console (Terminal) window stops it.
+   - **Windows:** double-click `RunningDashboard.exe`. SmartScreen may warn about an unknown app: **More info → Run anyway**.
+   - **Mac:** double-click `RunningDashboard`. If it was downloaded, macOS blocks it the first time because it is not from an identified developer: allow it under **System Settings → Privacy & Security → Open Anyway**, or run once in Terminal: `xattr -dr com.apple.quarantine ~/Downloads/RunningDashboard` (with the folder's path).
+2. Click **Connect Strava**. It leads to Settings, which asks for a Strava API app of their own: they create one at <https://www.strava.com/settings/api> with **Authorization Callback Domain** `localhost`, enter its Client ID and Client Secret, and then connect. (Strava lets an app's owner connect only, so yours would not let them in.)
+
+The database and its backups go next to the app, so to update, they replace the app (`RunningDashboard.exe` or `RunningDashboard`) and `wwwroot` with the new ones and keep the rest.
+
 ## Backups
 
 The backend backs up `running-dashboard.db` when it starts and every 24 hours while it runs (a restart within 24 hours of the last backup makes none), and always right before it applies new migrations. It keeps the 7 most recent backups; those made before migrations are never removed. Settings shows the folder and the last backup, and has **Back up now**.
