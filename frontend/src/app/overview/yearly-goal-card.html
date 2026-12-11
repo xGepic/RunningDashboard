@@ -1,13 +1,13 @@
 <section class="card goal" aria-labelledby="yearly-goal-title">
   <div class="card-header">
     <div class="titles">
-      <h2 id="yearly-goal-title" class="card-title">{{ year }} goal</h2>
-      <p class="card-sub">Schedule: the goal spread evenly over the days of the year</p>
+      <h2 id="yearly-goal-title" class="card-title">{{ '{year} goal' | t: { year } }}</h2>
+      <p class="card-sub">{{ 'Schedule: the goal spread evenly over the days of the year' | t }}</p>
     </div>
     @if (goal() && !editing()) {
       <div class="goal-actions">
-        <button type="button" class="link" (click)="edit()">Edit</button>
-        <button type="button" class="link danger" (click)="remove()">Remove</button>
+        <button type="button" class="link" (click)="edit()">{{ 'Edit' | t }}</button>
+        <button type="button" class="link danger" (click)="remove()">{{ 'Remove' | t }}</button>
       </div>
     }
   </div>
@@ -15,22 +15,22 @@
   @if (editing()) {
     <form class="goal-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <label class="field">
-        Distance ({{ units.unit() }})
-        <input class="mono" formControlName="distance" inputmode="decimal" [placeholder]="units.unit() === 'mi' ? 'e.g. 1200' : 'e.g. 2000'"
+        {{ 'Distance' | t }} ({{ units.unit() }})
+        <input class="mono" formControlName="distance" inputmode="decimal" [placeholder]="'e.g. {example}' | t: { example: units.unit() === 'mi' ? '1200' : '2000' }"
                [attr.aria-invalid]="!!errors()['distance']" />
         @for (error of errors()['distance']; track error) {
           <span class="field-error">{{ error }}</span>
         }
       </label>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary" [disabled]="saving()">Save</button>
-        <button type="button" class="btn" (click)="cancel()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+        <button type="button" class="btn" (click)="cancel()">{{ 'Cancel' | t }}</button>
       </div>
     </form>
   } @else if (!goal()) {
     <div class="none">
-      <p>No distance goal for {{ year }} yet.</p>
-      <button type="button" class="btn btn-primary" (click)="edit()">Set a goal</button>
+      <p>{{ 'No distance goal for {year} yet.' | t: { year } }}</p>
+      <button type="button" class="btn btn-primary" (click)="edit()">{{ 'Set a goal' | t }}</button>
     </div>
   } @else if (progress(); as p) {
     <div class="figures">
@@ -42,21 +42,21 @@
     </div>
 
     <div class="bar" role="img"
-         [attr.aria-label]="(p.percent | number: '1.0-0') + ' % of the goal done; by the schedule it would be ' + (p.schedulePercent | number: '1.0-0') + ' %'">
+         [attr.aria-label]="'{percent} % of the goal done; by the schedule it would be {schedule} %' | t: { percent: (p.percent | number: '1.0-0'), schedule: (p.schedulePercent | number: '1.0-0') }">
       <div class="track"><span [style.width.%]="p.percent > 100 ? 100 : p.percent"></span></div>
-      <span class="scheduled" [style.left.%]="p.schedulePercent" title="Where the schedule is today"></span>
+      <span class="scheduled" [style.left.%]="p.schedulePercent" [title]="'Where the schedule is today' | t"></span>
     </div>
 
     <div class="stats">
       @if (p.remaining === 0) {
-        <div class="stat"><span class="label">Status</span><span class="value met">Goal reached</span></div>
+        <div class="stat"><span class="label">{{ 'Status' | t }}</span><span class="value met">{{ 'Goal reached' | t }}</span></div>
       } @else {
         <div class="stat">
-          <span class="label">{{ p.ahead >= 0 ? 'Ahead of schedule' : 'Behind schedule' }}</span>
+          <span class="label">{{ p.ahead >= 0 ? ('Ahead of schedule' | t) : ('Behind schedule' | t) }}</span>
           <span class="value" [class.met]="p.ahead >= 0" [class.short]="p.ahead < 0">{{ whole(p.ahead < 0 ? -p.ahead : p.ahead) }} {{ units.unit() }}</span>
         </div>
-        <div class="stat"><span class="label">To go</span><span class="value">{{ whole(p.remaining) }} {{ units.unit() }}</span></div>
-        <div class="stat"><span class="label">Needed / week</span><span class="value">{{ oneDecimal(p.perWeek) }} {{ units.unit() }}</span></div>
+        <div class="stat"><span class="label">{{ 'To go' | t }}</span><span class="value">{{ whole(p.remaining) }} {{ units.unit() }}</span></div>
+        <div class="stat"><span class="label">{{ 'Needed / week' | t }}</span><span class="value">{{ oneDecimal(p.perWeek) }} {{ units.unit() }}</span></div>
       }
     </div>
   }

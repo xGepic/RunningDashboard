@@ -1,14 +1,15 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { DistanceUnit, formatDuration, parseDuration, unitNames } from '../shared/format';
+import { DistanceUnit, formatDuration, parseDuration, unitName } from '../shared/format';
 import { Units } from '../shared/units';
 import { daysBetween, daysSinceMonday, localDate, today } from '../shared/dates';
 import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
 import { GoalRace, GoalRaceRequest, distancePresets, targetPaceOf } from './goal-race';
+import { LocalDate, Translate, t } from '../shared/language';
 
 /** The distance picker's choice for a distance that is not a preset. */
 const custom = 'custom';
@@ -19,7 +20,7 @@ const customDistanceExamples: Record<DistanceUnit, string> = { km: '15.5', mi: '
 /** The next Goal Race with its countdown and Training Block, the form to add a Goal Race, and a modal to edit one. */
 @Component({
   selector: 'app-goal-race-panel',
-  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [LocalDate, NgTemplateOutlet, ReactiveFormsModule, RouterLink, Translate],
   templateUrl: './goal-race-panel.html',
   styleUrl: './goal-race-panel.scss',
 })
@@ -146,11 +147,13 @@ export class GoalRacePanel {
     // What the API could not even read gets its message here, in the units the Athlete typed.
     const typingErrors: FieldErrors = {};
     if (targetTime === null && value.targetTime.trim() !== '')
-      typingErrors['targetTime'] = ['Write the Target Time as h:mm:ss, e.g. 4:59:59.'];
+      typingErrors['targetTime'] = [t('Write the Target Time as h:mm:ss, e.g. 4:59:59.')];
     if (value.distance === custom && distance === null)
-      typingErrors['customDistance'] = [`Enter the distance in ${unitNames[this.units.unit()]}, e.g. ${customDistanceExamples[this.units.unit()]}.`];
+      typingErrors['customDistance'] = [
+        t('Enter the distance in {unit}, e.g. {example}.', { unit: unitName(this.units.unit()), example: customDistanceExamples[this.units.unit()] }),
+      ];
     if (weeks !== null && !Number.isInteger(weeks))
-      typingErrors['trainingBlockWeeks'] = ['The Training Block is a whole number of weeks.'];
+      typingErrors['trainingBlockWeeks'] = [t('The Training Block is a whole number of weeks.')];
     if (Object.keys(typingErrors).length > 0) {
       this.errors.set(typingErrors);
       return;
@@ -171,13 +174,13 @@ export class GoalRacePanel {
       },
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
-        this.errors.set(fieldErrorsOf(response, 'The Goal Race could not be saved.'));
+        this.errors.set(fieldErrorsOf(response, t('The Goal Race could not be saved.')));
       },
     });
   }
 
   protected remove(race: GoalRace): void {
-    if (!confirm(`Delete ${race.name}?`)) return;
+    if (!confirm(t('Delete {race}?', { race: race.name }))) return;
     this.http.delete(`/api/goal-races/${race.id}`).subscribe({
       next: () => {
         if (this.editing()?.id === race.id) this.cancel();

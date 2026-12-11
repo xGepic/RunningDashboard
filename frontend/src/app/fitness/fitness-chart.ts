@@ -1,8 +1,9 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import { Break, breaksWithin, kindLabel } from '../shared/breaks';
 import { ChartColors, baseChartOptions, escapeHtml, tooltipHtml } from '../shared/chart-theme';
-import { withAlpha } from '../shared/charts';
-import { addDays, dayOf, fullMonthNames, isoDate, localDate } from '../shared/dates';
+import { timeAxisLabel, withAlpha } from '../shared/charts';
+import { addDays, dayOf, fullMonthName, isoDate, localDate } from '../shared/dates';
+import { formatDay, t } from '../shared/language';
 
 /** One figure over time: a dot per Run and a line through the monthly averages. */
 export interface FitnessChartData {
@@ -27,12 +28,12 @@ export function fitnessChart(data: FitnessChartData, colors: ChartColors): EChar
   const base = baseChartOptions(colors);
   const runs: Point[] = data.runs.map((run) => ({
     value: [run.startLocal, run.value],
-    title: `${escapeHtml(run.name)} · ${new Date(run.startLocal).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`,
+    title: `${escapeHtml(run.name)} · ${formatDay(localDate(run.startLocal), 'd MMM y')}`,
   }));
   // Mid-month, so the line sits among its month's dots.
   const months: Point[] = data.months.map((m) => ({
     value: [`${m.year}-${String(m.month).padStart(2, '0')}-15`, m.value],
-    title: `${fullMonthNames[m.month - 1]} ${m.year} · average`,
+    title: t('{month} {year} · average', { month: fullMonthName(m.month - 1), year: m.year }),
   }));
   return {
     ...base,
@@ -45,7 +46,7 @@ export function fitnessChart(data: FitnessChartData, colors: ChartColors): EChar
       type: 'time',
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: colors.faint, hideOverlap: true },
+      axisLabel: { color: colors.faint, hideOverlap: true, formatter: timeAxisLabel },
       splitLine: { show: false },
     },
     yAxis: {
@@ -57,7 +58,7 @@ export function fitnessChart(data: FitnessChartData, colors: ChartColors): EChar
     },
     series: [
       {
-        name: 'Runs',
+        name: t('Runs'),
         type: 'scatter',
         data: runs,
         symbolSize: 8,
@@ -65,7 +66,7 @@ export function fitnessChart(data: FitnessChartData, colors: ChartColors): EChar
         emphasis: { itemStyle: { color: colors.seriesLight } },
       },
       {
-        name: 'Monthly average',
+        name: t('Monthly average'),
         type: 'line',
         z: 3,
         data: months,

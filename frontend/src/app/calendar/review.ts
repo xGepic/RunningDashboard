@@ -1,3 +1,5 @@
+import { t } from '../shared/language';
+
 /**
  * GET /api/review?year=: one calendar year's highlights. Distances and elevation in metres, times in seconds, dates
  * local. Training Weeks across New Year count only with their days inside the year.
@@ -26,7 +28,7 @@ export interface YearReview {
 
 /** "Stefan's 2026 in Runs", or "2026 in Runs" without the Athlete's name. */
 export function reviewTitle(review: YearReview, athleteName: string | null): string {
-  return `${athleteName ? `${athleteName}'s ` : ''}${review.year} in Runs`;
+  return athleteName ? t("{name}'s {year} in Runs", { name: athleteName, year: review.year }) : t('{year} in Runs', { year: review.year });
 }
 
 /** Whether it is the current year, which is reviewed so far. */
@@ -36,7 +38,7 @@ export function isSoFar(review: YearReview): boolean {
 
 /** "vs. 2025", or "vs. the same time in 2025" for the current year. */
 export function comparedWith(review: YearReview): string {
-  return isSoFar(review) ? `vs. the same time in ${review.year - 1}` : `vs. ${review.year - 1}`;
+  return isSoFar(review) ? t('vs. the same time in {year}', { year: review.year - 1 }) : t('vs. {year}', { year: review.year - 1 });
 }
 
 export interface ReviewTotals {

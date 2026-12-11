@@ -1,8 +1,8 @@
 <section class="card on-this-day" aria-labelledby="on-this-day-title">
   <div class="card-header">
     <div class="titles">
-      <h2 id="on-this-day-title" class="card-title">On this day</h2>
-      <p class="card-sub">{{ day() }}, a year ago</p>
+      <h2 id="on-this-day-title" class="card-title">{{ 'On this day' | t }}</h2>
+      <p class="card-sub">{{ '{day}, a year ago' | t: { day: day() } }}</p>
     </div>
   </div>
 
@@ -21,7 +21,7 @@
   </div>
 
   <div class="stats">
-    <div class="stat"><span class="label">Pace</span><span class="value">{{ total().pace }}</span></div>
-    <div class="stat"><span class="label">Moving Time</span><span class="value">{{ total().movingTime }}</span></div>
+    <div class="stat"><span class="label">{{ 'Pace' | t }}</span><span class="value">{{ total().pace }}</span></div>
+    <div class="stat"><span class="label">{{ 'Moving Time' | t }}</span><span class="value">{{ total().movingTime }}</span></div>
   </div>
 </section>

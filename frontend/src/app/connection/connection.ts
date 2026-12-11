@@ -1,3 +1,5 @@
+import { t } from '../shared/language';
+
 /** The app's link to the Athlete's Strava account, as returned by GET /api/connection. */
 export interface Connection {
   connected: boolean;
@@ -29,11 +31,12 @@ export type ConnectErrorReason =
   | 'strava-rejected'
   | 'no-strava-app';
 
-export const connectErrorMessages: Record<ConnectErrorReason, string> = {
-  'access-denied': 'Strava access was declined.',
-  'missing-permissions': 'Please allow all requested permissions on Strava, otherwise private Runs and Shoes are missing.',
-  'invalid-state': 'The Strava login could not be verified. Please try again.',
-  'different-athlete': 'This app is already connected to a different Strava athlete.',
-  'strava-rejected': 'Strava did not accept the login. Please try again, and if it keeps failing, check the Client ID and Client Secret on Settings.',
-  'no-strava-app': 'Enter your Strava API app below first.',
+/** Each in the Language. */
+export const connectErrorMessages: Record<ConnectErrorReason, () => string> = {
+  'access-denied': () => t('Strava access was declined.'),
+  'missing-permissions': () => t('Please allow all requested permissions on Strava, otherwise private Runs and Shoes are missing.'),
+  'invalid-state': () => t('The Strava login could not be verified. Please try again.'),
+  'different-athlete': () => t('This app is already connected to a different Strava athlete.'),
+  'strava-rejected': () => t('Strava did not accept the login. Please try again, and if it keeps failing, check the Client ID and Client Secret on Settings.'),
+  'no-strava-app': () => t('Enter your Strava API app below first.'),
 };

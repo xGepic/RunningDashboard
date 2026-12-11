@@ -1,22 +1,22 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AthleteSettings } from '../shared/athlete-settings';
-import { addDays, monthNames, today } from '../shared/dates';
+import { addDays, monthName, today } from '../shared/dates';
 import { formatOneDecimal } from '../shared/format';
 import { openUnlessLink } from '../shared/open-unless-link';
 import { shoeWear } from '../shared/shoe-wear';
 import { Units } from '../shared/units';
 import { reloadOnSync } from '../sync/reload-on-sync';
 import { Shoe, recentWeeks } from './shoe';
+import { LocalDate, Translate, t } from '../shared/language';
 
 /** The Shoes' colours, in list order; they repeat past the last. */
 const shoeColors = ['var(--accent)', 'var(--teal)', 'var(--amber)', 'var(--met)', '#a78bfa'];
 
 @Component({
   selector: 'app-shoes-page',
-  imports: [DatePipe, RouterLink],
+  imports: [LocalDate, RouterLink, Translate],
   templateUrl: './shoes-page.html',
   styleUrl: './shoes-page.scss',
 })
@@ -55,9 +55,9 @@ export class ShoesPage {
       };
     };
     return [
-      metric('Distance', (s) => s.distance, (v) => `${formatOneDecimal(this.units.fromMetres(v))} ${this.units.unit()}`),
-      metric('Runs', (s) => s.runs, (v) => String(v)),
-      metric('Avg per Run', (s) => (s.runs ? s.distance / s.runs : 0), (v) => this.units.distance(v, 1)),
+      metric(t('Distance'), (s) => s.distance, (v) => `${formatOneDecimal(this.units.fromMetres(v))} ${this.units.unit()}`),
+      metric(t('Runs'), (s) => s.runs, (v) => String(v)),
+      metric(t('Avg per Run'), (s) => (s.runs ? s.distance / s.runs : 0), (v) => this.units.distance(v, 1)),
     ];
   });
 
@@ -78,16 +78,16 @@ export class ShoesPage {
       max: this.units.totalDistance(maxDistance),
       percent: Math.min(100, (shoe.distance / maxDistance) * 100),
       status: shoeWear(shoe.distance, maxDistance),
-      note: left < 0 ? `${this.units.totalDistance(-left)} over` : `${this.units.totalDistance(left)} left`,
+      note: left < 0 ? t('{distance} over', { distance: this.units.totalDistance(-left) }) : t('{distance} left', { distance: this.units.totalDistance(left) }),
       due: left > 0 ? this.due(shoe, left) : null,
     };
   }
 
   /** When the Shoe reaches the Maximum Distance if it keeps the distance of its recent weeks: "Due around Mar 2027 · 24.5 km/week lately". */
   private due(shoe: Shoe, left: number): string {
-    if (shoe.recentDistance <= 0) return `No Runs in the last ${recentWeeks} weeks`;
+    if (shoe.recentDistance <= 0) return t('No Runs in the last {count} weeks', { count: recentWeeks });
     const perDay = shoe.recentDistance / (recentWeeks * 7);
     const date = addDays(today(), Math.ceil(left / perDay));
-    return `Due around ${monthNames[date.getMonth()]} ${date.getFullYear()} · ${this.units.distance(shoe.recentDistance / recentWeeks, 1)}/week lately`;
+    return t('Due around {month} · {distance}/week lately', { month: `${monthName(date.getMonth())} ${date.getFullYear()}`, distance: this.units.distance(shoe.recentDistance / recentWeeks, 1) });
   }
 }

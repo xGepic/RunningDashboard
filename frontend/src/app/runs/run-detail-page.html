@@ -1,28 +1,28 @@
 <div class="page">
-  <a class="back" routerLink="/runs">← Runs</a>
+  <a class="back" routerLink="/runs">{{ '← Runs' | t }}</a>
 
   @if (run.error()) {
-    <p class="error" role="alert">This Run could not be loaded.</p>
+    <p class="error" role="alert">{{ 'This Run could not be loaded.' | t }}</p>
   } @else if (run.value(); as run) {
     <header class="page-header">
       <div class="titles">
-        <span class="eyebrow">Run</span>
+        <span class="eyebrow">{{ 'Run' | t }}</span>
         <h1>{{ run.name }}</h1>
         <p class="subtitle">{{ run.startLocal | date: 'EEEE d MMMM y, HH:mm' }}</p>
       </div>
-      <a class="btn strava" [href]="run.stravaUrl" target="_blank" rel="noopener">View on Strava ↗</a>
+      <a class="btn strava" [href]="run.stravaUrl" target="_blank" rel="noopener">{{ 'View on Strava ↗' | t }}</a>
     </header>
 
     <dl class="facts summary" [style.--per-row]="factsPerRow(run, 6)" [style.--per-row-narrow]="factsPerRow(run, 4)">
-      <div><dt class="label">Distance</dt><dd class="value">{{ units.distance(run.distance) }}</dd></div>
-      <div><dt class="label">Moving Time</dt><dd class="value">{{ formatDuration(run.movingTime) }}</dd></div>
-      <div><dt class="label">Elapsed time</dt><dd class="value">{{ formatDuration(run.elapsedTime) }}</dd></div>
-      <div><dt class="label">Pace</dt><dd class="value">{{ units.pace(run.pace) }}</dd></div>
-      <div><dt class="label">Elevation gain</dt><dd class="value">{{ run.elevationGain | number: '1.0-0' }} m</dd></div>
-      <div><dt class="label">Relative Effort</dt><dd class="value">{{ run.relativeEffort ?? '–' }}</dd></div>
-      <div><dt class="label">Avg heart rate</dt><dd class="value">{{ run.averageHeartRate === null ? '–' : (run.averageHeartRate | number: '1.0-0') + ' bpm' }}</dd></div>
-      <div title="Air temperature halfway through the Run where it started, from Open-Meteo's weather history">
-        <dt class="label">Temperature</dt><dd class="value">
+      <div><dt class="label">{{ 'Distance' | t }}</dt><dd class="value">{{ units.distance(run.distance) }}</dd></div>
+      <div><dt class="label">{{ 'Moving Time' | t }}</dt><dd class="value">{{ formatDuration(run.movingTime) }}</dd></div>
+      <div><dt class="label">{{ 'Elapsed time' | t }}</dt><dd class="value">{{ formatDuration(run.elapsedTime) }}</dd></div>
+      <div><dt class="label">{{ 'Pace' | t }}</dt><dd class="value">{{ units.pace(run.pace) }}</dd></div>
+      <div><dt class="label">{{ 'Elevation gain' | t }}</dt><dd class="value">{{ run.elevationGain | number: '1.0-0' }} m</dd></div>
+      <div><dt class="label">{{ 'Relative Effort' | t }}</dt><dd class="value">{{ run.relativeEffort ?? '–' }}</dd></div>
+      <div><dt class="label">{{ 'Avg heart rate' | t }}</dt><dd class="value">{{ run.averageHeartRate === null ? '–' : (run.averageHeartRate | number: '1.0-0') + ' bpm' }}</dd></div>
+      <div [title]="&quot;Air temperature halfway through the Run where it started, from Open-Meteo's weather history&quot; | t">
+        <dt class="label">{{ 'Temperature' | t }}</dt><dd class="value">
           @if (temperature.isLoading()) {
             …
           } @else if (celsius() !== null) {
@@ -32,51 +32,51 @@
           }
         </dd>
       </div>
-      <div><dt class="label">Shoe</dt><dd class="value shoe">{{ run.shoeName ?? '–' }}</dd></div>
+      <div><dt class="label">{{ 'Shoe' | t }}</dt><dd class="value shoe">{{ run.shoeName ?? '–' }}</dd></div>
       @if (run.fitness; as fitness) {
-        <div><dt class="label">Aerobic Efficiency</dt><dd class="value">{{ fitness.aerobicEfficiency === null ? '–' : formatEfficiency(fitness.aerobicEfficiency) }}</dd></div>
-        <div><dt class="label">Cadence</dt><dd class="value">{{ fitness.cadence === null ? '–' : formatCadence(fitness.cadence) }}</dd></div>
+        <div><dt class="label">{{ 'Aerobic Efficiency' | t }}</dt><dd class="value">{{ fitness.aerobicEfficiency === null ? '–' : formatEfficiency(fitness.aerobicEfficiency) }}</dd></div>
+        <div><dt class="label">{{ 'Cadence' | t }}</dt><dd class="value">{{ fitness.cadence === null ? '–' : formatCadence(fitness.cadence) }}</dd></div>
         @if (fitness.cardiacDrift !== null) {
-          <div><dt class="label">Cardiac Drift</dt><dd class="value">{{ formatDrift(fitness.cardiacDrift) }}</dd></div>
+          <div><dt class="label">{{ 'Cardiac Drift' | t }}</dt><dd class="value">{{ formatDrift(fitness.cardiacDrift) }}</dd></div>
         }
       }
     </dl>
 
     @if (run.route; as route) {
       <section class="card flush route">
-        <div class="card-header"><h2 class="card-title">Route</h2></div>
+        <div class="card-header"><h2 class="card-title">{{ 'Route' | t }}</h2></div>
         <app-run-map [route]="route" [stretches]="replayStretches()" />
       </section>
     }
 
     @if (run.detail === 'pending') {
-      <div class="card empty-card"><p class="empty">Best Efforts and Splits are still being loaded from Strava.</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'Best Efforts and Splits are still being loaded from Strava.' | t }}</p></div>
     } @else if (run.detail === 'unavailable') {
-      <div class="card empty-card"><p class="empty">Strava no longer has the details of this Run, so there are no Best Efforts or Splits.</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'Strava no longer has the details of this Run, so there are no Best Efforts or Splits.' | t }}</p></div>
     } @else {
       @if (splitPace(); as options) {
         <section class="card">
           <div class="card-header">
             <div class="titles">
-              <h2 class="card-title">Pace per {{ splits().unit }}</h2>
-              <p class="card-sub">Pace of each Split; the dashed line is the Pace of the whole Run.</p>
+              <h2 class="card-title">{{ 'Pace per {unit}' | t: { unit: splits().unit } }}</h2>
+              <p class="card-sub">{{ 'Pace of each Split; the dashed line is the Pace of the whole Run.' | t }}</p>
             </div>
-            <span class="direction"><span class="mono">↑</span> Faster</span>
+            <span class="direction"><span class="mono">↑</span> {{ 'Faster' | t }}</span>
           </div>
           <div class="chart" echarts [options]="options" [autoResize]="true" role="img"
-               aria-label="Line chart of the Pace of each Split, faster towards the top; the Splits table has the same numbers"></div>
+               [attr.aria-label]="'Line chart of the Pace of each Split, faster towards the top; the Splits table has the same numbers' | t"></div>
         </section>
       }
 
       <div class="details">
         <section class="card flush">
-          <div class="card-header"><h2 class="card-title">Best Efforts</h2></div>
+          <div class="card-header"><h2 class="card-title">{{ 'Best Efforts' | t }}</h2></div>
           @if (run.bestEfforts.length === 0) {
-            <p class="empty pad">No Best Efforts for this Run.</p>
+            <p class="empty pad">{{ 'No Best Efforts for this Run.' | t }}</p>
           } @else {
             <table class="data-table">
               <thead>
-                <tr><th>Distance</th><th class="number">Time</th><th class="number">Per {{ units.unit() }}</th></tr>
+                <tr><th>{{ 'Distance' | t }}</th><th class="number">{{ 'Time' | t }}</th><th class="number">{{ 'Per {unit}' | t: { unit: units.unit() } }}</th></tr>
               </thead>
               <tbody>
                 @for (effort of run.bestEfforts; track effort.name) {
@@ -84,7 +84,7 @@
                     <td>
                       {{ effort.name }}
                       @if (effort.personalBest) {
-                        <span class="badge green" title="Faster than every earlier Best Effort over this distance">Personal Best</span>
+                        <span class="badge green" [title]="'Faster than every earlier Best Effort over this distance' | t">{{ 'Personal Best' | t }}</span>
                       }
                     </td>
                     <td class="number">{{ formatDuration(effort.elapsedTime) }}</td>
@@ -97,19 +97,19 @@
         </section>
 
         <section class="card flush">
-          <div class="card-header"><h2 class="card-title">Splits</h2></div>
+          <div class="card-header"><h2 class="card-title">{{ 'Splits' | t }}</h2></div>
           @if (splits().splits.length === 0) {
-            <p class="empty pad">No Splits for this Run.</p>
+            <p class="empty pad">{{ 'No Splits for this Run.' | t }}</p>
           } @else {
             <div class="table-scroll">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>{{ splits().unit }}</th>
-                    <th class="number">Distance</th>
-                    <th class="number">Moving Time</th>
-                    <th class="number">Pace</th>
-                    <th class="number">Elevation</th>
+                    <th class="number">{{ 'Distance' | t }}</th>
+                    <th class="number">{{ 'Moving Time' | t }}</th>
+                    <th class="number">{{ 'Pace' | t }}</th>
+                    <th class="number">{{ 'Elevation' | t }}</th>
                   </tr>
                 </thead>
                 <tbody>

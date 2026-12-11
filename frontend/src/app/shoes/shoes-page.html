@@ -1,38 +1,38 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Shoes</span>
-      <h1>Gear</h1>
-      <p class="subtitle">Distance as Strava counts it, including any distance entered there by hand.</p>
+      <span class="eyebrow">{{ 'Shoes' | t }}</span>
+      <h1>{{ 'Gear' | t }}</h1>
+      <p class="subtitle">{{ 'Distance as Strava counts it, including any distance entered there by hand.' | t }}</p>
     </div>
   </header>
 
   @if (shoes.error()) {
-    <p class="error" role="alert">Shoes could not be loaded.</p>
+    <p class="error" role="alert">{{ 'Shoes could not be loaded.' | t }}</p>
   } @else if (shoes.value(); as shoes) {
     @if (shoes.length === 0) {
-      <div class="card empty-card"><p class="empty">No Shoes on Strava yet. Add them under Gear in your Strava settings, then sync.</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'No Shoes on Strava yet. Add them under Gear in your Strava settings, then sync.' | t }}</p></div>
     } @else {
       <section class="shoes">
         @for (card of cards(); track card.shoe.id) {
           <article class="card shoe" [class.retired]="card.shoe.retired" (click)="open(card.shoe.id, $event)">
             <div class="head">
-              <h2><a routerLink="/runs" [queryParams]="{ shoe: card.shoe.id }" title="The Runs in this Shoe">{{ card.shoe.name }}</a></h2>
+              <h2><a routerLink="/runs" [queryParams]="{ shoe: card.shoe.id }" [title]="'The Runs in this Shoe' | t">{{ card.shoe.name }}</a></h2>
               @if (card.shoe.retired) {
-                <span class="badge muted">Retired</span>
+                <span class="badge muted">{{ 'Retired' | t }}</span>
               } @else if (card.latest) {
-                <span class="badge green">Most recent</span>
+                <span class="badge green">{{ 'Most recent' | t }}</span>
               }
             </div>
             <div class="distance"><span class="value">{{ card.distance }}</span><span class="unit">{{ units.unit() }}</span></div>
             <div class="share">
-              <div class="share-label"><span>Share of Shoe distance</span><span class="mono">{{ card.share }}%</span></div>
+              <div class="share-label"><span>{{ 'Share of Shoe distance' | t }}</span><span class="mono">{{ card.share }}%</span></div>
               <div class="track"><span [style.width.%]="card.share" [style.background]="card.color"></span></div>
             </div>
             @if (card.wear; as wear) {
               <div class="max">
                 <div class="share-label">
-                  <span>Maximum Distance <span class="mono">{{ wear.max }}</span></span>
+                  <span>{{ 'Maximum Distance' | t }} <span class="mono">{{ wear.max }}</span></span>
                   <span class="mono note" [class.near]="wear.status === 'near'" [class.over]="wear.status === 'over'">{{ wear.note }}</span>
                 </div>
                 <div class="track" [class.near]="wear.status === 'near'" [class.over]="wear.status === 'over'"><span [style.width.%]="wear.percent"></span></div>
@@ -42,9 +42,9 @@
               </div>
             }
             <dl class="foot">
-              <div><dt>Runs</dt><dd>{{ card.shoe.runs }}</dd></div>
-              <div><dt>Avg / Run</dt><dd>{{ card.average }} {{ card.average === '–' ? '' : units.unit() }}</dd></div>
-              <div><dt>Last Run</dt><dd>{{ card.shoe.lastRun ? (card.shoe.lastRun | date: 'd MMM y') : '–' }}</dd></div>
+              <div><dt>{{ 'Runs' | t }}</dt><dd>{{ card.shoe.runs }}</dd></div>
+              <div><dt>{{ 'Avg / Run' | t }}</dt><dd>{{ card.average }} {{ card.average === '–' ? '' : units.unit() }}</dd></div>
+              <div><dt>{{ 'Last Run' | t }}</dt><dd>{{ card.shoe.lastRun ? (card.shoe.lastRun | date: 'd MMM y') : '–' }}</dd></div>
             </dl>
           </article>
         }
@@ -52,7 +52,7 @@
 
       @if (comparison().length) {
         <section class="card compare">
-          <h2 class="card-title">Comparison</h2>
+          <h2 class="card-title">{{ 'Comparison' | t }}</h2>
           @for (metric of comparison(); track metric.label) {
             <div class="metric">
               <span class="metric-label">{{ metric.label }}</span>

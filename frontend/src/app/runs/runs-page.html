@@ -1,26 +1,26 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Runs</span>
+      <span class="eyebrow">{{ 'Runs' | t }}</span>
       <div class="title-row">
-        <h1>Run history</h1>
+        <h1>{{ 'Run history' | t }}</h1>
         <app-sport-switch current="runs" />
-        <a class="btn" routerLink="/heatmap">Heatmap</a>
+        <a class="btn" routerLink="/heatmap">{{ 'Heatmap' | t }}</a>
         <details class="export-menu" #exportMenu>
-          <summary class="btn" [class.busy]="exporting()">Export CSV</summary>
+          <summary class="btn" [class.busy]="exporting()">{{ 'Export CSV' | t }}</summary>
           <div class="menu">
-            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRuns('period')">{{ shoe() ? 'This Shoe' : weekStart() ? 'This week' : 'This month' }}</button>
-            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRuns('all')">All Runs</button>
+            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRuns('period')">{{ shoe() ? ('This Shoe' | t) : weekStart() ? ('This week' | t) : ('This month' | t) }}</button>
+            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRuns('all')">{{ 'All Runs' | t }}</button>
           </div>
         </details>
       </div>
     </div>
     @if (summary().runs > 0) {
-      <div class="stats summary" aria-label="Totals of the listed Runs">
-        <div class="stat"><span class="label">Runs</span><span class="value">{{ summary().runs }}</span></div>
-        <div class="stat"><span class="label">Distance</span><span class="value">{{ units.distance(summary().distance, 1) }}</span></div>
-        <div class="stat"><span class="label">Moving Time</span><span class="value">{{ formatHoursMinutes(summary().movingTime) }}</span></div>
-        <div class="stat"><span class="label">Avg Pace</span><span class="value">{{ units.pace(summary().pace) }}</span></div>
+      <div class="stats summary" [attr.aria-label]="'Totals of the listed Runs' | t">
+        <div class="stat"><span class="label">{{ 'Runs' | t }}</span><span class="value">{{ summary().runs }}</span></div>
+        <div class="stat"><span class="label">{{ 'Distance' | t }}</span><span class="value">{{ units.distance(summary().distance, 1) }}</span></div>
+        <div class="stat"><span class="label">{{ 'Moving Time' | t }}</span><span class="value">{{ formatHoursMinutes(summary().movingTime) }}</span></div>
+        <div class="stat"><span class="label">{{ 'Avg Pace' | t }}</span><span class="value">{{ units.pace(summary().pace) }}</span></div>
       </div>
     }
   </header>
@@ -30,80 +30,80 @@
 
   <div class="toolbar">
     @if (shoe()) {
-      <nav class="period-nav" aria-label="Shoe">
-        <h2>{{ shoeName() ?? 'Shoe' }}</h2>
-        <a class="link" routerLink="/shoes">All Shoes</a>
-        <button type="button" class="link" (click)="clearShoe()">All Runs</button>
+      <nav class="period-nav" [attr.aria-label]="'Shoe' | t">
+        <h2>{{ shoeName() ?? ('Shoe' | t) }}</h2>
+        <a class="link" routerLink="/shoes">{{ 'All Shoes' | t }}</a>
+        <button type="button" class="link" (click)="clearShoe()">{{ 'All Runs' | t }}</button>
       </nav>
     } @else if (weekStart(); as monday) {
-      <nav class="period-nav" aria-label="Training Week">
-        <button type="button" class="step" (click)="shiftWeek(-1)" aria-label="Previous week" title="Previous week">←</button>
+      <nav class="period-nav" [attr.aria-label]="'Training Week' | t">
+        <button type="button" class="step" (click)="shiftWeek(-1)" [attr.aria-label]="'Previous week' | t" [title]="'Previous week' | t">←</button>
         <h2>{{ monday | date: 'd MMM' }} – {{ period()!.to | date: 'd MMM y' }}</h2>
-        <button type="button" class="step" (click)="shiftWeek(1)" [disabled]="isCurrentWeek()" aria-label="Next week" title="Next week">→</button>
+        <button type="button" class="step" (click)="shiftWeek(1)" [disabled]="isCurrentWeek()" [attr.aria-label]="'Next week' | t" [title]="'Next week' | t">→</button>
         <button type="button" class="step today" (click)="showWeek(thisWeek())" [disabled]="isCurrentWeek()"
-                title="Back to this week">Today</button>
-        <button type="button" class="link" (click)="showMonth(weeksMonth())">All of {{ monday | date: 'MMMM' }}</button>
+                [title]="'Back to this week' | t">{{ 'Today' | t }}</button>
+        <button type="button" class="link" (click)="showMonth(weeksMonth())">{{ 'All of {month}' | t: { month: (monday | date: 'MMMM') } }}</button>
       </nav>
     } @else {
-      <nav class="period-nav" aria-label="Month">
-        <button type="button" class="step" (click)="shiftMonth(-1)" [attr.aria-label]="'Previous month: ' + (previousMonthStart() | date: 'MMMM y')"
+      <nav class="period-nav" [attr.aria-label]="'Month' | t">
+        <button type="button" class="step" (click)="shiftMonth(-1)" [attr.aria-label]="'Previous month: {month}' | t: { month: (previousMonthStart() | date: 'MMMM y') }"
                 [title]="previousMonthStart() | date: 'MMM y'">←</button>
         <h2>{{ monthStart() | date: 'MMMM y' }}</h2>
         <button type="button" class="step" (click)="shiftMonth(1)" [disabled]="isCurrentMonth()"
-                [attr.aria-label]="'Next month: ' + (nextMonthStart() | date: 'MMMM y')" [title]="nextMonthStart() | date: 'MMM y'">→</button>
+                [attr.aria-label]="'Next month: {month}' | t: { month: (nextMonthStart() | date: 'MMMM y') }" [title]="nextMonthStart() | date: 'MMM y'">→</button>
         <button type="button" class="step today" (click)="showMonth(thisMonth())" [disabled]="isCurrentMonth()"
-                title="Back to this month">Today</button>
+                [title]="'Back to this month' | t">{{ 'Today' | t }}</button>
       </nav>
     }
 
     <form class="filters" role="search" (submit)="$event.preventDefault()">
       @if (!shoe()) {
         <label class="inline month">
-          <span>Month</span>
+          <span>{{ 'Month' | t }}</span>
           <input #monthPicker type="month" [value]="weekStart() ? weeksMonth() : selectedMonth()" (change)="showMonth(monthPicker.value)" />
         </label>
       }
       <label class="inline search">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
              aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
-        <span class="visually-hidden">Name</span>
-        <input #searchBox type="search" placeholder="Search by name, e.g. Lauf" [value]="search() ?? ''"
+        <span class="visually-hidden">{{ 'Name' | t }}</span>
+        <input #searchBox type="search" [placeholder]="'Search by name, e.g. Lauf' | t" [value]="search() ?? ''"
                (change)="filter({ search: searchBox.value.trim() })" />
       </label>
       @if (searched()) {
-        <button type="button" class="link" (click)="clearSearch()">Clear search</button>
+        <button type="button" class="link" (click)="clearSearch()">{{ 'Clear search' | t }}</button>
       }
     </form>
   </div>
 
   @if (runs.error()) {
     <p class="error" role="alert">
-      Runs could not be loaded with these options.
-      <a routerLink="/runs">Show this month's Runs</a>
+      {{ 'Runs could not be loaded with these options.' | t }}
+      <a routerLink="/runs">{{ "Show this month's Runs" | t }}</a>
     </p>
   } @else if (runs.value(); as page) {
     @if (page.totalCount === 0) {
       <div class="card empty-card">
         <p class="empty">
           @if (page.page > 1) {
-            There are no Runs on page {{ page.page }}.
-            <button type="button" class="link" (click)="goToPage(1)">Go to the first page</button>
+            {{ 'There are no Runs on page {page}.' | t: { page: page.page } }}
+            <button type="button" class="link" (click)="goToPage(1)">{{ 'Go to the first page' | t }}</button>
           } @else if (shoe()) {
-            {{ searched() ? 'No Runs in this Shoe match this search.' : 'No Runs logged with this Shoe yet.' }}
+            {{ searched() ? ('No Runs in this Shoe match this search.' | t) : ('No Runs logged with this Shoe yet.' | t) }}
           } @else if (weekStart(); as monday) {
-            No Runs in the week of {{ monday | date: 'd MMM y' }}{{ searched() ? ' match this search' : '' }}.
+            {{ searched() ? ('No Runs in the week of {date} match this search.' | t: { date: (monday | date: 'd MMM y') }) : ('No Runs in the week of {date}.' | t: { date: (monday | date: 'd MMM y') }) }}
           } @else if (searched()) {
-            No Runs in {{ monthStart() | date: 'MMMM y' }} match this search.
+            {{ 'No Runs in {month} match this search.' | t: { month: (monthStart() | date: 'MMMM y') } }}
           } @else {
-            No Runs in {{ monthStart() | date: 'MMMM y' }}.
+            {{ 'No Runs in {month}.' | t: { month: (monthStart() | date: 'MMMM y') } }}
           }
         </p>
       </div>
     } @else if (page.items.length === 0) {
       <div class="card empty-card">
         <p class="empty">
-          There are only {{ pageCount() }} pages of Runs.
-          <button type="button" class="link" (click)="goToPage(pageCount())">Go to the last page</button>
+          {{ 'There are only {count} pages of Runs.' | t: { count: pageCount() } }}
+          <button type="button" class="link" (click)="goToPage(pageCount())">{{ 'Go to the last page' | t }}</button>
         </p>
       </div>
     } @else {
@@ -112,12 +112,12 @@
           <table class="data-table history runs">
             <thead>
               <tr>
-                <th [attr.aria-sort]="ariaSort('date')"><button type="button" (click)="sortBy('date')">Date<span class="mono">{{ sortIndicator('date') }}</span></button></th>
-                <th>Name</th>
-                <th class="number" [attr.aria-sort]="ariaSort('distance')"><button type="button" (click)="sortBy('distance')">Distance<span class="mono">{{ sortIndicator('distance') }}</span></button></th>
-                <th class="number" [attr.aria-sort]="ariaSort('movingTime')"><button type="button" (click)="sortBy('movingTime')">Moving Time<span class="mono">{{ sortIndicator('movingTime') }}</span></button></th>
-                <th class="number" [attr.aria-sort]="ariaSort('pace')"><button type="button" (click)="sortBy('pace')">Pace<span class="mono">{{ sortIndicator('pace') }}</span></button></th>
-                <th>Shoe</th>
+                <th [attr.aria-sort]="ariaSort('date')"><button type="button" (click)="sortBy('date')">{{ 'Date' | t }}<span class="mono">{{ sortIndicator('date') }}</span></button></th>
+                <th>{{ 'Name' | t }}</th>
+                <th class="number" [attr.aria-sort]="ariaSort('distance')"><button type="button" (click)="sortBy('distance')">{{ 'Distance' | t }}<span class="mono">{{ sortIndicator('distance') }}</span></button></th>
+                <th class="number" [attr.aria-sort]="ariaSort('movingTime')"><button type="button" (click)="sortBy('movingTime')">{{ 'Moving Time' | t }}<span class="mono">{{ sortIndicator('movingTime') }}</span></button></th>
+                <th class="number" [attr.aria-sort]="ariaSort('pace')"><button type="button" (click)="sortBy('pace')">{{ 'Pace' | t }}<span class="mono">{{ sortIndicator('pace') }}</span></button></th>
+                <th>{{ 'Shoe' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -128,14 +128,14 @@
                   <td class="date">
                     <span class="day">{{ run.startLocal | date: 'EEE d MMM y' }}</span> <span class="time">{{ run.startLocal | date: 'HH:mm' }}</span>
                     @if (row.sameDayRuns > 1 && !row.continuesDay) {
-                      <span class="badge muted day-count" [title]="row.sameDayRuns + ' Runs on this day'">{{ row.sameDayRuns }} Runs</span>
+                      <span class="badge muted day-count" [title]="'{count} Runs on this day' | t: { count: row.sameDayRuns }">{{ '{count} Runs' | t: { count: row.sameDayRuns } }}</span>
                     }
                   </td>
                   <td>
                     <div class="name">
                       <a [routerLink]="['/runs', run.id]">{{ run.name }}</a>
                       @if (run.distance >= longRunDistance) {
-                        <span class="badge">Long</span>
+                        <span class="badge">{{ 'Long' | t }}</span>
                       }
                     </div>
                   </td>
@@ -154,15 +154,15 @@
           </table>
         </div>
 
-        <nav class="pager" aria-label="Pages">
+        <nav class="pager" [attr.aria-label]="'Pages' | t">
           @if (pageCount() > 1) {
-            <button type="button" class="btn" (click)="goToPage(page.page - 1)" [disabled]="page.page <= 1">← Previous</button>
-            <span>Page {{ page.page }} of {{ pageCount() }} · {{ page.totalCount }} Runs</span>
-            <button type="button" class="btn" (click)="goToPage(page.page + 1)" [disabled]="page.page >= pageCount()">Next →</button>
+            <button type="button" class="btn" (click)="goToPage(page.page - 1)" [disabled]="page.page <= 1">{{ '← Previous' | t }}</button>
+            <span>{{ 'Page {page} of {pages} · {count} Runs' | t: { page: page.page, pages: pageCount(), count: page.totalCount } }}</span>
+            <button type="button" class="btn" (click)="goToPage(page.page + 1)" [disabled]="page.page >= pageCount()">{{ 'Next →' | t }}</button>
           } @else {
             <span>{{ runCount(page.totalCount) }}</span>
           }
-          <span class="note">Pace = Moving Time ÷ distance</span>
+          <span class="note">{{ 'Pace = Moving Time ÷ distance' | t }}</span>
         </nav>
       </section>
     }

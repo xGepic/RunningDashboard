@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, computed } from '@angular/core';
 import { addDays, daysBetween, isoDate, localDate } from './dates';
+import { t } from './language';
 
 export type BreakKind = 'injury' | 'illness' | 'holiday' | 'other';
 
@@ -26,10 +27,10 @@ export interface BreakRequest {
 
 /** The kinds in the order the form offers them, each named as the dashboard shows it. */
 export const breakKinds: readonly { kind: BreakKind; label: string }[] = [
-  { kind: 'injury', label: 'Injury' },
-  { kind: 'illness', label: 'Illness' },
-  { kind: 'holiday', label: 'Holiday' },
-  { kind: 'other', label: 'Other' },
+  { kind: 'injury', get label() { return t('Injury'); } },
+  { kind: 'illness', get label() { return t('Illness'); } },
+  { kind: 'holiday', get label() { return t('Holiday'); } },
+  { kind: 'other', get label() { return t('Other'); } },
 ];
 
 export function kindLabel(kind: BreakKind): string {

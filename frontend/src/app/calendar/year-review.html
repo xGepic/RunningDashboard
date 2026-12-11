@@ -1,8 +1,8 @@
 @if (review.error()) {
-  <p class="error" role="alert">The review of {{ year() }} could not be loaded.</p>
+  <p class="error" role="alert">{{ 'The review of {year} could not be loaded.' | t: { year: year() } }}</p>
 } @else if (review.value(); as review) {
   @if (downloadFailed()) {
-    <p class="error" role="alert">The image could not be made.</p>
+    <p class="error" role="alert">{{ 'The image could not be made.' | t }}</p>
   }
   <app-year-review-content [review]="review" [months]="months()" />
   @if (story(); as playing) {

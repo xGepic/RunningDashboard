@@ -1,4 +1,5 @@
 import { YearPage } from '../shared/history-list';
+import { t } from '../shared/language';
 
 /** A Ride as listed by GET /api/rides. Distance and elevation in metres, times in seconds, speed in km/h. */
 export interface Ride {
@@ -63,15 +64,16 @@ export interface RideDetail {
 }
 
 export interface RideBadge {
-  label: string;
+  /** In the Language. */
+  readonly label: string;
   tone: string;
 }
 
 /** The badge each kind of Ride gets, by Strava's sport type. */
 const badges: Record<string, RideBadge> = {
-  Ride: { label: 'Road', tone: '' },
-  VirtualRide: { label: 'Virtual', tone: 'muted' },
-  GravelRide: { label: 'Gravel', tone: 'amber' },
+  Ride: { get label() { return t('Road'); }, tone: '' },
+  VirtualRide: { get label() { return t('Virtual'); }, tone: 'muted' },
+  GravelRide: { get label() { return t('Gravel'); }, tone: 'amber' },
   MountainBikeRide: { label: 'MTB', tone: 'green' },
 };
 

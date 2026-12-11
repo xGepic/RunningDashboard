@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Break, BreakKind, BreakRequest, Breaks, breakDays, breakKinds, breaksWithin, kindLabel } from '../shared/breaks';
 import { isoDate, localDate, today } from '../shared/dates';
 import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
+import { Translate, intlLocale, t } from '../shared/language';
 
 /**
  * The Breaks with days from `from` to `to`, and a modal to mark a Break or to change one. Whatever shows Breaks
@@ -11,7 +12,7 @@ import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
  */
 @Component({
   selector: 'app-breaks-panel',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Translate],
   templateUrl: './breaks-panel.html',
   styleUrl: './breaks-panel.scss',
 })
@@ -52,7 +53,7 @@ export class BreaksPanel {
   /** "3 Mar – 24 Mar 2026", or "28 Dec 2025 – 4 Jan 2026" across a year's end, or one day. */
   protected days(period: Break): string {
     const format = (date: string, year: boolean) =>
-      localDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) });
+      localDate(date).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) });
     if (period.start === period.end) return format(period.start, true);
     return `${format(period.start, period.start.slice(0, 4) !== period.end.slice(0, 4))} – ${format(period.end, true)}`;
   }
@@ -94,19 +95,19 @@ export class BreaksPanel {
       },
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
-        this.errors.set(fieldErrorsOf(response, 'The Break could not be saved.'));
+        this.errors.set(fieldErrorsOf(response, t('The Break could not be saved.')));
       },
     });
   }
 
   protected remove(period: Break): void {
-    if (!confirm(`Remove the ${kindLabel(period.kind)} Break of ${this.days(period)}?`)) return;
+    if (!confirm(t('Remove the {kind} Break of {days}?', { kind: kindLabel(period.kind), days: this.days(period) }))) return;
     this.http.delete(`/api/breaks/${period.id}`).subscribe({
       next: () => {
         if (this.editing()?.id === period.id) this.cancel();
         this.breaks.reload();
       },
-      error: () => this.errors.set({ [formError]: [`The ${kindLabel(period.kind)} Break could not be removed.`] }),
+      error: () => this.errors.set({ [formError]: [t('The {kind} Break could not be removed.', { kind: kindLabel(period.kind) })] }),
     });
   }
 

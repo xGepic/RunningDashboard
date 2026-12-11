@@ -3,11 +3,12 @@ import { Component, computed, inject } from '@angular/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { Breaks } from '../shared/breaks';
 import { ChartTheme } from '../shared/chart-theme';
-import { monthNames } from '../shared/dates';
+import { monthName } from '../shared/dates';
 import { reloadOnSync } from '../sync/reload-on-sync';
 import { Fitness, FitnessMonth, FitnessRun, formatCadence } from './fitness';
 import { fitnessChart } from './fitness-chart';
 import { FreshnessCard } from './freshness-card';
+import { Translate } from '../shared/language';
 
 /**
  * Fitness & Freshness from every Run, and the Cadence of the Fitness Runs over the whole history. A Run's Aerobic
@@ -15,7 +16,7 @@ import { FreshnessCard } from './freshness-card';
  */
 @Component({
   selector: 'app-fitness-page',
-  imports: [FreshnessCard, NgxEchartsDirective],
+  imports: [FreshnessCard, NgxEchartsDirective, Translate],
   templateUrl: './fitness-page.html',
   styleUrl: './fitness-page.scss',
 })
@@ -48,7 +49,7 @@ export class FitnessPage {
   /** The monthly averages, newest first, for the table view. */
   protected readonly months = computed(() =>
     (this.fitness.hasValue() ? this.fitness.value().months : [])
-      .map((m) => ({ ...m, label: `${monthNames[m.month - 1]} ${m.year}` }))
+      .map((m) => ({ ...m, label: `${monthName(m.month - 1)} ${m.year}` }))
       .reverse(),
   );
 

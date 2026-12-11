@@ -4,11 +4,12 @@ import { weekLabel } from '../shared/charts';
 import { formatDuration, formatOneDecimal } from '../shared/format';
 import { Units } from '../shared/units';
 import { OnThisDay } from './overview';
+import { Translate } from '../shared/language';
 
 /** Today's date a year ago: the day's distance with its Runs, each opening its Run. */
 @Component({
   selector: 'app-on-this-day-card',
-  imports: [RouterLink],
+  imports: [RouterLink, Translate],
   templateUrl: './on-this-day-card.html',
   styleUrl: './on-this-day-card.scss',
 })

@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -12,16 +12,17 @@ import { daysBetween, localDate, today } from '../shared/dates';
 import { formatDuration } from '../shared/format';
 import { Units } from '../shared/units';
 import { reloadOnSync } from '../sync/reload-on-sync';
-import { Phase } from '../goal-races/training-plan';
+import { Phase, PhaseType, phaseTypes } from '../goal-races/training-plan';
 import { DayState, GoalRaceSummary, LinedUpWeek, Training } from './training';
+import { LocalDate, LocalNumber, Translate, t } from '../shared/language';
 
-/** How the calendar strip names each day's state. */
-const dayStates: Record<DayState, string> = {
-  ran: 'run as planned',
-  missed: 'missed',
-  unplanned: 'run on an unplanned day',
-  planned: 'still to come',
-  rest: 'rest day',
+/** How the calendar strip names each day's state, in the Language. */
+const dayStates: { readonly [state in DayState]: string } = {
+  get ran() { return t('run as planned'); },
+  get missed() { return t('missed'); },
+  get unplanned() { return t('run on an unplanned day'); },
+  get planned() { return t('still to come'); },
+  get rest() { return t('rest day'); },
 };
 
 interface Hero {
@@ -47,7 +48,7 @@ interface Hero {
 
 @Component({
   selector: 'app-training-page',
-  imports: [DatePipe, DecimalPipe, GoalRacePanel, NgTemplateOutlet, NgxEchartsDirective, RouterLink],
+  imports: [LocalDate, LocalNumber, GoalRacePanel, NgTemplateOutlet, NgxEchartsDirective, RouterLink, Translate],
   templateUrl: './training-page.html',
   styleUrl: './training-page.scss',
 })
@@ -71,6 +72,11 @@ export class TrainingPage {
   protected readonly units = inject(Units);
   protected readonly weekLabel = weekLabel;
   protected readonly dayStates = dayStates;
+  protected readonly phaseTypes = phaseTypes;
+
+  protected phaseName(type: PhaseType): string {
+    return phaseTypes.find((option) => option.type === type)!.name;
+  }
   protected readonly todayDate = today();
 
   private readonly goalRacePanel = viewChild(GoalRacePanel);
@@ -164,10 +170,10 @@ export class TrainingPage {
     const left = Math.max(0, target.getTime() - this.now());
     const pad = (n: number) => String(n).padStart(2, '0');
     return [
-      { value: String(Math.floor(left / 86_400_000)), unit: 'days' },
-      { value: pad(Math.floor(left / 3_600_000) % 24), unit: 'hrs' },
-      { value: pad(Math.floor(left / 60_000) % 60), unit: 'min' },
-      { value: pad(Math.floor(left / 1000) % 60), unit: 'sec' },
+      { value: String(Math.floor(left / 86_400_000)), unit: t('days') },
+      { value: pad(Math.floor(left / 3_600_000) % 24), unit: t('hrs') },
+      { value: pad(Math.floor(left / 60_000) % 60), unit: t('min') },
+      { value: pad(Math.floor(left / 1000) % 60), unit: t('sec') },
     ];
   });
 

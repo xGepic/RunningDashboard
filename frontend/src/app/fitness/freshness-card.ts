@@ -8,6 +8,7 @@ import { weekLabel } from '../shared/charts';
 import { reloadOnSync } from '../sync/reload-on-sync';
 import { Freshness, FreshnessRange, daysIn, formatLoad, freshnessPhase, freshnessRanges, freshnessWeeks, hardestDays, racesIn } from './freshness';
 import { clickedRun, freshnessChart } from './freshness-chart';
+import { Translate } from '../shared/language';
 
 /**
  * Fitness & Freshness: where the Athlete is in their training, in words, and how Fitness and Fatigue went over the
@@ -16,7 +17,7 @@ import { clickedRun, freshnessChart } from './freshness-chart';
  */
 @Component({
   selector: 'app-freshness-card',
-  imports: [NgxEchartsDirective],
+  imports: [NgxEchartsDirective, Translate],
   templateUrl: './freshness-card.html',
   styleUrl: './freshness-card.scss',
 })

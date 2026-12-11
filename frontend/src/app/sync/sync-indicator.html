@@ -1,39 +1,39 @@
 @if (sync.status(); as status) {
   @if (status.reconnectRequired) {
-    <span class="error" role="alert">{{ status.lastError ?? 'Strava access was lost.' }}</span>
-    <a class="reconnect" href="/api/strava/connect">Reconnect Strava</a>
+    <span class="error" role="alert">{{ status.lastError ? errorText(status.lastError) : ('Strava access was lost.' | t) }}</span>
+    <a class="reconnect" href="/api/strava/connect">{{ 'Reconnect Strava' | t }}</a>
   } @else {
     @if (status.running) {
       @if (status.phase === 'importing-details') {
-        <span class="progress">Loading Run details… {{ status.detailedRuns }} of {{ status.importedRuns }} Runs detailed</span>
+        <span class="progress">{{ 'Loading Run details… {done} of {all} Runs detailed' | t: { done: status.detailedRuns, all: status.importedRuns } }}</span>
       } @else {
-        <span class="progress">Importing activities… {{ status.importedActivities }} activities</span>
+        <span class="progress">{{ 'Importing activities… {count} activities' | t: { count: status.importedActivities } }}</span>
       }
       @if (status.pausedUntil) {
-        <span class="paused">Paused for Strava’s rate limit until {{ status.pausedUntil | date: 'd MMM, HH:mm' }}</span>
+        <span class="paused">{{ 'Paused for Strava’s rate limit until {time}' | t: { time: (status.pausedUntil | date: 'd MMM, HH:mm') } }}</span>
       }
     } @else {
       @if (!compact()) {
         <span class="last-synced">
           @if (status.lastSyncedAt) {
-            Last synced {{ status.lastSyncedAt | date: 'd MMM, HH:mm' }}
+            {{ 'Last synced {time}' | t: { time: (status.lastSyncedAt | date: 'd MMM, HH:mm') } }}
           } @else {
-            Not synced yet
+            {{ 'Not synced yet' | t }}
           }
         </span>
         @if (status.detailedRuns < status.importedRuns) {
-          <span class="last-synced">{{ status.detailedRuns }} of {{ status.importedRuns }} Runs detailed</span>
+          <span class="last-synced">{{ '{done} of {all} Runs detailed' | t: { done: status.detailedRuns, all: status.importedRuns } }}</span>
         }
       }
       @if (status.lastError) {
-        <span class="error" role="alert">{{ status.lastError }}</span>
+        <span class="error" role="alert">{{ errorText(status.lastError) }}</span>
       }
     }
     @if (!compact()) {
       <button type="button" (click)="sync.syncNow()" [disabled]="status.running" [class.running]="status.running">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" /></svg>
-        {{ status.running ? 'Syncing…' : 'Sync now' }}
+        {{ status.running ? ('Syncing…' | t) : ('Sync now' | t) }}
       </button>
     }
   }

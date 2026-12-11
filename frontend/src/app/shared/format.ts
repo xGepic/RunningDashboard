@@ -1,4 +1,6 @@
-/** The API speaks metres and seconds; these turn them into what the Athlete reads. */
+import { intlLocale, t } from './language';
+
+/** The API speaks metres and seconds; these turn them into what the Athlete reads, in the Language. */
 
 /** Kilometres, or miles for an Athlete who reads distances in them. */
 export type DistanceUnit = 'km' | 'mi';
@@ -11,28 +13,50 @@ export function distanceIn(metres: number, unit: DistanceUnit): number {
 }
 
 export function formatDistance(metres: number, unit: DistanceUnit = 'km', fractionDigits = 2): string {
-  return `${(metres / metresPer[unit]).toFixed(fractionDigits)} ${unit}`;
+  return `${formatFixed(metres / metresPer[unit], fractionDigits)} ${unit}`;
 }
 
-const wholeNumber = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
-const oneDecimal = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** Number formats by locale and digits: made once each, as charts format many numbers. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(fractionDigits: number, grouping: boolean): Intl.NumberFormat {
+  const key = `${intlLocale()} ${fractionDigits} ${grouping}`;
+  let format = numberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits, useGrouping: grouping });
+    numberFormats.set(key, format);
+  }
+  return format;
+}
+
+/** toFixed() in the Language, without thousands separators: "12.5", or "12,5" in German. */
+export function formatFixed(value: number, fractionDigits: number): string {
+  return numberFormat(fractionDigits, false).format(value);
+}
+
+/** A number with as many decimals as it has, up to three, with thousands separators: chart axes, e.g. "2.5". */
+export function formatDecimal(value: number): string {
+  return new Intl.NumberFormat(intlLocale()).format(value);
+}
 
 /** A whole number with thousands separators, e.g. "4,321". */
 export function formatWhole(value: number): string {
-  return wholeNumber.format(value);
+  return numberFormat(0, true).format(value);
 }
 
 /** One decimal with thousands separators, e.g. "1,234.5". */
 export function formatOneDecimal(value: number): string {
-  return oneDecimal.format(value);
+  return numberFormat(1, true).format(value);
 }
 
 /** The Distance Unit's name in a sentence: "Enter the distance in miles". */
-export const unitNames: Record<DistanceUnit, string> = { km: 'kilometres', mi: 'miles' };
+export function unitName(unit: DistanceUnit): string {
+  return unit === 'km' ? t('kilometres') : t('miles');
+}
 
 /** Totals: whole kilometres or miles, e.g. "4,321 km". */
 export function formatTotalDistance(metres: number, unit: DistanceUnit = 'km'): string {
-  return `${wholeNumber.format(metres / metresPer[unit])} ${unit}`;
+  return `${formatWhole(metres / metresPer[unit])} ${unit}`;
 }
 
 /** Hours and minutes, e.g. "7h 17m" or "1h 06m". */
@@ -42,7 +66,7 @@ export function formatHoursMinutes(seconds: number): string {
 
 /** Totals: whole hours, e.g. "512 h". */
 export function formatHours(seconds: number): string {
-  return `${wholeNumber.format(seconds / 3600)} h`;
+  return `${formatWhole(seconds / 3600)} h`;
 }
 
 /** h:mm:ss from one hour on, otherwise m:ss. */
@@ -65,7 +89,7 @@ export function formatPace(secondsPerKm: number | null, unit: DistanceUnit = 'km
 export function formatSpeed(kilometresPerHour: number | null, unit: DistanceUnit = 'km'): string {
   if (kilometresPerHour === null) return '–';
   const speed = (kilometresPerHour * 1000) / metresPer[unit];
-  return `${speed.toFixed(1)} ${unit === 'km' ? 'km/h' : 'mph'}`;
+  return `${formatFixed(speed, 1)} ${unit === 'km' ? 'km/h' : 'mph'}`;
 }
 
 /** Swim Pace as min:ss /100m; a Swim without distance has none. */
@@ -78,15 +102,16 @@ export function formatSwimPace(secondsPer100m: number | null): string {
 /** Whole seconds per km (or mile) against the Target Pace: "3 s/km slower", "1:12 /km faster" or "on Target Pace". */
 export function formatPaceDifference(secondsPerKm: number, unit: DistanceUnit = 'km'): string {
   const seconds = Math.round((Math.abs(secondsPerKm) * metresPer[unit]) / 1000);
-  if (seconds === 0) return 'on Target Pace';
+  if (seconds === 0) return t('on Target Pace');
   const amount = seconds < 60 ? `${seconds} s/${unit}` : `${Math.floor(seconds / 60)}:${pad(seconds % 60)} /${unit}`;
-  return `${amount} ${secondsPerKm > 0 ? 'slower' : 'faster'}`;
+  return secondsPerKm > 0 ? t('{amount} slower', { amount }) : t('{amount} faster', { amount });
 }
 
 /** A result against its Target Time: "0:11 over", "4:40 under" or "on target". */
 export function formatDifference(seconds: number): string {
-  if (seconds === 0) return 'on target';
-  return `${formatDuration(Math.abs(seconds))} ${seconds > 0 ? 'over' : 'under'}`;
+  if (seconds === 0) return t('on target');
+  const time = formatDuration(Math.abs(seconds));
+  return seconds > 0 ? t('{time} over', { time }) : t('{time} under', { time });
 }
 
 /** Seconds from "h:mm:ss" or "m:ss" as the Athlete types it; null if it is not one. */
@@ -117,5 +142,5 @@ export function percentChange(current: number, previous: number): { text: string
 
 /** "1 Run" or "12 Runs". */
 export function runCount(runs: number): string {
-  return `${runs} ${runs === 1 ? 'Run' : 'Runs'}`;
+  return runs === 1 ? t('1 Run') : t('{count} Runs', { count: runs });
 }

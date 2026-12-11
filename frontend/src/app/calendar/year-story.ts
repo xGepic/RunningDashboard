@@ -1,12 +1,12 @@
-import { DatePipe } from '@angular/common';
 import { Component, ElementRef, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { MonthTotals } from '../runs/run';
 import { CountUp } from '../shared/count-up';
-import { fullMonthNames, monthNames } from '../shared/dates';
-import { formatDifference, formatDuration, formatOneDecimal, formatWhole, percentChange, runCount } from '../shared/format';
+import { fullMonthName, monthName } from '../shared/dates';
+import { formatDifference, formatDuration, formatFixed, formatOneDecimal, formatWhole, percentChange, runCount } from '../shared/format';
 import { prefersReducedMotion } from '../shared/motion';
 import { Units } from '../shared/units';
 import { YearReview, comparedWith, isSoFar, reviewTitle } from './review';
+import { LocalDate, Translate, t } from '../shared/language';
 
 type CardKind = 'intro' | 'distance' | 'time' | 'months' | 'longest' | 'streak' | 'bests' | 'races' | 'shoe' | 'outro';
 
@@ -24,7 +24,7 @@ const holdMilliseconds = 250;
  */
 @Component({
   selector: 'app-year-story',
-  imports: [CountUp, DatePipe],
+  imports: [CountUp, LocalDate, Translate],
   templateUrl: './year-story.html',
   styleUrl: './year-story.scss',
   host: {
@@ -66,7 +66,7 @@ export class YearStory {
     const months = this.months() ?? [];
     const biggest = Math.max(0, ...months.map((m) => m.distance));
     return months.map((m) => ({
-      initial: monthNames[m.month - 1][0],
+      initial: monthName(m.month - 1)[0],
       height: biggest > 0 ? Math.max(m.distance > 0 ? 4 : 0, (m.distance / biggest) * 100) : 0,
       biggest: biggest > 0 && m.distance === biggest,
     }));
@@ -80,7 +80,10 @@ export class YearStory {
         ...best,
         leap,
         time: formatDuration(best.elapsedTime),
-        gain: best.previousElapsedTime === null ? 'First time' : `−${formatDuration(best.previousElapsedTime - best.elapsedTime)} · ${((leap ?? 0) * 100).toFixed(1)}% faster`,
+        gain:
+          best.previousElapsedTime === null
+            ? t('First time')
+            : `−${formatDuration(best.previousElapsedTime - best.elapsedTime)} · ${t('{percent}% faster', { percent: formatFixed((leap ?? 0) * 100, 1) })}`,
       };
     });
     const biggest = Math.max(0, ...bests.map((b) => b.leap ?? 0));
@@ -210,7 +213,7 @@ export class YearStory {
     return Math.min(maxCardSeconds, cardSeconds + items * secondsPerItem);
   }
 
-  protected readonly fullMonthNames = fullMonthNames;
+  protected readonly fullMonthName = fullMonthName;
   protected readonly formatDuration = formatDuration;
   protected readonly runCount = runCount;
   protected readonly formatDifference = formatDifference;

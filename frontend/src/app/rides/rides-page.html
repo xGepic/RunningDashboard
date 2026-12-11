@@ -1,45 +1,45 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Rides</span>
+      <span class="eyebrow">{{ 'Rides' | t }}</span>
       <div class="title-row">
-        <h1>Ride history</h1>
+        <h1>{{ 'Ride history' | t }}</h1>
         <app-sport-switch current="rides" />
         <details class="export-menu" #exportMenu>
-          <summary class="btn" [class.busy]="exporting()">Export CSV</summary>
+          <summary class="btn" [class.busy]="exporting()">{{ 'Export CSV' | t }}</summary>
           <div class="menu">
-            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRides('year')">This year</button>
-            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRides('all')">All {{ kindName() }}Rides</button>
+            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRides('year')">{{ 'This year' | t }}</button>
+            <button type="button" [disabled]="exporting()" (click)="exportMenu.open = false; exportRides('all')">{{ 'All {rides}' | t: { rides: ridesName() } }}</button>
           </div>
         </details>
       </div>
     </div>
     @if (totals(); as totals) {
       @if (totals.rides > 0) {
-        <div class="stats summary" [attr.aria-label]="'Totals of the ' + kindName() + 'Rides in ' + selectedYear()">
-          <div class="stat"><span class="label">Rides</span><span class="value">{{ totals.rides }}</span></div>
-          <div class="stat"><span class="label">Distance</span><span class="value">{{ units.distance(totals.distance, 1) }}</span></div>
-          <div class="stat"><span class="label">Moving Time</span><span class="value">{{ formatHoursMinutes(totals.movingTime) }}</span></div>
-          <div class="stat"><span class="label">Avg Speed</span><span class="value">{{ units.speed(totals.speed) }}</span></div>
+        <div class="stats summary" [attr.aria-label]="'Totals of the {rides} in {year}' | t: { rides: ridesName(), year: selectedYear() }">
+          <div class="stat"><span class="label">{{ 'Rides' | t }}</span><span class="value">{{ totals.rides }}</span></div>
+          <div class="stat"><span class="label">{{ 'Distance' | t }}</span><span class="value">{{ units.distance(totals.distance, 1) }}</span></div>
+          <div class="stat"><span class="label">{{ 'Moving Time' | t }}</span><span class="value">{{ formatHoursMinutes(totals.movingTime) }}</span></div>
+          <div class="stat"><span class="label">{{ 'Avg Speed' | t }}</span><span class="value">{{ units.speed(totals.speed) }}</span></div>
         </div>
       }
     }
   </header>
 
   <div class="toolbar">
-    <nav class="period-nav" aria-label="Year">
+    <nav class="period-nav" [attr.aria-label]="'Year' | t">
       <button type="button" class="step" (click)="shiftYear(-1)" [disabled]="isFirstYear()"
-              [attr.aria-label]="'Previous year: ' + (selectedYear() - 1)" [title]="selectedYear() - 1">←</button>
+              [attr.aria-label]="'Previous year: {year}' | t: { year: selectedYear() - 1 }" [title]="selectedYear() - 1">←</button>
       <h2>{{ selectedYear() }}</h2>
       <button type="button" class="step" (click)="shiftYear(1)" [disabled]="isCurrentYear()"
-              [attr.aria-label]="'Next year: ' + (selectedYear() + 1)" [title]="selectedYear() + 1">→</button>
+              [attr.aria-label]="'Next year: {year}' | t: { year: selectedYear() + 1 }" [title]="selectedYear() + 1">→</button>
       <button type="button" class="step today" (click)="showYear(thisYear())" [disabled]="isCurrentYear()"
-              title="Back to this year">Today</button>
+              [title]="'Back to this year' | t">{{ 'Today' | t }}</button>
     </nav>
-    <div class="segmented" role="group" aria-label="Kind of Ride">
-      <button type="button" [attr.aria-pressed]="!kind()" (click)="showKind(null)">All</button>
-      <button type="button" [attr.aria-pressed]="kind() === 'outdoor'" (click)="showKind('outdoor')">Outdoor</button>
-      <button type="button" [attr.aria-pressed]="kind() === 'virtual'" (click)="showKind('virtual')">Virtual</button>
+    <div class="segmented" role="group" [attr.aria-label]="'Kind of Ride' | t">
+      <button type="button" [attr.aria-pressed]="!kind()" (click)="showKind(null)">{{ 'All' | t }}</button>
+      <button type="button" [attr.aria-pressed]="kind() === 'outdoor'" (click)="showKind('outdoor')">{{ 'Outdoor' | t }}</button>
+      <button type="button" [attr.aria-pressed]="kind() === 'virtual'" (click)="showKind('virtual')">{{ 'Virtual' | t }}</button>
     </div>
   </div>
 
@@ -49,20 +49,20 @@
 
   @if (rides.error()) {
     <p class="error" role="alert">
-      Rides could not be loaded with these options.
-      <a routerLink="/rides">Show this year's Rides</a>
+      {{ 'Rides could not be loaded with these options.' | t }}
+      <a routerLink="/rides">{{ "Show this year's Rides" | t }}</a>
     </p>
   } @else if (rides.value(); as page) {
     @if (page.totalCount === 0) {
       <div class="card empty-card">
         <p class="empty">
           @if (page.page > 1) {
-            There are no {{ kindName() }}Rides on page {{ page.page }}.
-            <button type="button" class="link" (click)="goToPage(1)">Go to the first page</button>
+            {{ 'There are no {rides} on page {page}.' | t: { rides: ridesName(), page: page.page } }}
+            <button type="button" class="link" (click)="goToPage(1)">{{ 'Go to the first page' | t }}</button>
           } @else {
-            No {{ kindName() }}Rides in {{ selectedYear() }}.
+            {{ 'No {rides} in {year}.' | t: { rides: ridesName(), year: selectedYear() } }}
             @if (latestYear(); as latest) {
-              <button type="button" class="link" (click)="showYear(latest)">Go to {{ latest }}</button>
+              <button type="button" class="link" (click)="showYear(latest)">{{ 'Go to {year}' | t: { year: latest } }}</button>
             }
           }
         </p>
@@ -70,8 +70,8 @@
     } @else if (page.items.length === 0) {
       <div class="card empty-card">
         <p class="empty">
-          There are only {{ pageCount() }} pages of {{ kindName() }}Rides in {{ selectedYear() }}.
-          <button type="button" class="link" (click)="goToPage(pageCount())">Go to the last page</button>
+          {{ 'There are only {count} pages of {rides} in {year}.' | t: { count: pageCount(), rides: ridesName(), year: selectedYear() } }}
+          <button type="button" class="link" (click)="goToPage(pageCount())">{{ 'Go to the last page' | t }}</button>
         </p>
       </div>
     } @else {
@@ -80,12 +80,12 @@
           <table class="data-table history opens">
             <thead>
               <tr>
-                <th [attr.aria-sort]="ariaSort('date')"><button type="button" (click)="sortBy('date')">Date<span class="mono">{{ sortIndicator('date') }}</span></button></th>
-                <th>Name</th>
-                <th class="number" [attr.aria-sort]="ariaSort('distance')"><button type="button" (click)="sortBy('distance')">Distance<span class="mono">{{ sortIndicator('distance') }}</span></button></th>
-                <th class="number" [attr.aria-sort]="ariaSort('movingTime')"><button type="button" (click)="sortBy('movingTime')">Moving Time<span class="mono">{{ sortIndicator('movingTime') }}</span></button></th>
-                <th class="number" [attr.aria-sort]="ariaSort('speed')"><button type="button" (click)="sortBy('speed')">Avg Speed<span class="mono">{{ sortIndicator('speed') }}</span></button></th>
-                <th class="number" [attr.aria-sort]="ariaSort('elevation')"><button type="button" (click)="sortBy('elevation')">Elevation gain<span class="mono">{{ sortIndicator('elevation') }}</span></button></th>
+                <th [attr.aria-sort]="ariaSort('date')"><button type="button" (click)="sortBy('date')">{{ 'Date' | t }}<span class="mono">{{ sortIndicator('date') }}</span></button></th>
+                <th>{{ 'Name' | t }}</th>
+                <th class="number" [attr.aria-sort]="ariaSort('distance')"><button type="button" (click)="sortBy('distance')">{{ 'Distance' | t }}<span class="mono">{{ sortIndicator('distance') }}</span></button></th>
+                <th class="number" [attr.aria-sort]="ariaSort('movingTime')"><button type="button" (click)="sortBy('movingTime')">{{ 'Moving Time' | t }}<span class="mono">{{ sortIndicator('movingTime') }}</span></button></th>
+                <th class="number" [attr.aria-sort]="ariaSort('speed')"><button type="button" (click)="sortBy('speed')">{{ 'Avg Speed' | t }}<span class="mono">{{ sortIndicator('speed') }}</span></button></th>
+                <th class="number" [attr.aria-sort]="ariaSort('elevation')"><button type="button" (click)="sortBy('elevation')">{{ 'Elevation gain' | t }}<span class="mono">{{ sortIndicator('elevation') }}</span></button></th>
               </tr>
             </thead>
             <tbody>
@@ -113,15 +113,15 @@
           </table>
         </div>
 
-        <nav class="pager" aria-label="Pages">
+        <nav class="pager" [attr.aria-label]="'Pages' | t">
           @if (pageCount() > 1) {
-            <button type="button" class="btn" (click)="goToPage(page.page - 1)" [disabled]="page.page <= 1">← Previous</button>
-            <span>Page {{ page.page }} of {{ pageCount() }} · {{ page.totalCount }} Rides</span>
-            <button type="button" class="btn" (click)="goToPage(page.page + 1)" [disabled]="page.page >= pageCount()">Next →</button>
+            <button type="button" class="btn" (click)="goToPage(page.page - 1)" [disabled]="page.page <= 1">{{ '← Previous' | t }}</button>
+            <span>{{ 'Page {page} of {pages} · {count} Rides' | t: { page: page.page, pages: pageCount(), count: page.totalCount } }}</span>
+            <button type="button" class="btn" (click)="goToPage(page.page + 1)" [disabled]="page.page >= pageCount()">{{ 'Next →' | t }}</button>
           } @else {
-            <span>{{ page.totalCount }} {{ page.totalCount === 1 ? 'Ride' : 'Rides' }}</span>
+            <span>{{ page.totalCount === 1 ? ('1 Ride' | t) : ('{count} Rides' | t: { count: page.totalCount }) }}</span>
           }
-          <span class="note">Avg Speed = distance ÷ Moving Time</span>
+          <span class="note">{{ 'Avg Speed = distance ÷ Moving Time' | t }}</span>
         </nav>
       </section>
     }

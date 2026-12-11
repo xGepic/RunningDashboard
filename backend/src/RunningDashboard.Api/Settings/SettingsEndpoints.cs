@@ -24,6 +24,8 @@ public static class SettingsEndpoints
                 errors["shoeMaximumDistance"] = [$"The Maximum Distance is a positive number of metres, at most {MaxShoeMaximumDistance / 1000:0} km."];
             if (request.Theme is not null && !AthleteSettings.IsTheme(request.Theme))
                 errors["theme"] = ["The Theme is blue, teal, green, orange, red, pink or purple."];
+            if (request.Language is not null && !AthleteSettings.IsLanguage(request.Language))
+                errors["language"] = ["The Language is en or de."];
             if (errors.Count > 0)
                 return Results.ValidationProblem(errors);
 
@@ -39,6 +41,7 @@ public static class SettingsEndpoints
             settings.Theme = request.Theme ?? settings.Theme;
             settings.ShowYearlyGoal = request.ShowYearlyGoal ?? settings.ShowYearlyGoal;
             settings.ShowWeeklyTimeGoal = request.ShowWeeklyTimeGoal ?? settings.ShowWeeklyTimeGoal;
+            settings.Language = request.Language ?? settings.Language;
             await db.SaveChangesAsync(cancellationToken);
             return Results.Ok(SettingsResponse.From(settings));
         });

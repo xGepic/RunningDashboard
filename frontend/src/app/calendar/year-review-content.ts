@@ -1,11 +1,11 @@
-import { DatePipe, formatDate } from '@angular/common';
-import { Component, LOCALE_ID, booleanAttribute, computed, inject, input } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MonthTotals } from '../runs/run';
-import { fullMonthNames, monthNames } from '../shared/dates';
-import { formatDifference, formatDuration, formatHoursMinutes, formatWhole, percentChange, runCount } from '../shared/format';
+import { fullMonthName, monthName } from '../shared/dates';
+import { formatDifference, formatDuration, formatFixed, formatHoursMinutes, formatWhole, percentChange, runCount } from '../shared/format';
 import { Units } from '../shared/units';
 import { ReviewTotals, YearReview, comparedWith, isSoFar, reviewTitle } from './review';
+import { LocalDate, Translate, formatDay, t } from '../shared/language';
 
 /**
  * A year's highlights: a headline, its totals against the year before, and its best moments. For the image the Athlete
@@ -14,7 +14,7 @@ import { ReviewTotals, YearReview, comparedWith, isSoFar, reviewTitle } from './
  */
 @Component({
   selector: 'app-year-review-content',
-  imports: [DatePipe, RouterLink],
+  imports: [LocalDate, RouterLink, Translate],
   templateUrl: './year-review-content.html',
   styleUrl: './year-review-content.scss',
 })
@@ -28,7 +28,6 @@ export class YearReviewContent {
 
   /** Distances in the Distance Unit from Settings. */
   protected readonly units = inject(Units);
-  private readonly locale = inject(LOCALE_ID);
 
   /** "Stefan's 2026 in Runs", or "2026 in Runs" without a name. */
   protected readonly title = computed(() => reviewTitle(this.review(), this.athleteName()));
@@ -64,10 +63,10 @@ export class YearReviewContent {
     if (!months?.length) return [];
     const biggest = Math.max(...months.map((m) => m.distance));
     return months.map((m) => ({
-      initial: monthNames[m.month - 1][0],
+      initial: monthName(m.month - 1)[0],
       height: biggest > 0 ? Math.max(m.distance > 0 ? 4 : 0, (m.distance / biggest) * 100) : 0,
       biggest: biggest > 0 && m.distance === biggest,
-      title: `${fullMonthNames[m.month - 1]}: ${m.runs > 0 ? this.units.distance(m.distance, 1) : 'no Runs'}`,
+      title: `${fullMonthName(m.month - 1)}: ${m.runs > 0 ? this.units.distance(m.distance, 1) : t('no Runs')}`,
     }));
   });
 
@@ -82,11 +81,11 @@ export class YearReviewContent {
     });
     const weeks = Math.max(1, (Date.parse(review.until) - Date.parse(review.from)) / (7 * 86_400_000) + 1 / 7);
     return [
-      withChange('Runs', (t) => t.runs, String(totals.runs)),
-      withChange('Moving Time', (t) => t.movingTime, formatHoursMinutes(totals.movingTime)),
-      withChange('Elevation Gain', (t) => t.elevationGain, `${formatWhole(totals.elevationGain)} m`),
-      { label: 'Per week', value: this.units.distance(totals.distance / weeks, 1), change: null },
-      { label: 'Average Run', value: this.units.distance(totals.runs ? totals.distance / totals.runs : 0, 1), change: null },
+      withChange(t('Runs'), (of) => of.runs, String(totals.runs)),
+      withChange(t('Moving Time'), (of) => of.movingTime, formatHoursMinutes(totals.movingTime)),
+      withChange(t('Elevation Gain'), (of) => of.elevationGain, `${formatWhole(totals.elevationGain)} m`),
+      { label: t('Per week'), value: this.units.distance(totals.distance / weeks, 1), change: null },
+      { label: t('Average Run'), value: this.units.distance(totals.runs ? totals.distance / totals.runs : 0, 1), change: null },
     ];
   });
 
@@ -105,7 +104,7 @@ export class YearReviewContent {
       return {
         ...best,
         time: formatDuration(best.elapsedTime),
-        percent: leap === null ? null : `${(leap * 100).toFixed(1)}% faster`,
+        percent: leap === null ? null : t('{percent}% faster', { percent: formatFixed(leap * 100, 1) }),
         saved: best.previousElapsedTime === null ? null : `−${formatDuration(best.previousElapsedTime - best.elapsedTime)}`,
         was: best.previousElapsedTime === null ? null : formatDuration(best.previousElapsedTime),
         bar: leap === null || biggest === 0 ? 0 : Math.max(4, (leap / biggest) * 100),
@@ -119,18 +118,18 @@ export class YearReviewContent {
   protected readonly personalBestSummary = computed(() => {
     const bests = this.personalBests();
     if (!bests.length) return '';
-    const set = `${bests.length} set in ${this.review().year}`;
+    const set = t('{count} set in {year}', { count: bests.length, year: this.review().year });
     const leap = bests.find((b) => b.biggestLeap);
-    return leap ? `${set} · biggest leap: ${leap.name}, ${leap.percent}` : set;
+    return leap ? `${set} · ${t('biggest leap: {distance}, {percent}', { distance: leap.name, percent: leap.percent! })}` : set;
   });
 
   /** "6 Jan – 12 Jan"; on the image "Jan", or "Jan – Feb" across two months. */
   protected dateRange(start: string, end: string): string {
-    const [from, to] = [start, end].map((date) => formatDate(date, this.dayFormat(), this.locale));
+    const [from, to] = [start, end].map((date) => formatDay(date, this.dayFormat()));
     return from === to ? from : `${from} – ${to}`;
   }
 
-  protected readonly fullMonthNames = fullMonthNames;
+  protected readonly fullMonthName = fullMonthName;
   protected readonly formatDuration = formatDuration;
   protected readonly formatDifference = formatDifference;
   protected readonly runCount = runCount;

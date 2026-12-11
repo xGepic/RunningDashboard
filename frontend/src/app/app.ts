@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpResourceRef, httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -9,7 +9,7 @@ import { monthFragments } from './calendar/calendar-links';
 import { RidePage } from './rides/ride';
 import { RunPage } from './runs/run';
 import { AthleteSettings } from './shared/athlete-settings';
-import { fullMonthNames } from './shared/dates';
+import { fullMonthName } from './shared/dates';
 import { formatDuration, formatWhole } from './shared/format';
 import { ListPage } from './shared/history-list';
 import { shoeWear } from './shared/shoe-wear';
@@ -17,9 +17,11 @@ import { Units } from './shared/units';
 import { Shoe } from './shoes/shoe';
 import { SwimPage } from './swims/swim';
 import { reloadOnSync } from './sync/reload-on-sync';
+import { LocalDate, Translate, t } from './shared/language';
 
 interface NavItem {
-  label: string;
+  /** In the Language. */
+  readonly label: string;
   path: string;
   /** An SVG path in a 24×24 box, stroked. */
   icon: string;
@@ -31,19 +33,20 @@ interface NavItem {
 const shoesPath = '/shoes';
 
 const navItems: NavItem[] = [
-  { label: 'Overview', path: '/', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
-  { label: 'Training', path: '/training', icon: 'M3 12h4l3-7 4 14 3-7h4' },
-  { label: 'Activities', path: '/runs', icon: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', also: ['/rides', '/swims', '/heatmap'] },
-  { label: 'Calendar', path: '/calendar', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
-  { label: 'Records', path: '/records', icon: 'M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4' },
-  { label: 'Fitness', path: '/fitness', icon: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z' },
-  { label: 'Shoes', path: shoesPath, icon: 'M3 17v-6l5-3 3 3 5 1.5c3 .8 5 2 5 4.5H3zM3 20h18' },
-  { label: 'Calculator', path: '/calculator', icon: 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 6.5h6v3H9zM9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01' },
+  { get label() { return t('Overview'); }, path: '/', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
+  { get label() { return t('Training'); }, path: '/training', icon: 'M3 12h4l3-7 4 14 3-7h4' },
+  { get label() { return t('Activities'); }, path: '/runs', icon: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', also: ['/rides', '/swims', '/heatmap'] },
+  { get label() { return t('Calendar'); }, path: '/calendar', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
+  { get label() { return t('Records'); }, path: '/records', icon: 'M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 20h8M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4' },
+  { get label() { return t('Fitness'); }, path: '/fitness', icon: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z' },
+  { get label() { return t('Shoes'); }, path: shoesPath, icon: 'M3 17v-6l5-3 3 3 5 1.5c3 .8 5 2 5 4.5H3zM3 20h18' },
+  { get label() { return t('Calculator'); }, path: '/calculator', icon: 'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 6.5h6v3H9zM9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01' },
 ];
 
 /** The newest activity, of whichever sport, as the sidebar shows it. */
 interface LastActivity {
-  sport: 'Run' | 'Ride' | 'Swim';
+  /** "Run", "Ride" or "Swim", in the Language. */
+  sport: string;
   name: string;
   startLocal: string;
   /** Distance and Moving Time. */
@@ -54,13 +57,13 @@ interface LastActivity {
 
 /** At the bottom of the sidebar, apart from the pages, and without a key. */
 const settingsItem: NavItem = {
-  label: 'Settings',
+  get label() { return t('Settings'); },
   path: '/settings',
   icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
 };
 
 @Component({
-  imports: [DatePipe, NgTemplateOutlet, RouterOutlet, RouterLink, ConnectionStatus],
+  imports: [LocalDate, NgTemplateOutlet, RouterOutlet, RouterLink, ConnectionStatus, Translate],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -100,22 +103,22 @@ export class App {
     const month = monthFragments.indexOf(fragment);
     if (/^\/calendar(\/\d{4})?$/.test(path) && month >= 0) {
       const year = path.split('/')[2] ?? String(new Date().getFullYear());
-      return { section, sub: `${fullMonthNames[month]} ${year}`, parent: path, dropParams: {} };
+      return { section, sub: `${fullMonthName(month)} ${year}`, parent: path, dropParams: {} };
     }
     const sub = /^\/runs\/[^/]+$/.test(path)
-      ? 'Run'
+      ? t('Run')
       : /^\/rides\/[^/]+$/.test(path)
-        ? 'Ride'
+        ? t('Ride')
         : /^\/swims\/[^/]+$/.test(path)
-          ? 'Swim'
+          ? t('Swim')
           : path === '/rides'
-            ? 'Rides'
+            ? t('Rides')
             : path === '/swims'
-              ? 'Swims'
+              ? t('Swims')
               : /^\/training\/plan\/[^/]+$/.test(path)
-                ? 'Training Plan'
+                ? t('Training Plan')
                 : path === '/heatmap'
-                  ? 'Heatmap'
+                  ? t('Heatmap')
                   : null;
     // Back up keeps the filters, but the Rides' and Swims' sort order and page mean nothing to the Runs (as with the switch),
     // nor does the Heatmap's year.
@@ -133,16 +136,16 @@ export class App {
   protected readonly lastActivity = computed((): LastActivity | null => {
     const activities: LastActivity[] = [
       ...firstOf(this.latestRuns).map((run): LastActivity => ({
-        sport: 'Run', name: run.name, startLocal: run.startLocal, route: ['/runs', run.id],
+        sport: t('Run'), name: run.name, startLocal: run.startLocal, route: ['/runs', run.id],
         figures: `${this.units.distance(run.distance)} · ${formatDuration(run.movingTime)}`,
       })),
       ...firstOf(this.latestRides).map((ride): LastActivity => ({
-        sport: 'Ride', name: ride.name, startLocal: ride.startLocal, route: ['/rides', ride.id],
+        sport: t('Ride'), name: ride.name, startLocal: ride.startLocal, route: ['/rides', ride.id],
         figures: `${this.units.distance(ride.distance)} · ${formatDuration(ride.movingTime)}`,
       })),
       // Swims stay in metres.
       ...firstOf(this.latestSwims).map((swim): LastActivity => ({
-        sport: 'Swim', name: swim.name, startLocal: swim.startLocal, route: ['/swims', swim.id],
+        sport: t('Swim'), name: swim.name, startLocal: swim.startLocal, route: ['/swims', swim.id],
         figures: `${formatWhole(swim.distance)} m · ${formatDuration(swim.movingTime)}`,
       })),
     ];
@@ -161,8 +164,8 @@ export class App {
     const maximumDistance = this.athleteSettings.shoeMaximumDistance();
     const worn = this.shoes.value().filter((s) => !s.retired).map((s) => shoeWear(s.distance, maximumDistance)).filter((w) => w !== 'ok');
     if (!worn.length) return null;
-    const shoes = worn.length === 1 ? '1 Shoe' : `${worn.length} Shoes`;
-    return { count: worn.length, color: worn.includes('over') ? 'red' : 'amber', title: `${shoes} near or over the Maximum Distance` };
+    const title = worn.length === 1 ? t('1 Shoe near or over the Maximum Distance') : t('{count} Shoes near or over the Maximum Distance', { count: worn.length });
+    return { count: worn.length, color: worn.includes('over') ? 'red' : 'amber', title };
   });
 
   constructor() {

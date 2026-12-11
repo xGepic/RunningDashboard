@@ -1,16 +1,16 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { Connection, StravaApp } from '../connection/connection';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
-import { DistanceUnit, formatWhole, unitNames } from '../shared/format';
+import { DistanceUnit, formatWhole, unitName } from '../shared/format';
 import { Theme, themes } from '../shared/themes';
 import { Units } from '../shared/units';
 import { SyncIndicator } from '../sync/sync-indicator';
 import { SyncState } from '../sync/sync-state';
 import { Backup } from './backup';
 import { RateLimit, StravaUsage } from './strava-usage';
+import { LocalDate, Translate, languages, t } from '../shared/language';
 
 /** Metres; the most the API takes as the Shoes' Maximum Distance. */
 const maxShoeMaximumDistance = 5_000_000;
@@ -19,9 +19,9 @@ const maxShoeMaximumDistance = 5_000_000;
 const examples: Record<DistanceUnit, string> = { km: '700', mi: '435' };
 
 /** The rows of the Strava API usage, each with its 15 minutes and then its day. */
-const usageRows: { requests: RateLimit['requests']; label: string }[] = [
-  { requests: 'read', label: 'Reads' },
-  { requests: 'all', label: 'All requests' },
+const usageRows: { requests: RateLimit['requests']; readonly label: string }[] = [
+  { requests: 'read', get label() { return t('Reads'); } },
+  { requests: 'all', get label() { return t('All requests'); } },
 ];
 const usagePeriods: RateLimit['period'][] = ['fifteen-minutes', 'day'];
 
@@ -29,12 +29,12 @@ const usagePeriods: RateLimit['period'][] = ['fifteen-minutes', 'day'];
 const nearlyUsedUp = 0.8;
 
 /**
- * How the dashboard is shown (the Distance Unit and the Theme), the Shoes' Maximum Distance, the link to Strava with how much
+ * How the dashboard is shown (the Language, the Distance Unit and the Theme), the Shoes' Maximum Distance, the link to Strava with how much
  * of its rate limits is used, and the backups.
  */
 @Component({
   selector: 'app-settings-page',
-  imports: [DatePipe, SyncIndicator],
+  imports: [LocalDate, SyncIndicator, Translate],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
 })
@@ -48,6 +48,7 @@ export class SettingsPage {
 
   protected readonly distanceUnits: DistanceUnit[] = ['km', 'mi'];
 
+  protected readonly languages = languages;
   protected readonly themes = themes;
   protected readonly theme = this.settings.theme;
 
@@ -107,18 +108,18 @@ export class SettingsPage {
     const distance = this.units.parse(this.maximumDistance(), this.settings.shoeMaximumDistance());
     const unit = this.units.unit();
     if (distance === null) {
-      this.maximumDistanceError.set(`Enter the distance in ${unitNames[unit]}, e.g. ${examples[unit]}.`);
+      this.maximumDistanceError.set(t('Enter the distance in {unit}, e.g. {example}.', { unit: unitName(unit), example: examples[unit] }));
       return;
     }
     if (distance > maxShoeMaximumDistance) {
-      this.maximumDistanceError.set(`At most ${formatWhole(this.units.fromMetres(maxShoeMaximumDistance))} ${unit}.`);
+      this.maximumDistanceError.set(t('At most {distance}.', { distance: `${formatWhole(this.units.fromMetres(maxShoeMaximumDistance))} ${unit}` }));
       return;
     }
     this.maximumDistanceError.set(null);
     this.saving.set(true);
     const saved = await this.settings.change({ shoeMaximumDistance: distance });
     this.saving.set(false);
-    if (!saved) this.maximumDistanceError.set('The Maximum Distance could not be saved.');
+    if (!saved) this.maximumDistanceError.set(t('The Maximum Distance could not be saved.'));
   }
 
   protected saveStravaApp(): void {
@@ -132,7 +133,7 @@ export class SettingsPage {
       },
       error: (response: HttpErrorResponse) => {
         this.savingStravaApp.set(false);
-        this.stravaAppErrors.set(fieldErrorsOf(response, 'The Strava API app could not be saved.'));
+        this.stravaAppErrors.set(fieldErrorsOf(response, t('The Strava API app could not be saved.')));
       },
     });
   }
@@ -147,7 +148,7 @@ export class SettingsPage {
       },
       error: (error: HttpErrorResponse) => {
         this.backingUp.set(false);
-        this.backupError.set(error.error?.detail ?? 'The backup could not be made.');
+        this.backupError.set(error.error?.detail ?? t('The backup could not be made.'));
       },
     });
   }

@@ -2,31 +2,31 @@
   <table class="data-table">
     <thead>
       <tr>
-        <th class="number">Weeks to Race</th>
-        <th>Training Week</th>
-        <th>Phase</th>
-        <th>Distance ({{ units.unit() }})</th>
-        <th>Long Run ({{ units.unit() }})</th>
-        <th>Running Days</th>
-        <th>Recovery Week</th>
-        <th><span class="visually-hidden">Copy</span></th>
+        <th class="number">{{ 'Weeks to Race' | t }}</th>
+        <th>{{ 'Training Week' | t }}</th>
+        <th>{{ 'Phase' | t }}</th>
+        <th>{{ 'Distance' | t }} ({{ units.unit() }})</th>
+        <th>{{ 'Long Run' | t }} ({{ units.unit() }})</th>
+        <th>{{ 'Running Days' | t }}</th>
+        <th>{{ 'Recovery Week' | t }}</th>
+        <th><span class="visually-hidden">{{ 'Copy' | t }}</span></th>
       </tr>
     </thead>
     <tbody>
       @for (row of rows(); track row.week.weeksToRace; let i = $index) {
         <tr [attr.data-weeks-to-race]="row.week.weeksToRace" [class]="'phase-' + row.week.phase" [class.recovery]="row.recoveryWeek">
           <td class="number">
-            {{ row.week.weeksToRace }}@if (row.week.weeksToRace === 0) { <span class="race-week">Race Week</span> }
+            {{ row.week.weeksToRace }}@if (row.week.weeksToRace === 0) { <span class="race-week">{{ 'Race Week' | t }}</span> }
             @for (error of fieldErrors(i, 'weeksToRace'); track error) {
               <span class="field-error">{{ error }}</span>
             }
           </td>
           <td class="dates"><span>{{ row.week.start | date: 'd MMM' }} –</span>&ngsp;<span>{{ row.week.end | date: 'd MMM y' }}</span></td>
-          <td><span class="phase">{{ row.week.phase }}</span></td>
+          <td><span class="phase">{{ row.week.phase ? phaseName(row.week.phase) : '' }}</span></td>
           <td>
             <input class="distance" inputmode="decimal" [value]="row.distance"
                    (input)="edit(i, { distance: $any($event.target).value })"
-                   [attr.aria-label]="'Planned distance in ' + units.unit() + ', week ' + row.week.weeksToRace"
+                   [attr.aria-label]="'Planned distance in {unit}, week {week}' | t: { unit: units.unit(), week: row.week.weeksToRace }"
                    [attr.aria-invalid]="fieldErrors(i, 'plannedDistance').length > 0" />
             @for (error of fieldErrors(i, 'plannedDistance'); track error) {
               <span class="field-error">{{ error }}</span>
@@ -35,14 +35,14 @@
           <td>
             <input class="long-run" inputmode="decimal" [value]="row.longRun"
                    (input)="edit(i, { longRun: $any($event.target).value })"
-                   [attr.aria-label]="'Planned Long Run in ' + units.unit() + ', week ' + row.week.weeksToRace"
+                   [attr.aria-label]="'Planned Long Run in {unit}, week {week}' | t: { unit: units.unit(), week: row.week.weeksToRace }"
                    [attr.aria-invalid]="fieldErrors(i, 'plannedLongRun').length > 0" />
             @for (error of fieldErrors(i, 'plannedLongRun'); track error) {
               <span class="field-error">{{ error }}</span>
             }
           </td>
           <td>
-            <div class="days" role="group" [attr.aria-label]="'Running Days, week ' + row.week.weeksToRace">
+            <div class="days" role="group" [attr.aria-label]="'Running Days, week {week}' | t: { week: row.week.weeksToRace }">
               @for (weekday of weekdays; track weekday.day) {
                 @let runType = runTypeOn(row, weekday.day);
                 <label class="day">
@@ -52,7 +52,7 @@
                     <span class="chip" [class.rest]="runType === 'rest'" aria-hidden="true">{{ shortName(runType) }}</span>
                     <select #runTypePicker [attr.aria-label]="weekday.name"
                             (change)="pickRunType(i, weekday.day, $any(runTypePicker.value))">
-                      <option value="rest" [selected]="runType === 'rest'">Rest</option>
+                      <option value="rest" [selected]="runType === 'rest'">{{ 'Rest' | t }}</option>
                       @for (option of runTypes; track option.type) {
                         <option [value]="option.type" [selected]="option.type === runType">{{ option.name }}</option>
                       }
@@ -68,16 +68,16 @@
           <td>
             <input type="checkbox" class="recovery" [checked]="row.recoveryWeek"
                    [disabled]="row.week.weeksToRace === 0"
-                   [attr.title]="row.week.weeksToRace === 0 ? 'The Race Week is never a Recovery Week.' : null"
+                   [attr.title]="row.week.weeksToRace === 0 ? ('The Race Week is never a Recovery Week.' | t) : null"
                    (change)="edit(i, { recoveryWeek: $any($event.target).checked })"
-                   [attr.aria-label]="'Recovery Week, week ' + row.week.weeksToRace" />
+                   [attr.aria-label]="'Recovery Week, week {week}' | t: { week: row.week.weeksToRace }" />
             @for (error of fieldErrors(i, 'recoveryWeek'); track error) {
               <span class="field-error">{{ error }}</span>
             }
           </td>
           <td>
             @if (i > 0) {
-              <button type="button" class="copy link quiet" aria-label="Copy from previous week" title="Copy from previous week"
+              <button type="button" class="copy link quiet" [attr.aria-label]="'Copy from previous week' | t" [title]="'Copy from previous week' | t"
                       (click)="copyFromPrevious(i)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1" /></svg>
@@ -96,9 +96,9 @@
   }
 
   <div class="actions">
-    <button type="button" class="save btn btn-primary" [disabled]="saving()" (click)="save()">Save weeks</button>
+    <button type="button" class="save btn btn-primary" [disabled]="saving()" (click)="save()">{{ 'Save weeks' | t }}</button>
     @if (justSaved()) {
-      <span class="saved" role="status">Saved.</span>
+      <span class="saved" role="status">{{ 'Saved.' | t }}</span>
     }
   </div>
 </div>

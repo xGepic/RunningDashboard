@@ -1,4 +1,3 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -7,9 +6,9 @@ import { NgxEchartsDirective } from 'ngx-echarts';
 import { weekdays } from '../goal-races/training-plan';
 import { Break, Breaks, breakLabel, breakOn, kindLabel } from '../shared/breaks';
 import { ChartTheme } from '../shared/chart-theme';
-import { dayOf, daysSinceMonday, fullMonthNames, isoDate, today } from '../shared/dates';
+import { dayOf, daysSinceMonday, fullMonthName, isoDate, today } from '../shared/dates';
 import { monthlyDistanceChart, weekdayDistanceChart } from '../shared/charts';
-import { formatHoursMinutes } from '../shared/format';
+import { formatFixed, formatHoursMinutes } from '../shared/format';
 import { Units } from '../shared/units';
 import { reloadOnSync } from '../sync/reload-on-sync';
 import { RidePage } from '../rides/ride';
@@ -18,6 +17,7 @@ import { SwimPage } from '../swims/swim';
 import { BreaksPanel } from './breaks-panel';
 import { monthFragments, yearPath } from './calendar-links';
 import { YearReviewPanel } from './year-review';
+import { LocalDate, LocalNumber, Translate, language, t } from '../shared/language';
 
 /** All Runs, Rides or Swims of a month's Training Weeks fit on one page. */
 const pageSize = 200;
@@ -37,8 +37,8 @@ interface CalendarActivity {
 /** The pages Runs, Rides and Swims have, and what a Ride or Swim is called for a screen reader (Runs go without). */
 const sports: Record<Sport, { path: string; label: string | null }> = {
   run: { path: '/runs', label: null },
-  ride: { path: '/rides', label: 'Ride' },
-  swim: { path: '/swims', label: 'Swim' },
+  ride: { path: '/rides', get label() { return t('Ride'); } },
+  swim: { path: '/swims', get label() { return t('Swim'); } },
 };
 
 /** A day of the month view; days of the months around it fill its first and last Training Weeks. */
@@ -59,7 +59,7 @@ interface CalendarDay {
 /** A year of Runs as a box per month; a month's fragment (/calendar#Sep) shows that month's Training Weeks instead. */
 @Component({
   selector: 'app-calendar-page',
-  imports: [BreaksPanel, DatePipe, DecimalPipe, NgxEchartsDirective, RouterLink, YearReviewPanel],
+  imports: [BreaksPanel, LocalDate, LocalNumber, NgxEchartsDirective, RouterLink, YearReviewPanel, Translate],
   templateUrl: './calendar-page.html',
   styleUrl: './calendar-page.scss',
 })
@@ -197,7 +197,7 @@ export class CalendarPage {
   /** "September 2026". */
   protected readonly monthTitle = computed(() => {
     const month = this.selectedMonth();
-    return month === null ? null : `${fullMonthNames[month - 1]} ${this.selectedYear()}`;
+    return month === null ? null : `${fullMonthName(month - 1)} ${this.selectedYear()}`;
   });
 
   /** Back to the year of the first Run. */
@@ -213,7 +213,7 @@ export class CalendarPage {
     const year = this.months.value();
     return year.months.map((m) => ({
       ...m,
-      name: fullMonthNames[m.month - 1],
+      name: fullMonthName(m.month - 1),
       fragment: monthFragments[m.month - 1],
       future: year.year > now.getFullYear() || (year.year === now.getFullYear() && m.month > now.getMonth() + 1),
       unfinished: year.year === now.getFullYear() && m.month === now.getMonth() + 1,
@@ -226,8 +226,8 @@ export class CalendarPage {
     if (seconds <= 86_400) return null;
     return {
       hours: Math.floor(seconds / 3600),
-      days: (seconds / 86_400).toFixed(1),
-      when: this.isCurrentYear() ? 'this year' : `in ${this.selectedYear()}`,
+      days: formatFixed(seconds / 86_400, 1),
+      thisYear: this.isCurrentYear(),
     };
   });
 
@@ -243,7 +243,7 @@ export class CalendarPage {
     const month = this.selectedMonth() ?? 1;
     const name = (offset: number) => {
       const date = new Date(this.selectedYear(), month - 1 + offset, 1);
-      return `${fullMonthNames[date.getMonth()]} ${date.getFullYear()}`;
+      return `${fullMonthName(date.getMonth())} ${date.getFullYear()}`;
     };
     return { previous: name(-1), next: name(1) };
   });
@@ -260,17 +260,18 @@ export class CalendarPage {
     if (days.every((d) => d.runs === 0)) return [];
     return days.map((d) => ({ ...d, name: weekdays.find((w) => w.day === d.day)!.name }));
   });
-  /** "Sundays", the day of the week with the most distance, with its share of the year's; none without Runs. */
+  /** "Sundays" ("Sonntagen"), the day of the week with the most distance, with its share of the year's; none without Runs. */
   protected readonly mostRunWeekday = computed(() => {
     const days = this.weekdayTotals();
     if (days.length === 0) return null;
     const most = days.reduce((top, d) => (d.distance > top.distance ? d : top));
     const total = days.reduce((sum, d) => sum + d.distance, 0);
-    return { name: `${most.name}s`, share: Math.round((100 * most.distance) / total) };
+    return { name: t('{day}s', { day: most.name }), share: Math.round((100 * most.distance) / total) };
   });
   protected readonly weekdayDistance = computed(() => weekdayDistanceChart(this.weekdayTotals(), this.units.unit(), this.theme.colors()));
 
-  protected readonly weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  /** "Mon", or "Mo" in German. */
+  protected readonly weekdayNames = computed(() => weekdays.map((w) => w.name.slice(0, language() === 'de' ? 2 : 3)));
   protected readonly formatHoursMinutes = formatHoursMinutes;
   protected readonly sports = sports;
   protected readonly breakLabel = breakLabel;

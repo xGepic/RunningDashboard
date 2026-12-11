@@ -1,37 +1,37 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Records</span>
-      <h1>Personal Bests</h1>
-      <p class="subtitle">Fastest Best Effort for each distance, including parts of longer Runs.</p>
+      <span class="eyebrow">{{ 'Records' | t }}</span>
+      <h1>{{ 'Personal Bests' | t }}</h1>
+      <p class="subtitle">{{ 'Fastest Best Effort for each distance, including parts of longer Runs.' | t }}</p>
     </div>
   </header>
 
   @if (records.error()) {
-    <p class="error" role="alert">Records could not be loaded.</p>
+    <p class="error" role="alert">{{ 'Records could not be loaded.' | t }}</p>
   } @else if (records.value(); as records) {
     @if (records.length === 0) {
-      <div class="card empty-card"><p class="empty">No Best Efforts yet. They come in with each Run's details from Strava.</p></div>
+      <div class="card empty-card"><p class="empty">{{ "No Best Efforts yet. They come in with each Run's details from Strava." | t }}</p></div>
     } @else {
       @if (featured().length) {
-        <section class="featured" aria-label="Main distances">
+        <section class="featured" [attr.aria-label]="'Main distances' | t">
           @for (item of featured(); track item.record.distance) {
             <article class="card pb">
               <div class="pb-head">
                 <h2>{{ displayName(item.record.name) }}</h2>
                 @if (isNew(item.record.personalBest)) {
-                  <span class="badge green">New PB</span>
+                  <span class="badge green">{{ 'New PB' | t }}</span>
                 }
               </div>
               <div class="pb-time">{{ formatDuration(item.record.personalBest.elapsedTime) }}</div>
               <dl class="pb-facts">
-                <div><dt>Pace</dt><dd class="mono">{{ units.pace(item.record.personalBest.timePerKm) }}</dd></div>
-                <div><dt>Set</dt><dd class="mono">{{ item.record.personalBest.date | date: 'd MMM y' }}</dd></div>
+                <div><dt>{{ 'Pace' | t }}</dt><dd class="mono">{{ units.pace(item.record.personalBest.timePerKm) }}</dd></div>
+                <div><dt>{{ 'Set' | t }}</dt><dd class="mono">{{ item.record.personalBest.date | date: 'd MMM y' }}</dd></div>
                 <div>
-                  <dt>Run</dt>
+                  <dt>{{ 'Run' | t }}</dt>
                   <dd><a [routerLink]="['/runs', item.record.personalBest.runId]">{{ item.record.personalBest.runName }}</a></dd>
                 </div>
-                <div><dt>Improvements</dt><dd class="mono">{{ item.improvements }}</dd></div>
+                <div><dt>{{ 'Improvements' | t }}</dt><dd class="mono">{{ item.improvements }}</dd></div>
               </dl>
             </article>
           }
@@ -40,19 +40,19 @@
 
       <section class="card flush">
         <div class="card-header">
-          <h2 class="card-title">All distances</h2>
-          <span class="card-sub">{{ records.length }} distances</span>
+          <h2 class="card-title">{{ 'All distances' | t }}</h2>
+          <span class="card-sub">{{ '{count} distances' | t: { count: records.length } }}</span>
         </div>
         <div class="table-scroll">
           <table class="data-table all">
             <thead>
               <tr>
-                <th>Distance</th>
-                <th class="number">Time</th>
-                <th class="bar-col"><span class="visually-hidden">Relative pace</span></th>
-                <th>Per {{ units.unit() }}</th>
-                <th class="number">Date</th>
-                <th>Run</th>
+                <th>{{ 'Distance' | t }}</th>
+                <th class="number">{{ 'Time' | t }}</th>
+                <th class="bar-col"><span class="visually-hidden">{{ 'Relative pace' | t }}</span></th>
+                <th>{{ 'Per {unit}' | t: { unit: units.unit() } }}</th>
+                <th class="number">{{ 'Date' | t }}</th>
+                <th>{{ 'Run' | t }}</th>
               </tr>
             </thead>
             <tbody>
@@ -61,7 +61,7 @@
                   <td>
                     <span class="name" [class.main]="featuredNames.includes(row.record.name)">{{ row.record.name }}</span>
                     @if (isNew(row.record.personalBest)) {
-                      <span class="new-dot" title="Set in the last 60 days"></span>
+                      <span class="new-dot" [title]="'Set in the last 60 days' | t"></span>
                     }
                   </td>
                   <td class="number time">{{ formatDuration(row.record.personalBest.elapsedTime) }}</td>
@@ -78,10 +78,10 @@
 
       <section class="progression">
         <div class="titles">
-          <h2 class="section-title">How each Personal Best improved</h2>
-          <p class="card-sub">Each step is a Best Effort strictly faster than every earlier one. Higher is faster.</p>
+          <h2 class="section-title">{{ 'How each Personal Best improved' | t }}</h2>
+          <p class="card-sub">{{ 'Each step is a Best Effort strictly faster than every earlier one. Higher is faster.' | t }}</p>
         </div>
-        <div class="chips" role="group" aria-label="Distances">
+        <div class="chips" role="group" [attr.aria-label]="'Distances' | t">
           @for (record of records; track record.distance) {
             <button type="button" [attr.aria-pressed]="shown().has(record.distance)" (click)="toggle(record.distance)">
               {{ record.name }}
@@ -98,18 +98,18 @@
               </figcaption>
               <div class="chart" echarts [options]="chart.options" [autoResize]="true" role="img"
                    (chartClick)="openRun(chart.record, $event.dataIndex)"
-                   [attr.aria-label]="'Step chart of the ' + chart.record.name + ' Personal Best over time; the table above has the current one'"></div>
+                   [attr.aria-label]="'Step chart of the {distance} Personal Best over time; the table above has the current one' | t: { distance: chart.record.name }"></div>
               <div class="chart-foot">
-                <span>First <span class="mono">{{ formatDuration(chart.first.elapsedTime) }} · {{ chart.first.date | date: 'MMM y' }}</span></span>
+                <span>{{ 'First' | t }} <span class="mono">{{ formatDuration(chart.first.elapsedTime) }} · {{ chart.first.date | date: 'MMM y' }}</span></span>
                 @if (chart.steps > 0) {
-                  <span class="gain mono">−{{ formatDuration(chart.gain) }} · {{ chart.steps }} {{ chart.steps === 1 ? 'step' : 'steps' }}</span>
+                  <span class="gain mono">−{{ formatDuration(chart.gain) }} · {{ chart.steps === 1 ? ('1 step' | t) : ('{count} steps' | t: { count: chart.steps }) }}</span>
                 } @else {
-                  <span class="gain mono">First effort</span>
+                  <span class="gain mono">{{ 'First effort' | t }}</span>
                 }
               </div>
             </figure>
           } @empty {
-            <p class="empty">Pick a distance to see how its Personal Best improved.</p>
+            <p class="empty">{{ 'Pick a distance to see how its Personal Best improved.' | t }}</p>
           }
         </div>
       </section>

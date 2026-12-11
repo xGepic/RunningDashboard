@@ -1,24 +1,24 @@
 <section class="card streak" aria-labelledby="streak-title">
   <div class="card-header">
     <div class="titles">
-      <h2 id="streak-title" class="card-title">Streak</h2>
-      <p class="card-sub">Training Weeks in a row with at least one Run</p>
+      <h2 id="streak-title" class="card-title">{{ 'Streak' | t }}</h2>
+      <p class="card-sub">{{ 'Training Weeks in a row with at least one Run' | t }}</p>
     </div>
   </div>
 
   <p class="count">
     <span class="value">{{ streak().current }}</span> <span class="unit">{{ unit() }}</span>
     @if (since(); as since) {
-      <span class="since">since {{ since }}</span>
+      <span class="since">{{ 'since {date}' | t: { date: since } }}</span>
     }
   </p>
 
   <p class="status" [class.warning]="status().warning">{{ status().text }}</p>
 
   @if (longest(); as longest) {
-    <p class="longest"><span class="label">Longest:</span> {{ longest }}</p>
+    <p class="longest"><span class="label">{{ 'Longest:' | t }}</span> {{ longest }}</p>
   } @else {
-    <p class="longest">Your Longest Streak ever</p>
+    <p class="longest">{{ 'Your Longest Streak ever' | t }}</p>
   }
 
   <div class="strip" role="img" [attr.aria-label]="recentLabel()">

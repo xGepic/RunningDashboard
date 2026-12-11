@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -6,11 +5,12 @@ import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
 import { GoalRace } from './goal-race';
 import { PhaseType, TrainingPlan, TrainingPlanRequest, phaseTypes, phaseWeeks, planLengths } from './training-plan';
 import { TrainingPlanWeeksEditor } from './training-plan-weeks-editor';
+import { LocalDate, Translate, t } from '../shared/language';
 
 /** Creates or reshapes a Goal Race's Training Plan: its length and the type of each Phase. */
 @Component({
   selector: 'app-training-plan-page',
-  imports: [DatePipe, RouterLink, TrainingPlanWeeksEditor],
+  imports: [LocalDate, RouterLink, TrainingPlanWeeksEditor, Translate],
   templateUrl: './training-plan-page.html',
   styleUrl: './training-plan-page.scss',
 })
@@ -98,7 +98,7 @@ export class TrainingPlanPage {
       },
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
-        this.errors.set(fieldErrorsOf(response, 'The Training Plan could not be saved.'));
+        this.errors.set(fieldErrorsOf(response, t('The Training Plan could not be saved.')));
       },
     });
   }
@@ -106,7 +106,7 @@ export class TrainingPlanPage {
   /** Deletes the plan with everything planned for its weeks; the race's own Training Block length counts again. */
   protected remove(): void {
     const race = this.race();
-    if (!race || !confirm(`Delete the Training Plan of ${race.name}, with everything planned for its weeks?`)) return;
+    if (!race || !confirm(t('Delete the Training Plan of {race}, with everything planned for its weeks?', { race: race.name }))) return;
     this.http.delete(`/api/goal-races/${this.id()}/training-plan`).subscribe({
       next: () => {
         this.errors.set({});
@@ -116,7 +116,7 @@ export class TrainingPlanPage {
         this.plan.reload();
         this.goalRaces.reload();
       },
-      error: () => this.errors.set({ [formError]: ['The Training Plan could not be deleted.'] }),
+      error: () => this.errors.set({ [formError]: [t('The Training Plan could not be deleted.')] }),
     });
   }
 }

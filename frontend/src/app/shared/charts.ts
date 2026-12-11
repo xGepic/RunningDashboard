@@ -1,8 +1,9 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import { Break, breakLabel, breaksInWeek, kindLabel } from './breaks';
 import { ChartColors, baseChartOptions, escapeHtml, tooltipHtml } from './chart-theme';
-import { fullMonthNames, monthNames } from './dates';
-import { DistanceUnit, distanceIn, formatHoursMinutes, formatPace, runCount } from './format';
+import { fullMonthName, localDate, monthName } from './dates';
+import { DistanceUnit, distanceIn, formatDecimal, formatFixed, formatHoursMinutes, formatPace, runCount } from './format';
+import { formatDay, language, t } from './language';
 
 /** Distance (metres) run in the Training Week starting on the Monday <code>start</code> (yyyy-MM-dd). */
 export interface WeekDistance {
@@ -12,14 +13,12 @@ export interface WeekDistance {
 
 /** "5 Oct 2026" for the Training Week starting Monday 2026-10-05. */
 export function weekLabel(start: string): string {
-  const [year, month, day] = start.split('-').map(Number);
-  return `${day} ${monthNames[month - 1]} ${year}`;
+  return formatDay(localDate(start), 'd MMM y');
 }
 
 /** "5 Oct" for the Training Week starting Monday 2026-10-05. */
 export function shortWeekLabel(start: string): string {
-  const [, month, day] = start.split('-').map(Number);
-  return `${day} ${monthNames[month - 1]}`;
+  return formatDay(localDate(start), 'd MMM');
 }
 
 /** A #rrggbb colour token at an opacity, e.g. "rgba(74,158,255,0.22)". */
@@ -61,6 +60,16 @@ function verticalGradient(top: string, bottom: string) {
 /** The fill under a line: the series colour, fading out towards the bottom. */
 export function areaFill(colors: ChartColors) {
   return verticalGradient(withAlpha(colors.series, 0.22), withAlpha(colors.series, 0));
+}
+
+/**
+ * A time axis's label in the Language, which ECharts would write in English: the year on 1 January, the month on the
+ * 1st of one, otherwise the day.
+ */
+export function timeAxisLabel(value: number): string {
+  const date = new Date(value);
+  if (date.getDate() !== 1) return formatDay(date, 'd MMM');
+  return date.getMonth() === 0 ? String(date.getFullYear()) : monthName(date.getMonth());
 }
 
 export function categoryAxis(labels: string[], colors: ChartColors) {
@@ -117,11 +126,11 @@ export function weeklyDistanceChart(weeks: WeekDistance[], unit: DistanceUnit, c
       formatter: (params: { dataIndex: number }[]) => {
         const week = weeks[params[0]?.dataIndex];
         if (!week) return '';
-        return tooltipHtml(colors, `Week of ${weekLabel(week.start)}`, distanceIn(week.distance, unit).toFixed(1), unit) + breakTooltip(week.start, breaks, colors);
+        return tooltipHtml(colors, t('Week of {date}', { date: weekLabel(week.start) }), formatFixed(distanceIn(week.distance, unit), 1), unit) + breakTooltip(week.start, breaks, colors);
       },
     },
     xAxis: categoryAxis(weeks.map((w) => shortWeekLabel(w.start)), colors),
-    yAxis: valueAxis(colors, (value) => `${value} ${unit}`, true),
+    yAxis: valueAxis(colors, (value) => `${formatDecimal(value)} ${unit}`, true),
     series: [
       {
         type: 'bar',
@@ -148,9 +157,9 @@ export interface TrainingTimeWeek {
 
 /** The sports of Training Time, bottom to top of a column. */
 export const trainingTimeSports = [
-  { key: 'runs', label: 'Runs', color: (colors: ChartColors) => colors.series },
-  { key: 'rides', label: 'Rides', color: (colors: ChartColors) => colors.ride },
-  { key: 'swims', label: 'Swims', color: (colors: ChartColors) => colors.swim },
+  { key: 'runs', label: () => t('Runs'), color: (colors: ChartColors) => colors.series },
+  { key: 'rides', label: () => t('Rides'), color: (colors: ChartColors) => colors.ride },
+  { key: 'swims', label: () => t('Swims'), color: (colors: ChartColors) => colors.swim },
 ] as const;
 
 /** All of a week's Training Time, in seconds. */
@@ -196,18 +205,18 @@ export function trainingTimeChart(
           .map(
             (s) =>
               `<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:${colors.muted};margin-top:3px">` +
-              `<span style="width:8px;height:8px;border-radius:2px;background:${s.color(colors)}"></span>${s.label}` +
+              `<span style="width:8px;height:8px;border-radius:2px;background:${s.color(colors)}"></span>${s.label()}` +
               `<span style="margin-left:auto;padding-left:14px;font-family:${colors.fontMono};color:${colors.text}">${trainingTimeLabel(week[s.key])}</span></div>`,
           )
           .join('');
-        return tooltipHtml(colors, `Week of ${weekLabel(week.start)}`, trainingTimeLabel(trainingTimeOf(week))) + rows + breakTooltip(week.start, breaks, colors);
+        return tooltipHtml(colors, t('Week of {date}', { date: weekLabel(week.start) }), trainingTimeLabel(trainingTimeOf(week))) + rows + breakTooltip(week.start, breaks, colors);
       },
     },
     xAxis: categoryAxis(weeks.map((w) => shortWeekLabel(w.start)), colors),
-    yAxis: valueAxis(colors, (value) => `${value} h`, true),
+    yAxis: valueAxis(colors, (value) => `${formatDecimal(value)} h`, true),
     series: trainingTimeSports.map((sport, index) => ({
       type: 'bar',
-      name: sport.label,
+      name: sport.label(),
       stack: 'time',
       data: weeks.map((w, i) => ({
         value: Math.round((w[sport.key] / 3600) * 100) / 100,
@@ -231,7 +240,7 @@ function goalLine(goal: number | null, colors: ChartColors) {
       silent: true,
       symbol: 'none',
       lineStyle: { color: colors.muted, type: 'dashed', width: 1 },
-      label: { position: 'insideEndTop', color: colors.muted, fontSize: 10.5, formatter: `goal ${goalTimeLabel(goal)}` },
+      label: { position: 'insideEndTop', color: colors.muted, fontSize: 10.5, formatter: t('goal {time}', { time: goalTimeLabel(goal) }) },
       data: [{ yAxis: Math.round((goal / 3600) * 100) / 100 }],
     },
   };
@@ -279,22 +288,22 @@ export function monthlyDistanceChart(year: number, months: MonthDistance[], unit
       formatter: (params: { dataIndex: number }[]) => {
         const month = months[params[0]?.dataIndex];
         if (!month) return '';
-        const title = `${fullMonthNames[month.month - 1]} ${year}`;
-        if (month.future) return tooltipHtml(colors, title, 'still to come');
-        if (month.runs === 0) return tooltipHtml(colors, title, 'no Runs');
-        return tooltipHtml(colors, title, distanceIn(month.distance, unit).toFixed(1), unit, runCount(month.runs));
+        const title = `${fullMonthName(month.month - 1)} ${year}`;
+        if (month.future) return tooltipHtml(colors, title, t('still to come'));
+        if (month.runs === 0) return tooltipHtml(colors, title, t('no Runs'));
+        return tooltipHtml(colors, title, formatFixed(distanceIn(month.distance, unit), 1), unit, runCount(month.runs));
       },
     },
-    xAxis: { ...categoryAxis(months.map((m) => monthNames[m.month - 1]), colors), boundaryGap: false },
+    xAxis: { ...categoryAxis(months.map((m) => monthName(m.month - 1)), colors), boundaryGap: false },
     yAxis: (() => {
       // The first point sits on the axis: keep the labels clear of it.
-      const axis = valueAxis(colors, (value) => `${value} ${unit}`, true);
+      const axis = valueAxis(colors, (value) => `${formatDecimal(value)} ${unit}`, true);
       // A falling trend may head below zero; no month can.
       return { ...axis, min: 0, axisLabel: { ...axis.axisLabel, margin: 16 } };
     })(),
     series: [
       {
-        name: 'Distance',
+        name: t('Distance'),
         type: 'line',
         z: 3,
         data: values,
@@ -313,7 +322,7 @@ export function monthlyDistanceChart(year: number, months: MonthDistance[], unit
       ...(trend
         ? [
             {
-              name: 'Trend',
+              name: t('Trend'),
               type: 'line',
               z: 2,
               data: trend.map((value) => Math.round(value * 10) / 10),
@@ -353,13 +362,14 @@ export function weekdayDistanceChart(days: WeekdayDistance[], unit: DistanceUnit
       formatter: (params: { dataIndex: number }[]) => {
         const day = days[params[0]?.dataIndex];
         if (!day) return '';
-        if (day.runs === 0) return tooltipHtml(colors, day.name, 'no Runs');
-        const runs = `${runCount(day.runs)} · ${share(day.distance)} of the year's distance`;
-        return tooltipHtml(colors, day.name, distanceIn(day.distance, unit).toFixed(1), unit, runs);
+        if (day.runs === 0) return tooltipHtml(colors, day.name, t('no Runs'));
+        const runs = `${runCount(day.runs)} · ${t("{share} of the year's distance", { share: share(day.distance) })}`;
+        return tooltipHtml(colors, day.name, formatFixed(distanceIn(day.distance, unit), 1), unit, runs);
       },
     },
-    xAxis: categoryAxis(days.map((d) => d.name.slice(0, 3)), colors),
-    yAxis: valueAxis(colors, (value) => `${value} ${unit}`, true),
+    // "Mon", or "Mo" in German.
+    xAxis: categoryAxis(days.map((d) => d.name.slice(0, language() === 'de' ? 2 : 3)), colors),
+    yAxis: valueAxis(colors, (value) => `${formatDecimal(value)} ${unit}`, true),
     series: [
       {
         type: 'bar',
@@ -457,7 +467,7 @@ export function paceChart(data: PaceChartData, unit: DistanceUnit, colors: Chart
                 silent: true,
                 symbol: 'none',
                 lineStyle: { color: colors.muted, type: 'dashed', width: 1 },
-                label: { color: colors.muted, formatter: () => `avg ${label(average)}`, position: 'insideEndTop' },
+                label: { color: colors.muted, formatter: () => t('avg {pace}', { pace: label(average) }), position: 'insideEndTop' },
                 data: [{ yAxis: Math.round(average) }],
               },
       },

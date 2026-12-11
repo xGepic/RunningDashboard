@@ -1,13 +1,13 @@
 <section class="card goal" aria-labelledby="weekly-goal-title">
   <div class="card-header">
     <div class="titles">
-      <h2 id="weekly-goal-title" class="card-title">Weekly goal</h2>
-      <p class="card-sub">Training Time this week: Runs, Rides and Swims</p>
+      <h2 id="weekly-goal-title" class="card-title">{{ 'Weekly goal' | t }}</h2>
+      <p class="card-sub">{{ 'Training Time this week: Runs, Rides and Swims' | t }}</p>
     </div>
     @if (goal() && !editing()) {
       <div class="goal-actions">
-        <button type="button" class="link" (click)="edit()">Edit</button>
-        <button type="button" class="link danger" (click)="remove()">Remove</button>
+        <button type="button" class="link" (click)="edit()">{{ 'Edit' | t }}</button>
+        <button type="button" class="link danger" (click)="remove()">{{ 'Remove' | t }}</button>
       </div>
     }
   </div>
@@ -15,21 +15,21 @@
   @if (editing()) {
     <form class="goal-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <label class="field">
-        Hours per week
-        <input class="mono" formControlName="hours" inputmode="decimal" placeholder="e.g. 7.5" [attr.aria-invalid]="!!errors()['hours']" />
+        {{ 'Hours per week' | t }}
+        <input class="mono" formControlName="hours" inputmode="decimal" [placeholder]="'e.g. {example}' | t: { example: formatFixed(7.5, 1) }" [attr.aria-invalid]="!!errors()['hours']" />
         @for (error of errors()['hours']; track error) {
           <span class="field-error">{{ error }}</span>
         }
       </label>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary" [disabled]="saving()">Save</button>
-        <button type="button" class="btn" (click)="cancel()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+        <button type="button" class="btn" (click)="cancel()">{{ 'Cancel' | t }}</button>
       </div>
     </form>
   } @else if (!goal()) {
     <div class="none">
-      <p>No weekly time goal yet.</p>
-      <button type="button" class="btn btn-primary" (click)="edit()">Set a goal</button>
+      <p>{{ 'No weekly time goal yet.' | t }}</p>
+      <button type="button" class="btn btn-primary" (click)="edit()">{{ 'Set a goal' | t }}</button>
     </div>
   } @else if (progress(); as p) {
     <div class="figures">
@@ -40,7 +40,7 @@
       <span class="percent mono">{{ p.percent | number: '1.0-0' }} %</span>
     </div>
 
-    <div class="bar" role="img" [attr.aria-label]="(p.percent | number: '1.0-0') + ' % of the weekly goal done'">
+    <div class="bar" role="img" [attr.aria-label]="'{percent} % of the weekly goal done' | t: { percent: (p.percent | number: '1.0-0') }">
       @for (segment of p.segments; track segment.sport) {
         <span [class]="segment.sport" [style.width.%]="segment.width"></span>
       }
@@ -48,11 +48,11 @@
 
     <div class="stats">
       @if (p.remaining === 0) {
-        <div class="stat"><span class="label">Status</span><span class="value met">Goal reached</span></div>
+        <div class="stat"><span class="label">{{ 'Status' | t }}</span><span class="value met">{{ 'Goal reached' | t }}</span></div>
       } @else {
-        <div class="stat"><span class="label">To go</span><span class="value">{{ formatHoursMinutes(p.remaining) }}</span></div>
-        <div class="stat"><span class="label">Days left</span><span class="value">{{ p.daysLeft }}</span></div>
-        <div class="stat"><span class="label">Needed / day</span><span class="value">{{ formatHoursMinutes(p.perDay) }}</span></div>
+        <div class="stat"><span class="label">{{ 'To go' | t }}</span><span class="value">{{ formatHoursMinutes(p.remaining) }}</span></div>
+        <div class="stat"><span class="label">{{ 'Days left' | t }}</span><span class="value">{{ p.daysLeft }}</span></div>
+        <div class="stat"><span class="label">{{ 'Needed / day' | t }}</span><span class="value">{{ formatHoursMinutes(p.perDay) }}</span></div>
       }
     </div>
   }

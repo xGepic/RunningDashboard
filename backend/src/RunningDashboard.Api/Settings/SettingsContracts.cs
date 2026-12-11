@@ -8,15 +8,17 @@ namespace RunningDashboard.Api.Settings;
 /// <param name="Theme">blue, teal, green, orange, red, pink or purple.</param>
 /// <param name="ShowYearlyGoal">Whether the Overview shows the Yearly Goal.</param>
 /// <param name="ShowWeeklyTimeGoal">Whether the Overview shows the Weekly Time Goal.</param>
-internal sealed record SettingsRequest(string? DistanceUnit, double? ShoeMaximumDistance, string? Theme, bool? ShowYearlyGoal, bool? ShowWeeklyTimeGoal);
+/// <param name="Language">en or de.</param>
+internal sealed record SettingsRequest(string? DistanceUnit, double? ShoeMaximumDistance, string? Theme, bool? ShowYearlyGoal, bool? ShowWeeklyTimeGoal, string? Language);
 
 /// <param name="DistanceUnit">km or mi.</param>
 /// <param name="ShoeMaximumDistance">Metres.</param>
 /// <param name="Theme">blue, teal, green, orange, red, pink or purple.</param>
 /// <param name="ShowYearlyGoal">Whether the Overview shows the Yearly Goal.</param>
 /// <param name="ShowWeeklyTimeGoal">Whether the Overview shows the Weekly Time Goal.</param>
-internal sealed record SettingsResponse(string DistanceUnit, double ShoeMaximumDistance, string Theme, bool ShowYearlyGoal, bool ShowWeeklyTimeGoal)
+/// <param name="Language">en or de.</param>
+internal sealed record SettingsResponse(string DistanceUnit, double ShoeMaximumDistance, string Theme, bool ShowYearlyGoal, bool ShowWeeklyTimeGoal, string Language)
 {
     public static SettingsResponse From(AthleteSettings settings) =>
-        new(settings.DistanceUnit, settings.ShoeMaximumDistance, settings.Theme, settings.ShowYearlyGoal, settings.ShowWeeklyTimeGoal);
+        new(settings.DistanceUnit, settings.ShoeMaximumDistance, settings.Theme, settings.ShowYearlyGoal, settings.ShowWeeklyTimeGoal, settings.Language);
 }

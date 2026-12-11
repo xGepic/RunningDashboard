@@ -3,8 +3,8 @@
     <img class="logo" src="favicon.svg" alt="" width="26" height="26">
     Running Dashboard
   </a>
-  <div class="group-label">Workspace</div>
-  <nav aria-label="Pages">
+  <div class="group-label">{{ 'Workspace' | t }}</div>
+  <nav [attr.aria-label]="'Pages' | t">
     @for (item of nav; track item.path; let i = $index) {
       <a [routerLink]="item.path" [class.active]="item === breadcrumb().section"
          [attr.aria-current]="item === breadcrumb().section ? 'page' : null">
@@ -20,7 +20,7 @@
   </nav>
   @if (lastActivity(); as activity) {
     <div class="last-activity">
-      <div class="group-label">Last Activity</div>
+      <div class="group-label">{{ 'Last Activity' | t }}</div>
       <ng-template #details>
         <span class="name">{{ activity.name }}</span>
         <span class="when">{{ activity.startLocal | date: 'd MMM y' }} · {{ activity.sport }}</span>
@@ -29,7 +29,7 @@
       <a [routerLink]="activity.route"><ng-container [ngTemplateOutlet]="details" /></a>
     </div>
   }
-  <nav class="settings-link" aria-label="Settings">
+  <nav class="settings-link" [attr.aria-label]="'Settings' | t">
     <a [routerLink]="settings.path" [class.active]="settings === breadcrumb().section"
        [attr.aria-current]="settings === breadcrumb().section ? 'page' : null">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
@@ -58,7 +58,7 @@
     <app-connection-status />
   </header>
 
-  <nav class="tabs" aria-label="Pages">
+  <nav class="tabs" [attr.aria-label]="'Pages' | t">
     @for (item of tabs; track item.path) {
       <a [routerLink]="item.path" [class.active]="item === breadcrumb().section"
          [attr.aria-current]="item === breadcrumb().section ? 'page' : null">

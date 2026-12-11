@@ -1,4 +1,5 @@
 import { DistanceUnit, distanceIn } from '../shared/format';
+import { t } from '../shared/language';
 
 /**
  * How a Pacing Plan spreads the Pace over the race: the same throughout, or steadily faster (Negative Split) or slower
@@ -102,8 +103,8 @@ export class PacingPlan {
     const checkpoints: [string, number][] = [];
     for (let at = checkpointEvery; this.distance - at >= samePoint; at += checkpointEvery) checkpoints.push([`${at / 1000}K`, at]);
     const half = this.distance / 2;
-    if (this.distance > halfWayFrom - samePoint && !checkpoints.some(([, at]) => Math.abs(at - half) < samePoint)) checkpoints.push(['Half', half]);
-    checkpoints.push(['Finish', this.distance]);
+    if (this.distance > halfWayFrom - samePoint && !checkpoints.some(([, at]) => Math.abs(at - half) < samePoint)) checkpoints.push([t('Half'), half]);
+    checkpoints.push([t('Finish'), this.distance]);
     return checkpoints;
   }
 

@@ -2,14 +2,15 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { formatDuration, parseDuration } from '../shared/format';
 import { Units } from '../shared/units';
 import { PacingPlan, PacingRow, PacingStrategy } from './pacing';
+import { Translate, t } from '../shared/language';
 
-/** The distances the calculator offers, in metres. */
-export const raceDistances = [
+/** The distances the calculator offers, in metres, each named in the Language. */
+export const raceDistances: readonly { readonly name: string; distance: number }[] = [
   { name: '5K', distance: 5000 },
   { name: '10K', distance: 10000 },
-  { name: 'Half marathon', distance: 21097.5 },
-  { name: 'Marathon', distance: 42195 },
-] as const;
+  { get name() { return t('Half marathon'); }, distance: 21097.5 },
+  { get name() { return t('Marathon'); }, distance: 42195 },
+];
 
 /** The field the Athlete typed in or slid last; the other one is worked out from it. */
 type Source = 'pace' | 'time';
@@ -40,6 +41,7 @@ const startingPace = 330;
  */
 @Component({
   selector: 'app-race-calculator-page',
+  imports: [Translate],
   templateUrl: './race-calculator-page.html',
   styleUrl: './race-calculator-page.scss',
 })

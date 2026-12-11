@@ -27,6 +27,11 @@ namespace RunningDashboard.Api.Persistence.Migrations
                         .HasMaxLength(2)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("ShoeMaximumDistance")
                         .HasColumnType("REAL");
 

@@ -1,4 +1,3 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -8,6 +7,7 @@ import { SportSwitch } from '../shared/sport-switch';
 import { Units } from '../shared/units';
 import { Ride, RideBadge, RideKind, RidePage, RideSortKey, rideBadge } from './ride';
 import { rideTable } from './ride-export';
+import { LocalDate, LocalNumber, Translate, t } from '../shared/language';
 
 /** Rides per page, as many as the Runs': a year's nearly always fit on one; the pager only shows up past this. */
 const pageSize = 200;
@@ -18,7 +18,7 @@ const pageSize = 200;
  */
 @Component({
   selector: 'app-rides-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, SportSwitch],
+  imports: [LocalDate, LocalNumber, RouterLink, SportSwitch, Translate],
   templateUrl: './rides-page.html',
   styleUrl: '../shared/history-list.scss',
 })
@@ -51,8 +51,10 @@ export class RidesPage extends YearlyHistoryList<RideSortKey, Ride> {
   /** Distances and Avg Speed (km/h or mph) in the Distance Unit; elevation stays in metres. */
   protected readonly units = inject(Units);
 
-  /** "virtual " or "outdoor " before "Rides" while only those are listed. */
-  protected readonly kindName = computed(() => (this.kind() ? `${this.kind()} ` : ''));
+  /** "Rides", or "virtual Rides" or "outdoor Rides" while only those are listed. */
+  protected readonly ridesName = computed(() =>
+    this.kind() === 'virtual' ? t('virtual Rides') : this.kind() === 'outdoor' ? t('outdoor Rides') : t('Rides'),
+  );
 
   protected badge(ride: Ride): RideBadge {
     return rideBadge(ride.sportType);

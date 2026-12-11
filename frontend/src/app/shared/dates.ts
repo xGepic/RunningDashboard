@@ -1,6 +1,17 @@
+import { formatDay } from './language';
+
+/** The months in English, for the Calendar's links to them (#Dec), which stay the same in every Language. */
 export const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export const fullMonthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "Dec", or "Dez." in German, for a month from 0 for January. */
+export function monthName(month: number): string {
+  return formatDay(new Date(2000, month, 1), 'MMM');
+}
+
+/** "December", or "Dezember" in German, for a month from 0 for January. */
+export function fullMonthName(month: number): string {
+  return formatDay(new Date(2000, month, 1), 'MMMM');
+}
 
 /** Local midnight of a yyyy-MM-dd date (or the date part of a local date-time). */
 export function localDate(text: string): Date {

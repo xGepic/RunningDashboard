@@ -1,22 +1,39 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Settings</span>
-      <h1>Settings</h1>
+      <span class="eyebrow">{{ 'Settings' | t }}</span>
+      <h1>{{ 'Settings' | t }}</h1>
     </div>
   </header>
+
+  <section class="card language">
+    <div class="card-header">
+      <div class="titles">
+        <h2 class="card-title">{{ 'Language' | t }}</h2>
+        <p class="card-sub">{{ 'The language of the whole dashboard, with its dates and numbers. The names of activities and Shoes stay as they are on Strava.' | t }}</p>
+      </div>
+    </div>
+    <div class="setting">
+      <span class="label">{{ 'Show the dashboard in' | t }}</span>
+      <div class="segmented" role="group" [attr.aria-label]="'Language' | t">
+        @for (option of languages; track option.language) {
+          <button type="button" [attr.lang]="option.language" [attr.aria-pressed]="settings.language() === option.language"
+                  (click)="settings.change({ language: option.language })">{{ option.name }}</button>
+        }
+      </div>
+    </div>
+  </section>
 
   <section class="card">
     <div class="card-header">
       <div class="titles">
-        <h2 class="card-title">Distance Unit</h2>
-        <p class="card-sub">Shown everywhere: distances, Pace, the Avg Speed of Rides, the Yearly Goal, Weekly Targets and Shoe wear.
-          Swims and elevation stay in metres.</p>
+        <h2 class="card-title">{{ 'Distance Unit' | t }}</h2>
+        <p class="card-sub">{{ 'Shown everywhere: distances, Pace, the Avg Speed of Rides, the Yearly Goal, Weekly Targets and Shoe wear. Swims and elevation stay in metres.' | t }}</p>
       </div>
     </div>
     <div class="setting">
-      <span class="label">Show distances in</span>
-      <div class="segmented" role="group" aria-label="Distance Unit">
+      <span class="label">{{ 'Show distances in' | t }}</span>
+      <div class="segmented" role="group" [attr.aria-label]="'Distance Unit' | t">
         @for (unit of distanceUnits; track unit) {
           <button type="button" [attr.aria-pressed]="units.unit() === unit" (click)="units.choose(unit)">{{ unit }}</button>
         }
@@ -27,13 +44,13 @@
   <section class="card">
     <div class="card-header">
       <div class="titles">
-        <h2 class="card-title">Theme</h2>
-        <p class="card-sub">Colours the whole dashboard: buttons, links, bars, charts and the dark background. Phases, and met or missed targets, keep their colours.</p>
+        <h2 class="card-title">{{ 'Theme' | t }}</h2>
+        <p class="card-sub">{{ 'Colours the whole dashboard: buttons, links, bars, charts and the dark background. Phases, and met or missed targets, keep their colours.' | t }}</p>
       </div>
     </div>
     <div class="setting themes">
-      <span class="label">Colours</span>
-      <div class="segmented" role="group" aria-label="Theme">
+      <span class="label">{{ 'Colours' | t }}</span>
+      <div class="segmented" role="group" [attr.aria-label]="'Theme' | t">
         @for (option of themes; track option.theme) {
           <button type="button" [attr.aria-pressed]="theme() === option.theme" (click)="pickTheme(option.theme)">
             <span class="theme-swatch" [attr.data-theme]="option.theme" aria-hidden="true"></span>{{ option.name }}
@@ -46,22 +63,22 @@
   <section class="card goals">
     <div class="card-header">
       <div class="titles">
-        <h2 class="card-title">Goals</h2>
-        <p class="card-sub">Which goals the Overview shows. A hidden goal is kept, and comes back as it was once it is shown again.</p>
+        <h2 class="card-title">{{ 'Goals' | t }}</h2>
+        <p class="card-sub">{{ 'Which goals the Overview shows. A hidden goal is kept, and comes back as it was once it is shown again.' | t }}</p>
       </div>
     </div>
     <div class="setting">
-      <span class="label">Yearly Goal</span>
-      <div class="segmented" role="group" aria-label="Yearly Goal">
-        <button type="button" [attr.aria-pressed]="settings.showYearlyGoal()" (click)="settings.change({ showYearlyGoal: true })">Show</button>
-        <button type="button" [attr.aria-pressed]="!settings.showYearlyGoal()" (click)="settings.change({ showYearlyGoal: false })">Hide</button>
+      <span class="label">{{ 'Yearly Goal' | t }}</span>
+      <div class="segmented" role="group" [attr.aria-label]="'Yearly Goal' | t">
+        <button type="button" [attr.aria-pressed]="settings.showYearlyGoal()" (click)="settings.change({ showYearlyGoal: true })">{{ 'Show' | t }}</button>
+        <button type="button" [attr.aria-pressed]="!settings.showYearlyGoal()" (click)="settings.change({ showYearlyGoal: false })">{{ 'Hide' | t }}</button>
       </div>
     </div>
     <div class="setting">
-      <span class="label">Weekly Time Goal</span>
-      <div class="segmented" role="group" aria-label="Weekly Time Goal">
-        <button type="button" [attr.aria-pressed]="settings.showWeeklyTimeGoal()" (click)="settings.change({ showWeeklyTimeGoal: true })">Show</button>
-        <button type="button" [attr.aria-pressed]="!settings.showWeeklyTimeGoal()" (click)="settings.change({ showWeeklyTimeGoal: false })">Hide</button>
+      <span class="label">{{ 'Weekly Time Goal' | t }}</span>
+      <div class="segmented" role="group" [attr.aria-label]="'Weekly Time Goal' | t">
+        <button type="button" [attr.aria-pressed]="settings.showWeeklyTimeGoal()" (click)="settings.change({ showWeeklyTimeGoal: true })">{{ 'Show' | t }}</button>
+        <button type="button" [attr.aria-pressed]="!settings.showWeeklyTimeGoal()" (click)="settings.change({ showWeeklyTimeGoal: false })">{{ 'Hide' | t }}</button>
       </div>
     </div>
   </section>
@@ -69,17 +86,17 @@
   <section class="card shoes">
     <div class="card-header">
       <div class="titles">
-        <h2 class="card-title">Shoes</h2>
-        <p class="card-sub">A Shoe is due to be retired after its Maximum Distance, the same for every Shoe. Strava does not know it.</p>
+        <h2 class="card-title">{{ 'Shoes' | t }}</h2>
+        <p class="card-sub">{{ 'A Shoe is due to be retired after its Maximum Distance, the same for every Shoe. Strava does not know it.' | t }}</p>
       </div>
     </div>
     <form class="setting" (submit)="$event.preventDefault(); saveMaximumDistance()" novalidate>
       <label class="field">
-        Maximum Distance ({{ units.unit() }})
+        {{ 'Maximum Distance' | t }} ({{ units.unit() }})
         <input class="mono" inputmode="decimal" [value]="maximumDistance()" (input)="maximumDistance.set($any($event.target).value)"
                [attr.aria-invalid]="!!maximumDistanceError()" />
       </label>
-      <button type="submit" class="btn" [disabled]="saving()">Save</button>
+      <button type="submit" class="btn" [disabled]="saving()">{{ 'Save' | t }}</button>
     </form>
     @if (maximumDistanceError(); as error) {
       <p class="field-error" role="alert">{{ error }}</p>
@@ -90,29 +107,29 @@
     <div class="card-header">
       <div class="titles">
         <h2 class="card-title">Strava</h2>
-        <p class="card-sub">Where all Runs, Rides, Swims and Shoes come from.</p>
+        <p class="card-sub">{{ 'Where all Runs, Rides, Swims and Shoes come from.' | t }}</p>
       </div>
     </div>
     @if (connection.error()) {
-      <p class="error" role="alert">The backend is not reachable.</p>
+      <p class="error" role="alert">{{ 'The backend is not reachable.' | t }}</p>
     } @else if (connection.value(); as current) {
       @if (current.connected && current.athlete; as athlete) {
         <p class="who">
-          Connected as <strong>{{ athlete.firstName }} {{ athlete.lastName }}</strong>
+          {{ 'Connected as' | t }} <strong>{{ athlete.firstName }} {{ athlete.lastName }}</strong>
           @if (current.connectedAt) {
-            <span class="since">since {{ current.connectedAt | date: 'd MMM y' }}</span>
+            <span class="since">{{ 'since {date}' | t: { date: (current.connectedAt | date: 'd MMM y') } }}</span>
           }
         </p>
         <div class="sync"><app-sync-indicator /></div>
         <div class="usage">
-          <h3 class="usage-title">Strava API usage</h3>
+          <h3 class="usage-title">{{ 'Strava API usage' | t }}</h3>
           @if (rateLimits.error()) {
-            <p class="usage-note">The usage could not be loaded.</p>
+            <p class="usage-note">{{ 'The usage could not be loaded.' | t }}</p>
           } @else if (rateLimits.hasValue()) {
             @if (rateLimits.value().observedAt; as observedAt) {
               <table>
                 <thead>
-                  <tr><td></td><th scope="col">15 minutes</th><th scope="col">Day (UTC)</th></tr>
+                  <tr><td></td><th scope="col">{{ '15 minutes' | t }}</th><th scope="col">{{ 'Day (UTC)' | t }}</th></tr>
                 </thead>
                 <tbody>
                   @for (row of usageRows(); track row.label) {
@@ -124,29 +141,27 @@
                           <div class="track" [class.near]="cell.level === 'near'" [class.over]="cell.level === 'over'">
                             <span [style.width.%]="cell.share"></span>
                           </div>
-                          <span class="resets">resets {{ cell.resetsAt | date: 'HH:mm' }}</span>
+                          <span class="resets">{{ 'resets {time}' | t: { time: (cell.resetsAt | date: 'HH:mm') } }}</span>
                         </td>
                       }
                     </tr>
                   }
                 </tbody>
               </table>
-              <p class="usage-note">Counted by Strava for your API app, as Strava reported it at {{ observedAt | date: 'HH:mm' }}.
-                When a limit is used up, a sync waits until it resets.</p>
+              <p class="usage-note">{{ 'Counted by Strava for your API app, as Strava reported it at {time}. When a limit is used up, a sync waits until it resets.' | t: { time: (observedAt | date: 'HH:mm') } }}</p>
             } @else {
-              <p class="usage-note">Not known yet: Strava reports it with every answer, and the backend has not asked Strava anything
-                since it started.</p>
+              <p class="usage-note">{{ 'Not known yet: Strava reports it with every answer, and the backend has not asked Strava anything since it started.' | t }}</p>
             }
           }
         </div>
       } @else {
-        <p class="who">Not connected yet.</p>
+        <p class="who">{{ 'Not connected yet.' | t }}</p>
         @if (!current.stravaApp?.inConfiguration) {
           <p class="strava-app-intro">
-            Strava lets the dashboard read your activities through an API app of your own. Create one at
+            {{ 'Strava lets the dashboard read your activities through an API app of your own. Create one at' | t }}
             <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a>
-            (any name and website will do) with <strong>localhost</strong> as its Authorization Callback Domain, then copy its
-            Client ID and Client Secret here.
+            {{ '(any name and website will do) with' | t }} <strong>localhost</strong>
+            {{ 'as its Authorization Callback Domain, then copy its Client ID and Client Secret here.' | t }}
           </p>
           <form class="strava-app" (submit)="$event.preventDefault(); saveStravaApp()" novalidate>
             <label class="field">
@@ -160,20 +175,20 @@
             <label class="field">
               Client Secret
               <input class="mono" type="password" autocomplete="off" [value]="clientSecret()"
-                     [placeholder]="current.stravaApp ? 'Saved; enter it again to change it' : ''"
+                     [placeholder]="current.stravaApp ? ('Saved; enter it again to change it' | t) : ''"
                      (input)="clientSecret.set($any($event.target).value)" [attr.aria-invalid]="!!stravaAppErrors()['clientSecret']" />
               @for (error of stravaAppErrors()['clientSecret']; track error) {
                 <span class="field-error">{{ error }}</span>
               }
             </label>
-            <button type="submit" class="btn" [disabled]="savingStravaApp()">Save</button>
+            <button type="submit" class="btn" [disabled]="savingStravaApp()">{{ 'Save' | t }}</button>
           </form>
           @for (error of stravaAppErrors()[formError]; track error) {
             <p class="field-error" role="alert">{{ error }}</p>
           }
         }
         @if (current.stravaApp) {
-          <a class="btn btn-primary" href="/api/strava/connect">Connect Strava</a>
+          <a class="btn btn-primary" href="/api/strava/connect">{{ 'Connect Strava' | t }}</a>
         }
       }
     }
@@ -182,22 +197,21 @@
   <section class="card backup">
     <div class="card-header">
       <div class="titles">
-        <h2 class="card-title">Backup</h2>
-        <p class="card-sub">The database is backed up when the backend starts and every 24 hours, keeping the 7 most recent, and also
-          right before an update changes its structure. The folder is set as Backup:Folder in the backend's appsettings.json.</p>
+        <h2 class="card-title">{{ 'Backup' | t }}</h2>
+        <p class="card-sub">{{ "The database is backed up when the backend starts and every 24 hours, keeping the 7 most recent, and also right before an update changes its structure. The folder is set as Backup:Folder in the backend's appsettings.json." | t }}</p>
       </div>
     </div>
     @if (backup.error()) {
-      <p class="error" role="alert">The backups could not be loaded.</p>
+      <p class="error" role="alert">{{ 'The backups could not be loaded.' | t }}</p>
     } @else if (backup.value(); as current) {
       <dl class="backup-details">
-        <div><dt>Folder</dt><dd class="mono">{{ current.folder }}</dd></div>
-        <div><dt>Last backup</dt><dd>{{ current.lastBackupAt ? (current.lastBackupAt | date: 'd MMM y, HH:mm') : 'None yet' }}</dd></div>
+        <div><dt>{{ 'Folder' | t }}</dt><dd class="mono">{{ current.folder }}</dd></div>
+        <div><dt>{{ 'Last backup' | t }}</dt><dd>{{ current.lastBackupAt ? (current.lastBackupAt | date: 'd MMM y, HH:mm') : ('None yet' | t) }}</dd></div>
       </dl>
       @if (backupError() ?? current.lastError; as error) {
         <p class="field-error" role="alert">{{ error }}</p>
       }
-      <button type="button" class="btn" [disabled]="backingUp()" (click)="backUpNow()">Back up now</button>
+      <button type="button" class="btn" [disabled]="backingUp()" (click)="backUpNow()">{{ 'Back up now' | t }}</button>
     }
   </section>
 </div>

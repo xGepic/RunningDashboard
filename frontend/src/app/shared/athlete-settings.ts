@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { DistanceUnit } from './format';
+import { Language, language } from './language';
 import { Theme } from './themes';
 
 /** As returned by GET/PATCH /api/settings. */
@@ -14,10 +15,11 @@ export interface Settings {
   showYearlyGoal: boolean;
   /** Whether the Overview shows the Weekly Time Goal, its card and its line in the Training Time chart; a hidden goal is kept. */
   showWeeklyTimeGoal: boolean;
+  language: Language;
 }
 
 /** What applies until the stored settings are in, or when they cannot be loaded. */
-const defaults: Settings = { distanceUnit: 'km', shoeMaximumDistance: 700_000, theme: 'blue', showYearlyGoal: true, showWeeklyTimeGoal: true };
+const defaults: Settings = { distanceUnit: 'km', shoeMaximumDistance: 700_000, theme: 'blue', showYearlyGoal: true, showWeeklyTimeGoal: true, language: 'en' };
 
 /**
  * The Athlete's settings, loaded once as the app starts. A change shows at once and is saved in the background;
@@ -37,6 +39,7 @@ export class AthleteSettings {
   readonly theme = computed(() => this.current().theme);
   readonly showYearlyGoal = computed(() => this.current().showYearlyGoal);
   readonly showWeeklyTimeGoal = computed(() => this.current().showWeeklyTimeGoal);
+  readonly language = language.asReadonly();
 
   constructor() {
     // Without the settings the dashboard still works with the defaults; there is nothing more to show for it.
@@ -67,10 +70,15 @@ export class AthleteSettings {
     );
   }
 
-  /** The Theme goes on the page together with the setting, so whatever then reads colours from CSS gets the Theme's. */
+  /**
+   * The Theme goes on the page together with the setting, so whatever then reads colours from CSS gets the Theme's; the
+   * Language too, for t() and for screen readers.
+   */
   private show(settings: Settings): void {
     this.current.set(settings);
     this.document.documentElement.dataset['theme'] = settings.theme;
+    this.document.documentElement.lang = settings.language;
+    language.set(settings.language);
   }
 }
 

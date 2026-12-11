@@ -5,7 +5,7 @@ using RunningDashboard.Api.Tests.Harness;
 namespace RunningDashboard.Api.Tests;
 
 /// <summary>
-/// The Athlete's settings: the Distance Unit (km or mi), the Shoes' Maximum Distance, the Theme and which goals the
+/// The Athlete's settings: the Language (en or de), the Distance Unit (km or mi), the Shoes' Maximum Distance, the Theme and which goals the
 /// Overview shows. Each is changed on its own, leaving the others as they are.
 /// </summary>
 public sealed class SettingsTests
@@ -161,6 +161,37 @@ public sealed class SettingsTests
 
         (await _browser.GetOverviewAsync()).WeeklyTimeGoal.ShouldNotBeNull();
     }
+
+    [Test]
+    public async Task The_dashboard_is_in_english_until_the_athlete_picks_german_which_stays_picked_after_a_restart()
+    {
+        (await GetLanguageAsync(_browser)).ShouldBe("en");
+
+        var response = await ChangeAsync(new { language = "de" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await using var restarted = new TestApp(_app.DatabasePath);
+        (await GetLanguageAsync(restarted.CreateBrowser())).ShouldBe("de");
+        (await GetSettingsAsync()).ShouldBe(new SettingsResponse("km", 700_000, "blue"));
+    }
+
+    [TestCase("")]
+    [TestCase("fr")]
+    [TestCase("DE")]
+    public async Task A_language_other_than_en_or_de_is_rejected(string language)
+    {
+        var response = await ChangeAsync(new { language });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblem>();
+        problem!.Errors["language"].ShouldBe(["The Language is en or de."]);
+        (await GetLanguageAsync(_browser)).ShouldBe("en");
+    }
+
+    private static async Task<string> GetLanguageAsync(HttpClient browser) =>
+        (await browser.GetFromJsonAsync<LanguageResponse>("/api/settings"))!.Language;
+
+    private sealed record LanguageResponse(string Language);
 
     private Task<HttpResponseMessage> ChangeAsync(object changes) => _browser.PatchAsJsonAsync("/api/settings", changes);
 

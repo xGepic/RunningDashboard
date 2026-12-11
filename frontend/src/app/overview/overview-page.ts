@@ -1,4 +1,4 @@
-import { DOCUMENT, DecimalPipe } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -26,6 +26,7 @@ import { Overview, Totals, YearTotals } from './overview';
 import { StreakCard } from './streak-card';
 import { WeeklyTimeGoalCard } from './weekly-time-goal-card';
 import { YearlyGoalCard } from './yearly-goal-card';
+import { LocalNumber, Translate, t } from '../shared/language';
 
 /** One all-time total, with the same figure per year for its mini bars. */
 interface Kpi {
@@ -37,16 +38,16 @@ interface Kpi {
 }
 
 /** `unit` and `scale` null: in the Distance Unit. */
-const kpiDefinitions: { label: string; unit: string | null; icon: string; of: (t: Totals) => number; scale: number | null }[] = [
-  { label: 'Runs', unit: '', icon: 'M3 12h4l3-7 4 14 3-7h4', of: (t) => t.runs, scale: 1 },
-  { label: 'Distance', unit: null, icon: 'M4 19l5-14 4 9 3-5 4 10', of: (t) => t.distance, scale: null },
-  { label: 'Moving Time', unit: 'h', icon: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', of: (t) => t.movingTime, scale: 3600 },
-  { label: 'Elevation gain', unit: 'm', icon: 'M3 19l6-9 4 5 3-4 5 8z', of: (t) => t.elevationGain, scale: 1 },
+const kpiDefinitions: { readonly label: string; unit: string | null; icon: string; of: (t: Totals) => number; scale: number | null }[] = [
+  { get label() { return t('Runs'); }, unit: '', icon: 'M3 12h4l3-7 4 14 3-7h4', of: (t) => t.runs, scale: 1 },
+  { get label() { return t('Distance'); }, unit: null, icon: 'M4 19l5-14 4 9 3-5 4 10', of: (t) => t.distance, scale: null },
+  { get label() { return t('Moving Time'); }, unit: 'h', icon: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', of: (t) => t.movingTime, scale: 3600 },
+  { get label() { return t('Elevation gain'); }, unit: 'm', icon: 'M3 19l6-9 4 5 3-4 5 8z', of: (t) => t.elevationGain, scale: 1 },
 ];
 
 @Component({
   selector: 'app-overview-page',
-  imports: [DecimalPipe, NgxEchartsDirective, OnThisDayCard, RouterLink, StreakCard, WeeklyTimeGoalCard, YearlyGoalCard],
+  imports: [LocalNumber, NgxEchartsDirective, OnThisDayCard, RouterLink, StreakCard, WeeklyTimeGoalCard, YearlyGoalCard, Translate],
   templateUrl: './overview-page.html',
   styleUrl: './overview-page.scss',
 })
@@ -141,7 +142,7 @@ export class OverviewPage {
   /** The legend's swatches, in the Theme's colours. */
   protected readonly trainingTimeSports = computed(() => {
     const colors = this.theme.colors();
-    return trainingTimeSports.map((s) => ({ label: s.label, color: s.color(colors) }));
+    return trainingTimeSports.map((s) => ({ label: s.label(), color: s.color(colors) }));
   });
 
   /** Years that have Training Time, newest first. */

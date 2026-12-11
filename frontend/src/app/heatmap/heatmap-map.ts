@@ -1,9 +1,10 @@
-import { DOCUMENT, formatDate } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import * as L from 'leaflet';
 import { Units } from '../shared/units';
 import { Bounds, DrawnRun, boundsOf, homeArea } from './heatmap';
+import { formatDay, t } from '../shared/language';
 
 const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
@@ -26,7 +27,7 @@ export class HeatmapMap {
   /** Oldest first, so the newest are drawn on top. */
   readonly runs = input.required<DrawnRun[]>();
 
-  protected readonly label = computed(() => `Map of the routes of ${this.runs().length} Runs, drawn on top of each other`);
+  protected readonly label = computed(() => t('Map of the routes of {count} Runs, drawn on top of each other', { count: this.runs().length }));
 
   private readonly router = inject(Router);
   private readonly units = inject(Units);
@@ -88,7 +89,7 @@ export class HeatmapMap {
   /** "Prater loop · 1 Mar 2026 · 10.00 km", as text: a Run's name is never read as HTML. */
   private tooltip(run: DrawnRun): HTMLElement {
     const text = document.createElement('span');
-    text.textContent = `${run.name} · ${formatDate(run.startLocal, 'd MMM y', 'en-US')} · ${this.units.distance(run.distance)}`;
+    text.textContent = `${run.name} · ${formatDay(run.startLocal, 'd MMM y')} · ${this.units.distance(run.distance)}`;
     return text;
   }
 }

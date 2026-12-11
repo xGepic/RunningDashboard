@@ -1,8 +1,8 @@
 namespace RunningDashboard.Api.Persistence;
 
 /// <summary>
-/// How the Athlete wants the dashboard shown (the Distance Unit, the Theme and which goals the Overview shows), and the
-/// Shoes' Maximum Distance. There is at most one row; without it, the defaults apply.
+/// How the Athlete wants the dashboard shown (the Language, the Distance Unit, the Theme and which goals the Overview
+/// shows), and the Shoes' Maximum Distance. There is at most one row; without it, the defaults apply.
 /// </summary>
 public sealed class AthleteSettings
 {
@@ -35,6 +35,14 @@ public sealed class AthleteSettings
 
     /// <summary>Whether the Overview shows the Weekly Time Goal; a hidden goal is kept for when it is shown again.</summary>
     public bool ShowWeeklyTimeGoal { get; set; } = true;
+
+    public const string English = "en";
+    public const string German = "de";
+
+    /// <summary>The dashboard's Language: <see cref="English"/> unless the Athlete picks <see cref="German"/>.</summary>
+    public string Language { get; set; } = English;
+
+    public static bool IsLanguage(string? language) => language is English or German;
 
     public static bool IsDistanceUnit(string? unit) => unit is Kilometres or Miles;
 

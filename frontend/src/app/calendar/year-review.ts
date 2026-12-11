@@ -8,6 +8,7 @@ import { reloadOnSync } from '../sync/reload-on-sync';
 import { YearReview } from './review';
 import { YearReviewContent } from './year-review-content';
 import { YearStory } from './year-story';
+import { Translate, t } from '../shared/language';
 
 /** The image's width when the Review has none on screen. */
 const fallbackImageWidth = 1080;
@@ -15,7 +16,7 @@ const fallbackImageWidth = 1080;
 /** A year's highlights under the Calendar's Review tab, which can also be played as a story or saved as an image to share. */
 @Component({
   selector: 'app-year-review',
-  imports: [YearReviewContent, YearStory],
+  imports: [YearReviewContent, YearStory, Translate],
   templateUrl: './year-review.html',
   styleUrl: './year-review.scss',
 })
@@ -67,7 +68,7 @@ export class YearReviewPanel {
         width: this.host.nativeElement.getBoundingClientRect().width || fallbackImageWidth,
       });
       await new Promise<void>((resolve) => afterNextRender(() => resolve(), { injector: this.injector }));
-      await this.imageDownload.save(this.imageElement()!.nativeElement, `Year in Review ${review.year}.png`);
+      await this.imageDownload.save(this.imageElement()!.nativeElement, t('Year in Review {year}', { year: review.year }) + '.png');
     } catch {
       this.downloadFailed.set(true);
     } finally {

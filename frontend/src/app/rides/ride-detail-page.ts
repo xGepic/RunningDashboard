@@ -1,4 +1,3 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -6,6 +5,7 @@ import { RunMap } from '../runs/run-map';
 import { formatDuration } from '../shared/format';
 import { Units } from '../shared/units';
 import { RideBadge, RideDetail, rideBadge } from './ride';
+import { LocalDate, LocalNumber, Translate } from '../shared/language';
 
 /**
  * A Ride's own page: its figures and, for an outdoor one, its route. Laid out like a Run's page, but Strava's summary
@@ -13,7 +13,7 @@ import { RideBadge, RideDetail, rideBadge } from './ride';
  */
 @Component({
   selector: 'app-ride-detail-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, RunMap],
+  imports: [LocalDate, LocalNumber, RouterLink, RunMap, Translate],
   templateUrl: './ride-detail-page.html',
   styleUrl: '../runs/run-detail-page.scss',
 })

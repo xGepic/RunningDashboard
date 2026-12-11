@@ -5,10 +5,11 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { SyncIndicator } from '../sync/sync-indicator';
 import { ConnectErrorReason, ConnectedAthlete, Connection, connectErrorMessages } from './connection';
+import { Translate, t } from '../shared/language';
 
 @Component({
   selector: 'app-connection-status',
-  imports: [SyncIndicator],
+  imports: [SyncIndicator, Translate],
   templateUrl: './connection-status.html',
   styleUrl: './connection-status.scss',
 })
@@ -24,7 +25,7 @@ export class ConnectionStatus {
   protected readonly errorMessage = computed(() => {
     const reason = this.reason();
     if (!reason) return null;
-    return connectErrorMessages[reason as ConnectErrorReason] ?? 'Connecting to Strava failed. Please try again.';
+    return connectErrorMessages[reason as ConnectErrorReason]?.() ?? t('Connecting to Strava failed. Please try again.');
   });
 
   /** "SS" for Stefan Simanek. */

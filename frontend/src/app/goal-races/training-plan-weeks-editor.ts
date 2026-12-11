@@ -1,8 +1,7 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
-import { DistanceUnit } from '../shared/format';
+import { DistanceUnit, formatFixed } from '../shared/format';
 import { Units } from '../shared/units';
 import {
   DayPlan,
@@ -14,6 +13,8 @@ import {
   Weekday,
   weekdays,
 } from './training-plan';
+import { LocalDate, Translate, t } from '../shared/language';
+import { PhaseType, phaseTypes } from './training-plan';
 
 /** One row of the editor: a week of the plan with what the Athlete has entered for it. */
 interface WeekRow {
@@ -33,7 +34,7 @@ type WeekField = 'weeksToRace' | 'plannedDistance' | 'plannedLongRun' | 'running
 /** The plan's weeks in a table: planned distance, planned Long Run, a Run Type or rest per day, and Recovery Week for each. */
 @Component({
   selector: 'app-training-plan-weeks-editor',
-  imports: [DatePipe],
+  imports: [LocalDate, Translate],
   templateUrl: './training-plan-weeks-editor.html',
   styleUrl: './training-plan-weeks-editor.scss',
 })
@@ -46,6 +47,10 @@ export class TrainingPlanWeeksEditor {
   readonly saved = output<TrainingPlan>();
 
   protected readonly weekdays = weekdays;
+
+  protected phaseName(type: PhaseType): string {
+    return phaseTypes.find((option) => option.type === type)!.name;
+  }
   protected readonly runTypes = runTypes;
   protected readonly formError = formError;
 
@@ -80,7 +85,7 @@ export class TrainingPlanWeeksEditor {
 
   /** What a day shows in its cell: the Run Type's short name, or rest. */
   protected shortName(plan: DayPlan): string {
-    return runTypes.find((t) => t.type === plan)?.short ?? 'Rest';
+    return runTypes.find((option) => option.type === plan)?.short ?? t('Rest');
   }
 
   protected runTypeOn(row: WeekRow, day: Weekday): DayPlan {
@@ -119,7 +124,7 @@ export class TrainingPlanWeeksEditor {
       },
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
-        this.errors.set(fieldErrorsOf(response, 'The weeks could not be saved.'));
+        this.errors.set(fieldErrorsOf(response, t('The weeks could not be saved.')));
       },
     });
   }
@@ -147,4 +152,7 @@ export class TrainingPlanWeeksEditor {
 }
 
 /** What a field says when it cannot be read, in the Distance Unit. */
-const typingErrorFor: Record<DistanceUnit, string> = { km: 'Enter kilometres, e.g. 32.5.', mi: 'Enter miles, e.g. 20.' };
+const typingErrorFor: { readonly [unit in DistanceUnit]: string } = {
+  get km() { return t('Enter kilometres, e.g. {example}.', { example: formatFixed(32.5, 1) }); },
+  get mi() { return t('Enter miles, e.g. {example}.', { example: '20' }); },
+};

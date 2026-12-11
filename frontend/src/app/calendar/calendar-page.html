@@ -1,16 +1,16 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Calendar</span>
+      <span class="eyebrow">{{ 'Calendar' | t }}</span>
       <h1>{{ monthTitle() ?? selectedYear() }}</h1>
     </div>
     @if (monthTotals(); as totals) {
       @if (totals.runs > 0) {
-        <div class="stats summary" [attr.aria-label]="'Totals of ' + monthTitle()">
-          <div class="stat"><span class="label">Runs</span><span class="value">{{ totals.runs }}</span></div>
-          <div class="stat"><span class="label">Distance</span><span class="value">{{ units.distance(totals.distance, 1) }}</span></div>
-          <div class="stat"><span class="label">Moving Time</span><span class="value">{{ formatHoursMinutes(totals.movingTime) }}</span></div>
-          <div class="stat"><span class="label">Avg Pace</span><span class="value">{{ units.pace(totals.pace) }}</span></div>
+        <div class="stats summary" [attr.aria-label]="'Totals of {period}' | t: { period: monthTitle() ?? selectedYear() }">
+          <div class="stat"><span class="label">{{ 'Runs' | t }}</span><span class="value">{{ totals.runs }}</span></div>
+          <div class="stat"><span class="label">{{ 'Distance' | t }}</span><span class="value">{{ units.distance(totals.distance, 1) }}</span></div>
+          <div class="stat"><span class="label">{{ 'Moving Time' | t }}</span><span class="value">{{ formatHoursMinutes(totals.movingTime) }}</span></div>
+          <div class="stat"><span class="label">{{ 'Avg Pace' | t }}</span><span class="value">{{ units.pace(totals.pace) }}</span></div>
         </div>
       }
     }
@@ -18,31 +18,31 @@
 
   <div class="toolbar">
     @if (monthTitle(); as title) {
-      <nav class="period-nav" aria-label="Month">
+      <nav class="period-nav" [attr.aria-label]="'Month' | t">
         <button type="button" class="step" (click)="shiftMonth(-1)" [disabled]="!hasPreviousMonth()"
-                [attr.aria-label]="'Previous month: ' + neighbourMonths().previous" [title]="neighbourMonths().previous">←</button>
+                [attr.aria-label]="'Previous month: {month}' | t: { month: neighbourMonths().previous }" [title]="neighbourMonths().previous">←</button>
         <h2>{{ title }}</h2>
         <button type="button" class="step" (click)="shiftMonth(1)" [disabled]="isCurrentMonth()"
-                [attr.aria-label]="'Next month: ' + neighbourMonths().next" [title]="neighbourMonths().next">→</button>
+                [attr.aria-label]="'Next month: {month}' | t: { month: neighbourMonths().next }" [title]="neighbourMonths().next">→</button>
       </nav>
     } @else {
-      <nav class="period-nav" aria-label="Year">
+      <nav class="period-nav" [attr.aria-label]="'Year' | t">
         <button type="button" class="step" (click)="shiftYear(-1)" [disabled]="!hasPreviousYear()"
-                [attr.aria-label]="'Previous year: ' + (selectedYear() - 1)" [title]="selectedYear() - 1">←</button>
+                [attr.aria-label]="'Previous year: {year}' | t: { year: selectedYear() - 1 }" [title]="selectedYear() - 1">←</button>
         <h2>{{ selectedYear() }}</h2>
         <button type="button" class="step" (click)="shiftYear(1)" [disabled]="isCurrentYear()"
-                [attr.aria-label]="'Next year: ' + (selectedYear() + 1)" [title]="selectedYear() + 1">→</button>
+                [attr.aria-label]="'Next year: {year}' | t: { year: selectedYear() + 1 }" [title]="selectedYear() + 1">→</button>
       </nav>
-      <div class="segmented" role="group" aria-label="View">
-        <button type="button" [attr.aria-pressed]="!reviewing()" (click)="showView(null)">Months</button>
-        <button type="button" [attr.aria-pressed]="reviewing()" (click)="showView('review')">Review</button>
+      <div class="segmented" role="group" [attr.aria-label]="'View' | t">
+        <button type="button" [attr.aria-pressed]="!reviewing()" (click)="showView(null)">{{ 'Months' | t }}</button>
+        <button type="button" [attr.aria-pressed]="reviewing()" (click)="showView('review')">{{ 'Review' | t }}</button>
       </div>
       @if (reviewing()) {
         @if (reviewPanel()?.canPlay()) {
-          <button type="button" class="btn btn-primary" (click)="reviewPanel()?.play()">▶ Play</button>
+          <button type="button" class="btn btn-primary" (click)="reviewPanel()?.play()">{{ '▶ Play' | t }}</button>
         }
         <button type="button" class="btn" [disabled]="!reviewPanel()?.canDownload()"
-                (click)="reviewPanel()?.downloadImage()">Download image</button>
+                (click)="reviewPanel()?.downloadImage()">{{ 'Download image' | t }}</button>
       }
     }
   </div>
@@ -50,17 +50,17 @@
   @if (reviewing()) {
     <app-year-review [year]="selectedYear()" [months]="months.hasValue() ? months.value().months : null" />
   } @else if (months.error()) {
-    <p class="error" role="alert">The monthly totals could not be loaded.</p>
+    <p class="error" role="alert">{{ 'The monthly totals could not be loaded.' | t }}</p>
   } @else if (selectedMonth()) {
     @if (gridFailed()) {
-      <p class="error" role="alert">The month's activities could not be loaded.</p>
+      <p class="error" role="alert">{{ "The month's activities could not be loaded." | t }}</p>
     } @else {
-      <section class="card flush month-grid" aria-label="Training Weeks of the month">
+      <section class="card flush month-grid" [attr.aria-label]="'Training Weeks of the month' | t">
         <div class="weekdays" aria-hidden="true">
-          @for (name of weekdayNames; track name) {
+          @for (name of weekdayNames(); track name) {
             <span>{{ name }}</span>
           }
-          <span class="week-total-head">Week</span>
+          <span class="week-total-head">{{ 'Week' | t }}</span>
         </div>
         @for (week of weeks(); track week.start.getTime()) {
           <div class="week">
@@ -85,7 +85,7 @@
                 }
               </div>
             }
-            <div class="week-total" [attr.aria-label]="'Week of ' + (week.start | date: 'd MMM') + ': distance'">
+            <div class="week-total" [attr.aria-label]="'Week of {date}: distance' | t: { date: (week.start | date: 'd MMM') }">
               {{ week.distance > 0 ? units.distance(week.distance, 1) : '–' }}
             </div>
           </div>
@@ -93,10 +93,10 @@
       </section>
       @if (hasListedActivities()) {
         <p class="sport-legend">
-          <span><span class="swatch run"></span>Runs</span>
-          <span><span class="swatch ride"></span>Rides</span>
-          <span><span class="swatch swim"></span>Swims</span>
-          <span class="note">The week's distance counts Runs only.</span>
+          <span><span class="swatch run"></span>{{ 'Runs' | t }}</span>
+          <span><span class="swatch ride"></span>{{ 'Rides' | t }}</span>
+          <span><span class="swatch swim"></span>{{ 'Swims' | t }}</span>
+          <span class="note">{{ "The week's distance counts Runs only." | t }}</span>
         </p>
       }
       <app-breaks-panel [from]="breakRange().from" [to]="breakRange().to" [period]="monthTitle()!" />
@@ -126,37 +126,41 @@
     </ol>
 
     @if (timeRun(); as time) {
-      <p class="time-run">You have run <strong>{{ time.hours }}</strong> hours {{ time.when }}, that's <strong>{{ time.days }}</strong> days.</p>
+      <p class="time-run">
+        {{ 'You have run' | t }} <strong>{{ time.hours }}</strong>
+        {{ time.thisYear ? ("hours this year, that's" | t) : ("hours in {year}, that's" | t: { year: selectedYear() }) }}
+        <strong>{{ time.days }}</strong> {{ 'days.' | t }}
+      </p>
     }
 
     @if (months.hasValue()) {
       <section class="card">
         <div class="card-header">
           <div class="titles">
-            <h2 class="card-title">Distance per month</h2>
-            <p class="card-sub">{{ selectedYear() }}, in {{ units.unit() }}. Click a point to open its month.</p>
+            <h2 class="card-title">{{ 'Distance per month' | t }}</h2>
+            <p class="card-sub">{{ '{year}, in {unit}. Click a point to open its month.' | t: { year: selectedYear(), unit: units.unit() } }}</p>
           </div>
         </div>
         <div class="chart" echarts [options]="monthlyDistance()" [autoResize]="true" role="img"
              (chartClick)="openChartMonth($event.dataIndex)"
-             [attr.aria-label]="'Line chart of distance per month in ' + selectedYear() + '; the boxes above have the same numbers'"></div>
+             [attr.aria-label]="'Line chart of distance per month in {year}; the boxes above have the same numbers' | t: { year: selectedYear() }"></div>
       </section>
 
       @if (mostRunWeekday(); as most) {
         <section class="card">
           <div class="card-header">
             <div class="titles">
-              <h2 class="card-title">Distance per weekday</h2>
-              <p class="card-sub">{{ selectedYear() }}, in {{ units.unit() }}. Most on {{ most.name }}: {{ most.share }}% of the year's distance.</p>
+              <h2 class="card-title">{{ 'Distance per weekday' | t }}</h2>
+              <p class="card-sub">{{ "{year}, in {unit}. Most on {day}: {share}% of the year's distance." | t: { year: selectedYear(), unit: units.unit(), day: most.name, share: most.share } }}</p>
             </div>
           </div>
           <div class="chart" echarts [options]="weekdayDistance()" [autoResize]="true" role="img"
-               [attr.aria-label]="'Column chart of distance per day of the week in ' + selectedYear() + '; the table below has the same numbers'"></div>
+               [attr.aria-label]="'Column chart of distance per day of the week in {year}; the table below has the same numbers' | t: { year: selectedYear() }"></div>
           <details class="as-table">
-            <summary>Show as table</summary>
+            <summary>{{ 'Show as table' | t }}</summary>
             <div class="table-box">
               <table class="data-table">
-                <thead><tr><th>Day</th><th class="number">Runs</th><th class="number">Distance</th></tr></thead>
+                <thead><tr><th>{{ 'Day' | t }}</th><th class="number">{{ 'Runs' | t }}</th><th class="number">{{ 'Distance' | t }}</th></tr></thead>
                 <tbody>
                   @for (day of weekdayTotals(); track day.day) {
                     <tr><td class="muted">{{ day.name }}</td><td class="number">{{ day.runs }}</td><td class="number">{{ units.distance(day.distance, 1) }}</td></tr>

@@ -123,7 +123,7 @@ describe('TrainingPage', () => {
 
     for (const weeksToRace of [-11, -10]) {
       expect(row(element, weeksToRace).classList).toContain('phase-peak');
-      expect(row(element, weeksToRace).querySelector('td.to-race')?.textContent).toContain('peak Phase');
+      expect(row(element, weeksToRace).querySelector('td.to-race')?.textContent).toContain('Peak Phase');
     }
   });
 

@@ -1,4 +1,3 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -12,10 +11,11 @@ import { Units } from '../shared/units';
 import { RunDetail, RunTemperature, Split } from './run';
 import { RunMap } from './run-map';
 import { ReplayStretch } from './replay';
+import { LocalDate, LocalNumber, Translate, t } from '../shared/language';
 
 @Component({
   selector: 'app-run-detail-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, NgxEchartsDirective, RunMap],
+  imports: [LocalDate, LocalNumber, RouterLink, NgxEchartsDirective, RunMap, Translate],
   templateUrl: './run-detail-page.html',
   styleUrl: './run-detail-page.scss',
 })
@@ -84,8 +84,9 @@ function splitPaceChart(splits: Split[], splitUnit: DistanceUnit, runPace: numbe
       average: runPace,
       tooltip: (index) => {
         const split = splits[index];
-        if (split.pace === null) return tooltipHtml(colors, `${splitUnit} ${split.index}`, 'no Pace');
-        return tooltipHtml(colors, `${splitUnit} ${split.index}`, paceLabel(split.pace, unit), `/${unit}`, `${formatDistance(split.distance, unit)} in ${formatDuration(split.movingTime)}`);
+        if (split.pace === null) return tooltipHtml(colors, `${splitUnit} ${split.index}`, t('no Pace'));
+        const detail = t('{distance} in {time}', { distance: formatDistance(split.distance, unit), time: formatDuration(split.movingTime) });
+        return tooltipHtml(colors, `${splitUnit} ${split.index}`, paceLabel(split.pace, unit), `/${unit}`, detail);
       },
     },
     unit,

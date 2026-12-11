@@ -1,13 +1,13 @@
-<div #map class="map" role="img" aria-label="Map of the route, from the green start to the red finish"></div>
+<div #map class="map" role="img" [attr.aria-label]="'Map of the route, from the green start to the red finish' | t"></div>
 
 @if (replay().duration > 0) {
   <div class="replay">
-    <button type="button" class="btn play" (click)="toggle()" [attr.aria-label]="playing() ? 'Pause the replay' : 'Replay the Run'">
+    <button type="button" class="btn play" (click)="toggle()" [attr.aria-label]="playing() ? ('Pause the replay' | t) : ('Replay the Run' | t)">
       {{ playing() ? '❚❚' : '▶' }}
     </button>
     <input type="range" min="0" [max]="replay().duration" step="1" [value]="time()"
-           (input)="seek($any($event.target).valueAsNumber)" aria-label="Moment in the Run" />
-    <select (change)="speed.set(+$any($event.target).value)" aria-label="Replay speed">
+           (input)="seek($any($event.target).valueAsNumber)" [attr.aria-label]="'Moment in the Run' | t" />
+    <select (change)="speed.set(+$any($event.target).value)" [attr.aria-label]="'Replay speed' | t">
       @for (s of speeds; track s) {
         <option [value]="s" [selected]="s === speed()">{{ s }}×</option>
       }
@@ -18,9 +18,9 @@
         @if (stretches().length > 1 && units.unit() === 'km') {
           <div><dt>km</dt><dd>{{ frame.stretch }}</dd></div>
         }
-        <div><dt>Pace</dt><dd>{{ units.pace(frame.pace) }}</dd></div>
-        <div><dt>Time</dt><dd>{{ formatDuration(frame.time) }}</dd></div>
-        <div><dt>Distance</dt><dd>{{ units.distance(frame.distance) }}</dd></div>
+        <div><dt>{{ 'Pace' | t }}</dt><dd>{{ units.pace(frame.pace) }}</dd></div>
+        <div><dt>{{ 'Time' | t }}</dt><dd>{{ formatDuration(frame.time) }}</dd></div>
+        <div><dt>{{ 'Distance' | t }}</dt><dd>{{ units.distance(frame.distance) }}</dd></div>
       </dl>
     }
   </div>

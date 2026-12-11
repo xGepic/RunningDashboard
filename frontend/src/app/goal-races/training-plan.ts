@@ -1,3 +1,5 @@
+import { t } from '../shared/language';
+
 export type PhaseType = 'build' | 'peak' | 'taper';
 
 /** A Goal Race's Training Plan as returned by GET and PUT /api/goal-races/{id}/training-plan. */
@@ -49,11 +51,11 @@ export type RunType = 'easy' | 'long' | 'tempo' | 'intervals';
 export type DayPlan = RunType | 'rest';
 
 /** The Run Types, in the order the editor offers them; `short` fits a day of the editor's table. */
-export const runTypes: { type: RunType; name: string; short: string }[] = [
-  { type: 'easy', name: 'Easy', short: 'Easy' },
-  { type: 'tempo', name: 'Tempo', short: 'Tempo' },
-  { type: 'intervals', name: 'Intervals', short: 'Int.' },
-  { type: 'long', name: 'Long', short: 'Long' },
+export const runTypes: { type: RunType; readonly name: string; readonly short: string }[] = [
+  { type: 'easy', get name() { return t('Easy'); }, get short() { return t('Easy'); } },
+  { type: 'tempo', get name() { return t('Tempo'); }, get short() { return t('Tempo'); } },
+  { type: 'intervals', get name() { return t('Intervals'); }, get short() { return t('Int.'); } },
+  { type: 'long', get name() { return t('Long'); }, get short() { return t('Long'); } },
 ];
 
 /** What PUT /api/goal-races/{id}/training-plan takes. */
@@ -76,23 +78,29 @@ export type TrainingPlanWeekRequest = Pick<
 /** A day of a Training Week, as the API names it. */
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
+/** A day of a Training Week with its name in the Language, and the name's first letter. */
+function weekday(day: Weekday, name: () => string): { day: Weekday; readonly name: string; readonly initial: string } {
+  return { day, get name() { return name(); }, get initial() { return name()[0]; } };
+}
+
 /** The days of a Training Week, Monday first. */
-export const weekdays: { day: Weekday; name: string; initial: string }[] = [
-  { day: 'monday', name: 'Monday', initial: 'M' },
-  { day: 'tuesday', name: 'Tuesday', initial: 'T' },
-  { day: 'wednesday', name: 'Wednesday', initial: 'W' },
-  { day: 'thursday', name: 'Thursday', initial: 'T' },
-  { day: 'friday', name: 'Friday', initial: 'F' },
-  { day: 'saturday', name: 'Saturday', initial: 'S' },
-  { day: 'sunday', name: 'Sunday', initial: 'S' },
+export const weekdays = [
+  weekday('monday', () => t('Monday')),
+  weekday('tuesday', () => t('Tuesday')),
+  weekday('wednesday', () => t('Wednesday')),
+  weekday('thursday', () => t('Thursday')),
+  weekday('friday', () => t('Friday')),
+  weekday('saturday', () => t('Saturday')),
+  weekday('sunday', () => t('Sunday')),
 ];
 
 export const planLengths = [12, 16, 20] as const;
 
 export const phaseWeeks = 4;
 
-export const phaseTypes: { type: PhaseType; name: string }[] = [
-  { type: 'build', name: 'Build' },
-  { type: 'peak', name: 'Peak' },
-  { type: 'taper', name: 'Taper' },
+/** Each named in the Language. */
+export const phaseTypes: { type: PhaseType; readonly name: string }[] = [
+  { type: 'build', get name() { return t('Build'); } },
+  { type: 'peak', get name() { return t('Peak'); } },
+  { type: 'taper', get name() { return t('Taper'); } },
 ];

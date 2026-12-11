@@ -1,12 +1,12 @@
-import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { daysBetween, today } from '../shared/dates';
 import { FieldErrors, formError } from '../shared/field-errors';
-import { DistanceUnit, formatOneDecimal, formatWhole, unitNames } from '../shared/format';
+import { DistanceUnit, formatOneDecimal, formatWhole, unitName } from '../shared/format';
 import { Units } from '../shared/units';
 import { YearlyGoal } from './overview';
+import { LocalNumber, Translate, t } from '../shared/language';
 
 /** For "Enter the goal in miles, e.g. 1200." */
 const examples: Record<DistanceUnit, string> = { km: '2000', mi: '1200' };
@@ -20,7 +20,7 @@ const maxDistance = 20_000_000;
  */
 @Component({
   selector: 'app-yearly-goal-card',
-  imports: [DecimalPipe, ReactiveFormsModule],
+  imports: [LocalNumber, ReactiveFormsModule, Translate],
   templateUrl: './yearly-goal-card.html',
   styleUrl: './yearly-goal-card.scss',
 })
@@ -96,11 +96,11 @@ export class YearlyGoalCard {
     const distance = this.units.parse(this.form.getRawValue().distance, this.goal()?.distance ?? null);
     if (distance === null) {
       const unit = this.units.unit();
-      this.errors.set({ distance: [`Enter the goal in ${unitNames[unit]}, e.g. ${examples[unit]}.`] });
+      this.errors.set({ distance: [t('Enter the goal in {unit}, e.g. {example}.', { unit: unitName(unit), example: examples[unit] })] });
       return;
     }
     if (distance > maxDistance) {
-      this.errors.set({ distance: [`The goal is at most ${this.whole(maxDistance)} ${this.units.unit()}.`] });
+      this.errors.set({ distance: [t('The goal is at most {distance}.', { distance: `${this.whole(maxDistance)} ${this.units.unit()}` })] });
       return;
     }
     this.saving.set(true);
@@ -113,19 +113,19 @@ export class YearlyGoalCard {
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
         const errors = response.error?.errors as FieldErrors | undefined;
-        this.errors.set(errors?.['distance'] ? { distance: errors['distance'] } : { [formError]: ['The goal could not be saved.'] });
+        this.errors.set(errors?.['distance'] ? { distance: errors['distance'].map((error) => t(error)) } : { [formError]: [t('The goal could not be saved.')] });
       },
     });
   }
 
   protected remove(): void {
-    if (!confirm(`Remove the goal for ${this.year}?`)) return;
+    if (!confirm(t('Remove the goal for {year}?', { year: this.year }))) return;
     this.http.delete('/api/yearly-goal').subscribe({
       next: () => {
         this.editing.set(false);
         this.changed.emit();
       },
-      error: () => this.errors.set({ [formError]: ['The goal could not be removed.'] }),
+      error: () => this.errors.set({ [formError]: [t('The goal could not be removed.')] }),
     });
   }
 }

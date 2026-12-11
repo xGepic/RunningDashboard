@@ -1,11 +1,11 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import { Break, breakLabel, breakOn, breaksWithin, kindLabel } from '../shared/breaks';
 import { ChartColors, baseChartOptions, escapeHtml, tooltipHtml } from '../shared/chart-theme';
-import { areaFill, withAlpha } from '../shared/charts';
-import { localDate, monthNames } from '../shared/dates';
+import { areaFill, timeAxisLabel, withAlpha } from '../shared/charts';
+import { localDate } from '../shared/dates';
 import { FreshnessDay, FreshnessRace, dayAfter, dayLabel, formatLoad } from './freshness';
+import { formatDay, t } from '../shared/language';
 
-const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** Something to name above the chart on its day: a Goal Race, or one of the hardest days. */
 interface Marker {
@@ -66,7 +66,7 @@ export function freshnessChart(
       max: to,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: colors.faint, hideOverlap: true },
+      axisLabel: { color: colors.faint, hideOverlap: true, formatter: timeAxisLabel },
       splitLine: { show: false },
     },
     yAxis: {
@@ -78,13 +78,13 @@ export function freshnessChart(
     },
     series: [
       {
-        name: 'Fatigue',
+        name: t('Fatigue'),
         type: 'line',
         data: days.map((d) => [d.date, d.fatigue]),
         showSymbol: false,
         lineStyle: { width: 1.5, color: withAlpha(colors.fatigue, 0.55), join: 'round' },
         itemStyle: { color: colors.fatigue },
-        endLabel: endLabel('Fatigue'),
+        endLabel: endLabel(t('Fatigue')),
         z: 2,
         animationDuration: 700,
         animationEasing: 'cubicOut',
@@ -96,14 +96,14 @@ export function freshnessChart(
         },
       },
       {
-        name: 'Fitness',
+        name: t('Fitness'),
         type: 'line',
         data: days.map((d) => [d.date, d.fitness]),
         showSymbol: false,
         lineStyle: { width: 2.5, color: colors.series, join: 'round' },
         itemStyle: { color: colors.series },
         areaStyle: { color: areaFill(colors) },
-        endLabel: endLabel('Fitness'),
+        endLabel: endLabel(t('Fitness')),
         z: 3,
         animationDuration: 700,
         animationEasing: 'cubicOut',
@@ -147,9 +147,7 @@ function marks(markers: readonly Marker[], breaks: readonly Break[], from: strin
 
 /** The day and its hardest Run, its Fitness large, then Fatigue and the day's load, and a Goal Race or Break on it. */
 function dayTooltip(day: FreshnessDay, races: readonly FreshnessRace[], breaks: readonly Break[], colors: ChartColors): string {
-  // Spelt out here: the browser's own short names differ between versions ("Sep" or "Sept").
-  const at = localDate(day.date);
-  const date = `${weekdays[at.getDay()]} ${at.getDate()} ${monthNames[at.getMonth()]} ${at.getFullYear()}`;
+  const date = formatDay(localDate(day.date), 'EEE d MMM y');
   const title = day.runName ? `${date} · ${escapeHtml(day.runName)}` : date;
   const row = (swatch: string | null, label: string, value: string) =>
     `<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:${colors.muted};margin-top:3px">` +
@@ -158,9 +156,9 @@ function dayTooltip(day: FreshnessDay, races: readonly FreshnessRace[], breaks: 
   const race = races.find((r) => r.date === day.date);
   const period = breakOn(breaks, day.date);
   return (
-    tooltipHtml(colors, title, formatLoad(day.fitness), 'Fitness') +
-    row(colors.fatigue, 'Fatigue', formatLoad(day.fatigue)) +
-    row(null, 'Training Load', formatLoad(day.load)) +
+    tooltipHtml(colors, title, formatLoad(day.fitness), t('Fitness')) +
+    row(colors.fatigue, t('Fatigue'), formatLoad(day.fatigue)) +
+    row(null, t('Training Load'), formatLoad(day.load)) +
     (race ? `<div style="font-size:11px;color:${colors.text};margin-top:4px">${escapeHtml(race.name)}</div>` : '') +
     (period ? `<div style="font-size:11px;color:${colors.breaks[period.kind]};margin-top:4px">${escapeHtml(breakLabel(period))}</div>` : '')
   );

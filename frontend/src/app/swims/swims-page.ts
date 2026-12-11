@@ -1,4 +1,3 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -7,6 +6,7 @@ import { YearlyHistoryList, requestParams } from '../shared/history-list';
 import { SportSwitch } from '../shared/sport-switch';
 import { Swim, SwimPage, SwimSortKey } from './swim';
 import { swimTable } from './swim-export';
+import { LocalDate, LocalNumber, Translate } from '../shared/language';
 
 /** Swims per page, as many as the Runs': a year's nearly always fit on one; the pager only shows up past this. */
 const pageSize = 200;
@@ -14,7 +14,7 @@ const pageSize = 200;
 /** Swim history: like Ride history, a year's Swims at a time, 200 a page, with Swim Pace per 100 m and distances in metres. */
 @Component({
   selector: 'app-swims-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, SportSwitch],
+  imports: [LocalDate, LocalNumber, RouterLink, SportSwitch, Translate],
   templateUrl: './swims-page.html',
   styleUrl: '../shared/history-list.scss',
 })

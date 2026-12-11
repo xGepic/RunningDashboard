@@ -1,43 +1,42 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Fitness</span>
-      <h1>Getting fitter?</h1>
-      <p class="subtitle">How your training builds Fitness and Fatigue, and how your Cadence changes.</p>
+      <span class="eyebrow">{{ 'Fitness' | t }}</span>
+      <h1>{{ 'Getting fitter?' | t }}</h1>
+      <p class="subtitle">{{ 'How your training builds Fitness and Fatigue, and how your Cadence changes.' | t }}</p>
     </div>
   </header>
 
   <app-freshness-card />
 
   @if (fitness.error()) {
-    <p class="error" role="alert">The fitness figures could not be loaded.</p>
+    <p class="error" role="alert">{{ 'The fitness figures could not be loaded.' | t }}</p>
   } @else if (fitness.value(); as current) {
     @if (current.runs.length === 0) {
-      <div class="card empty-card"><p class="empty">No Fitness Runs yet.</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'No Fitness Runs yet.' | t }}</p></div>
     } @else {
       <section class="card cadence">
         <div class="card-header">
           <div class="titles">
-            <h2 class="card-title">Cadence</h2>
-            <p class="card-sub">Steps per minute, both feet together, from every Fitness Run: all Runs except treadmill ones and those on
-              a Goal Race's race day. A dot is a Run, the line the monthly average.</p>
+            <h2 class="card-title">{{ 'Cadence' | t }}</h2>
+            <p class="card-sub">{{ "Steps per minute, both feet together, from every Fitness Run: all Runs except treadmill ones and those on a Goal Race's race day. A dot is a Run, the line the monthly average." | t }}</p>
           </div>
         </div>
         @if (cadenceChart(); as options) {
           <div class="chart" echarts [options]="options" [autoResize]="true" role="img"
-               aria-label="Cadence of each Fitness Run and its monthly average; the table below has the averages"></div>
+               [attr.aria-label]="'Cadence of each Fitness Run and its monthly average; the table below has the averages' | t"></div>
         } @else {
-          <p class="empty">No Run with Cadence yet.</p>
+          <p class="empty">{{ 'No Run with Cadence yet.' | t }}</p>
         }
       </section>
 
       <section class="card">
         <details class="as-table months">
-          <summary>Show the monthly averages as a table</summary>
+          <summary>{{ 'Show the monthly averages as a table' | t }}</summary>
           <div class="table-box">
             <table class="data-table">
               <thead>
-                <tr><th>Month</th><th class="number">Cadence</th></tr>
+                <tr><th>{{ 'Month' | t }}</th><th class="number">{{ 'Cadence' | t }}</th></tr>
               </thead>
               <tbody>
                 @for (month of months(); track month.label) {

@@ -1,3 +1,5 @@
+import { t } from '../shared/language';
+
 /** A Goal Race as returned by GET /api/goal-races, newest first. Distance in metres, Target Time in seconds. */
 export interface GoalRace {
   id: number;
@@ -43,12 +45,12 @@ export interface GoalRaceRequest {
 }
 
 /** Distances the form offers before a custom one, in metres. */
-export const distancePresets = [
-  { name: 'Marathon', distance: 42195 },
-  { name: 'Half marathon', distance: 21097.5 },
+export const distancePresets: readonly { readonly name: string; distance: number }[] = [
+  { get name() { return t('Marathon'); }, distance: 42195 },
+  { get name() { return t('Half marathon'); }, distance: 21097.5 },
   { name: '10K', distance: 10000 },
   { name: '5K', distance: 5000 },
-] as const;
+];
 
 /** Target Time ÷ distance, in seconds per km; none without a Target Time. */
 export function targetPaceOf(race: { distance: number; targetTime: number | null }): number | null {

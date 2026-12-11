@@ -1,12 +1,12 @@
-import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TrainingTimeWeek, goalTimeLabel, trainingTimeOf } from '../shared/charts';
 import { daysSinceMonday, today } from '../shared/dates';
 import { FieldErrors, formError } from '../shared/field-errors';
-import { formatHoursMinutes } from '../shared/format';
+import { formatFixed, formatHoursMinutes } from '../shared/format';
 import { WeeklyTimeGoal } from './overview';
+import { LocalNumber, Translate, t } from '../shared/language';
 
 /** Seconds; the most the API accepts as a goal. */
 const maxTime = 100 * 3600;
@@ -29,7 +29,7 @@ export function parseHours(text: string): number | null {
  */
 @Component({
   selector: 'app-weekly-time-goal-card',
-  imports: [DecimalPipe, ReactiveFormsModule],
+  imports: [LocalNumber, ReactiveFormsModule, Translate],
   templateUrl: './weekly-time-goal-card.html',
   // The Yearly Goal's look, with a bar of its own.
   styleUrls: ['./yearly-goal-card.scss', './weekly-time-goal-card.scss'],
@@ -49,6 +49,7 @@ export class WeeklyTimeGoalCard {
   protected readonly formError = formError;
   protected readonly goalLabel = goalTimeLabel;
   protected readonly formatHoursMinutes = formatHoursMinutes;
+  protected readonly formatFixed = formatFixed;
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly errors = signal<FieldErrors>({});
@@ -90,11 +91,11 @@ export class WeeklyTimeGoalCard {
   protected save(): void {
     const time = parseHours(this.form.getRawValue().hours);
     if (time === null) {
-      this.errors.set({ hours: ['Enter the hours per week, e.g. 7.5 or 7:30.'] });
+      this.errors.set({ hours: [t('Enter the hours per week, e.g. 7.5 or 7:30.')] });
       return;
     }
     if (time > maxTime) {
-      this.errors.set({ hours: [`The goal is at most ${maxTime / 3600} hours a week.`] });
+      this.errors.set({ hours: [t('The goal is at most {hours} hours a week.', { hours: maxTime / 3600 })] });
       return;
     }
     this.saving.set(true);
@@ -107,19 +108,19 @@ export class WeeklyTimeGoalCard {
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
         const errors = response.error?.errors as FieldErrors | undefined;
-        this.errors.set(errors?.['time'] ? { hours: errors['time'] } : { [formError]: ['The goal could not be saved.'] });
+        this.errors.set(errors?.['time'] ? { hours: errors['time'].map((error) => t(error)) } : { [formError]: [t('The goal could not be saved.')] });
       },
     });
   }
 
   protected remove(): void {
-    if (!confirm('Remove the weekly goal?')) return;
+    if (!confirm(t('Remove the weekly goal?'))) return;
     this.http.delete('/api/weekly-time-goal').subscribe({
       next: () => {
         this.editing.set(false);
         this.changed.emit();
       },
-      error: () => this.errors.set({ [formError]: ['The goal could not be removed.'] }),
+      error: () => this.errors.set({ [formError]: [t('The goal could not be removed.')] }),
     });
   }
 }

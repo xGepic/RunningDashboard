@@ -1,3 +1,6 @@
+import { t } from '../shared/language';
+import { formatFixed } from '../shared/format';
+
 /** GET /api/fitness: every Fitness Run's Cadence over the whole history, oldest first, and the monthly averages. */
 export interface Fitness {
   runs: FitnessRun[];
@@ -23,6 +26,6 @@ export interface FitnessMonth {
 }
 
 /** Shown with each figure, on the Fitness page and a Run's page: "1.19 m/beat", "4.8%", "168 spm". */
-export const formatEfficiency = (value: number) => `${value.toFixed(2)} m/beat`;
-export const formatDrift = (value: number) => `${(value * 100).toFixed(1)}%`;
+export const formatEfficiency = (value: number) => t('{value} m/beat', { value: formatFixed(value, 2) });
+export const formatDrift = (value: number) => `${formatFixed(value * 100, 1)}%`;
 export const formatCadence = (value: number) => `${Math.round(value)} spm`;

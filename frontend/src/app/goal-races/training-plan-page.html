@@ -1,37 +1,37 @@
 <div class="page">
-  <a class="back" routerLink="/training">← Training</a>
+  <a class="back" routerLink="/training">{{ '← Training' | t }}</a>
 
   @if (race(); as race) {
     <header class="page-header">
       <div class="titles">
-        <span class="eyebrow">Training Plan</span>
+        <span class="eyebrow">{{ 'Training Plan' | t }}</span>
         <h1>{{ race.name }}</h1>
         <p class="subtitle">
           {{ race.date | date: 'EEEE d MMMM y' }}
           @if (!hasPlan() && !plan.isLoading()) {
-            · no plan yet; its Training Block is {{ race.trainingBlockWeeks }} weeks long
+            · {{ 'no plan yet; its Training Block is {count} weeks long' | t: { count: race.trainingBlockWeeks } }}
           }
         </p>
       </div>
     </header>
 
-    <section class="card shape" aria-label="Length and Phases">
+    <section class="card shape" [attr.aria-label]="'Length and Phases' | t">
       <div class="card-header">
         <div class="titles">
-          <h2 class="card-title">Shape</h2>
-          <p class="card-sub">The plan's length and the type of each Phase of 4 weeks.</p>
+          <h2 class="card-title">{{ 'Shape' | t }}</h2>
+          <p class="card-sub">{{ "The plan's length and the type of each Phase of 4 weeks." | t }}</p>
         </div>
       </div>
 
       <div class="shape-grid">
         <!-- Built like the Phases beside it, so its select lines up with theirs. -->
         <fieldset class="boxes length">
-          <legend>Length</legend>
+          <legend>{{ 'Length' | t }}</legend>
           <label class="field">
-            <span>Training Weeks</span>
+            <span>{{ 'Training Weeks' | t }}</span>
             <select #lengthPicker (change)="setLength(+lengthPicker.value)" [attr.aria-invalid]="!!errors()['length']">
               @for (weeks of planLengths; track weeks) {
-                <option [value]="weeks" [selected]="weeks === length()">{{ weeks }} weeks</option>
+                <option [value]="weeks" [selected]="weeks === length()">{{ '{count} weeks' | t: { count: weeks } }}</option>
               }
             </select>
           </label>
@@ -41,10 +41,10 @@
         </fieldset>
 
         <fieldset class="boxes phases" [attr.aria-invalid]="!!errors()['phases']">
-          <legend>Phases of 4 weeks</legend>
+          <legend>{{ 'Phases of 4 weeks' | t }}</legend>
           @for (phase of phases(); track $index) {
             <label class="field" [class]="'phase-' + phase">
-              <span>Weeks to Race <span class="mono">{{ phaseRanges()[$index].first }} to {{ phaseRanges()[$index].last }}</span></span>
+              <span>{{ 'Weeks to Race' | t }} <span class="mono">{{ '{first} to {last}' | t: { first: phaseRanges()[$index].first, last: phaseRanges()[$index].last } }}</span></span>
               <select #phasePicker (change)="setPhase($index, $any(phasePicker.value))">
                 @for (option of phaseTypes; track option.type) {
                   <option [value]="option.type" [selected]="option.type === phase">{{ option.name }}</option>
@@ -64,17 +64,17 @@
 
       <div class="actions">
         <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">
-          {{ hasPlan() ? 'Save Training Plan' : 'Create Training Plan' }}
+          {{ hasPlan() ? ('Save Training Plan' | t) : ('Create Training Plan' | t) }}
         </button>
         @if (saved()) {
-          <span class="saved" role="status">Saved.</span>
+          <span class="saved" role="status">{{ 'Saved.' | t }}</span>
         }
         @if (hasPlan()) {
-          <button type="button" class="btn btn-danger delete" (click)="remove()">Delete Training Plan</button>
+          <button type="button" class="btn btn-danger delete" (click)="remove()">{{ 'Delete Training Plan' | t }}</button>
         }
       </div>
       @if (hasPlan()) {
-        <p class="hint">Weeks that stay within a new length keep what was planned for them; new weeks start empty.</p>
+        <p class="hint">{{ 'Weeks that stay within a new length keep what was planned for them; new weeks start empty.' | t }}</p>
       }
     </section>
 
@@ -82,16 +82,16 @@
       <section class="card flush">
         <div class="card-header">
           <div class="titles">
-            <h2 class="card-title">Weeks</h2>
-            <p class="card-sub">Weekly distance, Long Run, Running Days and Recovery Weeks.</p>
+            <h2 class="card-title">{{ 'Weeks' | t }}</h2>
+            <p class="card-sub">{{ 'Weekly distance, Long Run, Running Days and Recovery Weeks.' | t }}</p>
           </div>
         </div>
         <app-training-plan-weeks-editor [plan]="plan.value()" (saved)="plan.set($event)" />
       </section>
     }
   } @else if (goalRaces.error()) {
-    <p class="error" role="alert">The Goal Race could not be loaded.</p>
+    <p class="error" role="alert">{{ 'The Goal Race could not be loaded.' | t }}</p>
   } @else if (goalRaces.hasValue()) {
-    <p class="error" role="alert">There is no such Goal Race.</p>
+    <p class="error" role="alert">{{ 'There is no such Goal Race.' | t }}</p>
   }
 </div>

@@ -1,5 +1,6 @@
 import { CsvTable, csvDateTime, csvDuration, csvMinutesSeconds, csvNumber } from '../shared/csv';
 import { DistanceUnit, distanceIn } from '../shared/format';
+import { t } from '../shared/language';
 
 /** A Run as GET /api/runs/export returns it. Distance and elevation in metres, times in seconds, pace in seconds per km. */
 export interface RunExport {
@@ -25,8 +26,8 @@ export function runTable(runs: RunExport[], unit: DistanceUnit): CsvTable {
   const perKm = distanceIn(1000, unit);
   return {
     header: [
-      'Date', 'Name', 'Sport Type', `Distance (${unit})`, 'Moving Time', `Pace (min/${unit})`, 'Elevation Gain (m)', 'Avg Heart Rate (bpm)',
-      'Cadence (spm)', 'Relative Effort', 'Shoe', 'Strava',
+      t('Date'), t('Name'), t('Sport Type'), t('Distance ({unit})', { unit }), t('Moving Time'), t('Pace (min/{unit})', { unit }),
+      t('Elevation Gain (m)'), t('Avg Heart Rate (bpm)'), t('Cadence (spm)'), t('Relative Effort'), t('Shoe'), 'Strava',
     ],
     rows: runs.map((run) => [
       csvDateTime(run.startLocal),

@@ -5,11 +5,12 @@ import { Units } from '../shared/units';
 import { reloadOnSync } from '../sync/reload-on-sync';
 import { HeatmapData, drawnRuns, heatmapYears, runsIn } from './heatmap';
 import { HeatmapMap } from './heatmap-map';
+import { Translate } from '../shared/language';
 
 /** Every Run's route on one map, of all years or one. */
 @Component({
   selector: 'app-heatmap-page',
-  imports: [HeatmapMap],
+  imports: [HeatmapMap, Translate],
   templateUrl: './heatmap-page.html',
   styleUrl: './heatmap-page.scss',
 })

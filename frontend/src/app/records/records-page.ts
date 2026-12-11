@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -10,6 +9,8 @@ import { DistanceUnit, formatDuration, formatPace } from '../shared/format';
 import { Units } from '../shared/units';
 import { reloadOnSync } from '../sync/reload-on-sync';
 import { PersonalBest, RecordDistance } from './record';
+import { LocalDate, Translate, formatDay } from '../shared/language';
+import { timeAxisLabel } from '../shared/charts';
 
 /** The distances that get a card of their own, as Strava names them. */
 const featuredNames = ['5K', '10K', 'Half-Marathon', 'Marathon'];
@@ -19,7 +20,7 @@ const newDays = 60;
 
 @Component({
   selector: 'app-records-page',
-  imports: [DatePipe, NgxEchartsDirective, RouterLink],
+  imports: [LocalDate, NgxEchartsDirective, RouterLink, Translate],
   templateUrl: './records-page.html',
   styleUrl: './records-page.scss',
 })
@@ -127,7 +128,7 @@ function progressionChart(record: RecordDistance, unit: DistanceUnit, colors: Ch
       formatter: (params: { data: ChartPoint }) => {
         const best = params.data.personalBest;
         if (!best) return '';
-        const date = new Date(best.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        const date = formatDay(localDate(best.date), 'd MMM y');
         return tooltipHtml(colors, date, formatDuration(best.elapsedTime), '', `${formatPace(best.timePerKm, unit)} · ${escapeHtml(best.runName)}`);
       },
     },
@@ -135,7 +136,7 @@ function progressionChart(record: RecordDistance, unit: DistanceUnit, colors: Ch
       type: 'time',
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: colors.faint, hideOverlap: true },
+      axisLabel: { color: colors.faint, hideOverlap: true, formatter: timeAxisLabel },
       splitLine: { show: true, lineStyle: { color: colors.grid } },
     },
     yAxis: {

@@ -11,11 +11,11 @@
       }
     </div>
     <div class="bar">
-      <span class="story-title">{{ title() }}@if (soFar()) { · so far}</span>
+      <span class="story-title">{{ title() }}@if (soFar()) { · {{ 'so far' | t }}}</span>
       @if (paused()) {
-        <span class="paused-label">Paused</span>
+        <span class="paused-label">{{ 'Paused' | t }}</span>
       }
-      <button type="button" class="close" (click)="closed.emit()" aria-label="Close the story">✕</button>
+      <button type="button" class="close" (click)="closed.emit()" [attr.aria-label]="'Close the story' | t">✕</button>
     </div>
   </header>
 
@@ -23,33 +23,33 @@
     <section class="card-body" [class]="card.kind" aria-live="polite">
       @switch (card.kind) {
         @case ('intro') {
-          <p class="eyebrow in" style="--i: 0">Year in Review</p>
+          <p class="eyebrow in" style="--i: 0">{{ 'Year in Review' | t }}</p>
           <h2 class="giant in" style="--i: 1">{{ title() }}</h2>
           <p class="lead in" style="--i: 2">
             @if (soFar()) {
-              So far, up to {{ review.until | date: 'd MMMM' }}.
+              {{ 'So far, up to {date}.' | t: { date: (review.until | date: 'd MMMM') } }}
             } @else {
-              {{ review.totals.runs }} Runs. Here is how it went.
+              {{ '{count} Runs. Here is how it went.' | t: { count: review.totals.runs } }}
             }
           </p>
         }
         @case ('distance') {
-          <p class="eyebrow in" style="--i: 0">You ran</p>
+          <p class="eyebrow in" style="--i: 0">{{ 'You ran' | t }}</p>
           <p class="huge in" style="--i: 1"><span [appCountUp]="units.fromMetres(review.totals.distance)"></span><span class="unit">{{ units.unit() }}</span></p>
           @if (distanceChange(); as change) {
             <p class="in" style="--i: 3"><span class="chip" [class.up]="change.up">{{ change.text }} {{ comparedWith() }}</span></p>
           }
         }
         @case ('time') {
-          <p class="eyebrow in" style="--i: 0">On your feet</p>
+          <p class="eyebrow in" style="--i: 0">{{ 'On your feet' | t }}</p>
           <div class="trio">
-            <p class="figure in" style="--i: 1"><span class="big" [appCountUp]="review.totals.movingTime / 3600"></span><span class="label">hours</span></p>
-            <p class="figure in" style="--i: 2"><span class="big" [appCountUp]="review.totals.runs" [countUpDelay]="300"></span><span class="label">Runs</span></p>
-            <p class="figure in" style="--i: 3"><span class="big" [appCountUp]="review.totals.elevationGain" [countUpDelay]="600"></span><span class="label">metres climbed</span></p>
+            <p class="figure in" style="--i: 1"><span class="big" [appCountUp]="review.totals.movingTime / 3600"></span><span class="label">{{ 'hours' | t }}</span></p>
+            <p class="figure in" style="--i: 2"><span class="big" [appCountUp]="review.totals.runs" [countUpDelay]="300"></span><span class="label">{{ 'Runs' | t }}</span></p>
+            <p class="figure in" style="--i: 3"><span class="big" [appCountUp]="review.totals.elevationGain" [countUpDelay]="600"></span><span class="label">{{ 'metres climbed' | t }}</span></p>
           </div>
         }
         @case ('months') {
-          <p class="eyebrow in" style="--i: 0">Month by month</p>
+          <p class="eyebrow in" style="--i: 0">{{ 'Month by month' | t }}</p>
           @if (monthBars().length) {
             <div class="month-bars" aria-hidden="true">
               @for (bar of monthBars(); track $index) {
@@ -62,22 +62,22 @@
           }
           @if (review.biggestMonth; as month) {
             <p class="lead in" style="--i: 6">
-              <strong>{{ fullMonthNames[month.month - 1] }}</strong> was the biggest:
-              {{ units.distance(month.distance, 1) }} in {{ runCount(month.runs) }}.
+              <strong>{{ fullMonthName(month.month - 1) }}</strong>
+              {{ 'was the biggest: {distance} in {runs}.' | t: { distance: units.distance(month.distance, 1), runs: runCount(month.runs) } }}
             </p>
           }
         }
         @case ('longest') {
           @if (review.longestRun; as run) {
             <div class="pair-block in" style="--i: 0">
-              <p class="eyebrow">Longest Run</p>
+              <p class="eyebrow">{{ 'Longest Run' | t }}</p>
               <p class="huge"><span [appCountUp]="units.fromMetres(run.distance)" [countUpFormat]="formatOneDecimal"></span><span class="unit">{{ units.unit() }}</span></p>
               <p class="lead">{{ run.name }} · {{ run.startLocal | date: 'd MMMM' }} · {{ formatDuration(run.movingTime) }}</p>
             </div>
           }
           @if (review.biggestWeek; as week) {
             <div class="pair-block in" style="--i: 4">
-              <p class="eyebrow">Biggest Training Week</p>
+              <p class="eyebrow">{{ 'Biggest Training Week' | t }}</p>
               <p class="big-line"><span [appCountUp]="units.fromMetres(week.distance)" [countUpFormat]="formatOneDecimal" [countUpDelay]="1200"></span> {{ units.unit() }}</p>
               <p class="lead">{{ week.start | date: 'd MMM' }} – {{ week.end | date: 'd MMM' }} · {{ runCount(week.runs) }}</p>
             </div>
@@ -85,13 +85,13 @@
         }
         @case ('streak') {
           @if (review.longestStreak; as streak) {
-            <p class="eyebrow in" style="--i: 0">Longest Streak</p>
-            <p class="huge in" style="--i: 1"><span [appCountUp]="streak.weeks"></span><span class="unit">{{ streak.weeks === 1 ? 'week' : 'weeks' }} in a row</span></p>
-            <p class="lead in" style="--i: 3">{{ streak.start | date: 'd MMM' }} – {{ streak.end | date: 'd MMM' }}, with a Run every Training Week.</p>
+            <p class="eyebrow in" style="--i: 0">{{ 'Longest Streak' | t }}</p>
+            <p class="huge in" style="--i: 1"><span [appCountUp]="streak.weeks"></span><span class="unit">{{ streak.weeks === 1 ? ('week in a row' | t) : ('weeks in a row' | t) }}</span></p>
+            <p class="lead in" style="--i: 3">{{ '{from} – {to}, with a Run every Training Week.' | t: { from: (streak.start | date: 'd MMM'), to: (streak.end | date: 'd MMM') } }}</p>
           }
         }
         @case ('bests') {
-          <p class="eyebrow in" style="--i: 0">Personal Bests</p>
+          <p class="eyebrow in" style="--i: 0">{{ 'Personal Bests' | t }}</p>
           <ul class="medals">
             @for (best of personalBests(); track best.distance) {
               <li class="medal pop" [class.leap]="best.biggestLeap" [style.--i]="$index + 1">
@@ -99,14 +99,14 @@
                 <span class="time">{{ best.time }}</span>
                 <span class="gain" [class.first]="best.leap === null">{{ best.gain }}</span>
                 @if (best.biggestLeap) {
-                  <span class="badge">Biggest leap</span>
+                  <span class="badge">{{ 'Biggest leap' | t }}</span>
                 }
               </li>
             }
           </ul>
         }
         @case ('races') {
-          <p class="eyebrow in" style="--i: 0">Goal Races</p>
+          <p class="eyebrow in" style="--i: 0">{{ 'Goal Races' | t }}</p>
           <ul class="races">
             @for (race of review.goalRaces; track race.id) {
               <li class="in" [style.--i]="$index + 1">
@@ -117,11 +117,11 @@
                   @if (race.raceResult!.differenceFromTarget !== null) {
                     @let difference = race.raceResult!.differenceFromTarget!;
                     <span class="target" [class.met]="difference <= 0" [class.missed]="difference > 0">
-                      {{ difference <= 0 ? 'Target Time beaten' : 'Target Time missed' }} ({{ formatDifference(difference) }})
+                      {{ difference <= 0 ? ('Target Time beaten' | t) : ('Target Time missed' | t) }} ({{ formatDifference(difference) }})
                     </span>
                   }
                 } @else {
-                  <span class="when">No Race Result</span>
+                  <span class="when">{{ 'No Race Result' | t }}</span>
                 }
               </li>
             }
@@ -129,27 +129,27 @@
         }
         @case ('shoe') {
           @if (review.mostUsedShoe; as shoe) {
-            <p class="eyebrow in" style="--i: 0">Most-used Shoe</p>
+            <p class="eyebrow in" style="--i: 0">{{ 'Most-used Shoe' | t }}</p>
             <h2 class="giant in" style="--i: 1">{{ shoe.name }}</h2>
-            <p class="lead in" style="--i: 2">{{ units.distance(shoe.distance, 0) }} together, in {{ runCount(shoe.runs) }}.</p>
+            <p class="lead in" style="--i: 2">{{ '{distance} together, in {runs}.' | t: { distance: units.distance(shoe.distance, 0), runs: runCount(shoe.runs) } }}</p>
           }
         }
         @case ('outro') {
-          <p class="eyebrow in" style="--i: 0">{{ title() }}@if (soFar()) { · so far}</p>
+          <p class="eyebrow in" style="--i: 0">{{ title() }}@if (soFar()) { · {{ 'so far' | t }}}</p>
           <div class="trio">
             <p class="figure in" style="--i: 1"><span class="big">{{ formatWhole(units.fromMetres(review.totals.distance)) }}</span><span class="label">{{ units.unit() }}</span></p>
-            <p class="figure in" style="--i: 2"><span class="big">{{ review.totals.runs }}</span><span class="label">Runs</span></p>
-            <p class="figure in" style="--i: 3"><span class="big">{{ formatWhole(review.totals.movingTime / 3600) }}</span><span class="label">hours</span></p>
+            <p class="figure in" style="--i: 2"><span class="big">{{ review.totals.runs }}</span><span class="label">{{ 'Runs' | t }}</span></p>
+            <p class="figure in" style="--i: 3"><span class="big">{{ formatWhole(review.totals.movingTime / 3600) }}</span><span class="label">{{ 'hours' | t }}</span></p>
           </div>
           <div class="actions in" style="--i: 5">
-            <button type="button" class="btn" (click)="replay()">Replay</button>
-            <button type="button" class="btn" (click)="download.emit()">Download image</button>
-            <button type="button" class="btn btn-primary" (click)="closed.emit()">Close</button>
+            <button type="button" class="btn" (click)="replay()">{{ 'Replay' | t }}</button>
+            <button type="button" class="btn" (click)="download.emit()">{{ 'Download image' | t }}</button>
+            <button type="button" class="btn btn-primary" (click)="closed.emit()">{{ 'Close' | t }}</button>
           </div>
         }
       }
     </section>
   }
 
-  <p class="hint" aria-hidden="true">← → to skip · Space or hold to pause · Esc to close</p>
+  <p class="hint" aria-hidden="true">{{ '← → to skip · Space or hold to pause · Esc to close' | t }}</p>
 </div>

@@ -17,6 +17,7 @@ import { formatDuration } from '../shared/format';
 import { Units } from '../shared/units';
 import { decodePolyline } from '../shared/polyline';
 import { Replay, ReplayStretch } from './replay';
+import { Translate, t } from '../shared/language';
 
 const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
@@ -39,6 +40,9 @@ const mapViews: Record<string, () => L.TileLayer> = {
     }),
 };
 
+/** What the map's switch names each view, in the Language as the map is made; remembered by its English name. */
+const viewNames: Record<string, () => string> = { Map: () => t('Map'), Satellite: () => t('Satellite'), Topo: () => t('Topo') };
+
 /** Where the browser remembers the last map view picked; a convenience, so failing to read or write it is fine. */
 const viewKey = 'runMap.view';
 
@@ -48,6 +52,7 @@ const speeds = [30, 60, 120, 300, 600];
 /** A Run's route on a map, with its start (green) and finish (red), and a replay of the Run along it. */
 @Component({
   selector: 'app-run-map',
+  imports: [Translate],
   templateUrl: './run-map.html',
   styleUrl: './run-map.scss',
 })
@@ -84,10 +89,12 @@ export class RunMap {
     afterNextRender(() => {
       // Zooming with the scroll wheel would catch the page's scrolling; buttons, pinch and double-click still zoom.
       const map = L.map(this.element().nativeElement, { scrollWheelZoom: false });
-      const layers = Object.fromEntries(Object.entries(mapViews).map(([name, layer]) => [name, layer()]));
+      const layers = Object.fromEntries(Object.entries(mapViews).map(([view, layer]) => [view, layer()]));
       layers[rememberedView() ?? 'Map'].addTo(map);
-      L.control.layers(layers, undefined, { collapsed: false }).addTo(map);
-      map.on('baselayerchange', (event: L.LayersControlEvent) => rememberView(event.name));
+      const named = Object.fromEntries(Object.entries(layers).map(([view, layer]) => [viewNames[view](), layer]));
+      L.control.layers(named, undefined, { collapsed: false }).addTo(map);
+      map.on('baselayerchange', (event: L.LayersControlEvent) =>
+        rememberView(Object.keys(layers).find((view) => layers[view] === event.layer) ?? 'Map'));
       this.map.set(map);
     });
 

@@ -6,6 +6,7 @@ import { reloadOnSync } from '../sync/reload-on-sync';
 import { CsvTable, saveCsv } from './csv';
 import { currentYear, isoDate, today } from './dates';
 import { openUnlessLink } from './open-unless-link';
+import { t } from './language';
 
 /** One page of a history, as GET /api/runs, /api/rides and /api/swims return it. */
 export interface ListPage<Item> {
@@ -86,7 +87,7 @@ export abstract class HistoryList<SortKey extends string, Item extends { distanc
       },
       error: () => {
         this.exporting.set(false);
-        this.exportError.set('The export could not be made. Try again.');
+        this.exportError.set(t('The export could not be made. Try again.'));
       },
     });
   }

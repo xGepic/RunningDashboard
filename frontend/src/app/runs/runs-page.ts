@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -10,6 +9,7 @@ import { Units } from '../shared/units';
 import { Shoe } from '../shoes/shoe';
 import { Run, RunPage, RunSortKey } from './run';
 import { RunExport, runTable } from './run-export';
+import { LocalDate, Translate } from '../shared/language';
 
 /** All Runs of a month fit on one page; the pager only shows up past this. */
 const pageSize = 200;
@@ -19,7 +19,7 @@ const longRunDistance = 20_000;
 
 @Component({
   selector: 'app-runs-page',
-  imports: [DatePipe, RouterLink, SportSwitch],
+  imports: [LocalDate, RouterLink, SportSwitch, Translate],
   templateUrl: './runs-page.html',
   styleUrls: ['../shared/history-list.scss', './runs-page.scss'],
 })

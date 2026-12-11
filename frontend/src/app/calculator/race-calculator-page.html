@@ -1,10 +1,10 @@
 <div class="page">
   <header class="page-header">
     <div class="titles">
-      <span class="eyebrow">Calculator</span>
-      <h1>Pace and Race Time</h1>
+      <span class="eyebrow">{{ 'Calculator' | t }}</span>
+      <h1>{{ 'Pace and Race Time' | t }}</h1>
       <p class="subtitle">
-        Type a pace for the finish time, or a finish time for the pace, over a race distance, and see how to split it.
+        {{ 'Type a pace for the finish time, or a finish time for the pace, over a race distance, and see how to split it.' | t }}
       </p>
     </div>
   </header>
@@ -12,7 +12,7 @@
   <section class="card calculator">
     <div class="inputs">
       <label class="field">
-        Distance
+        {{ 'Distance' | t }}
         <select #distancePicker name="distance" (change)="distance.set(+distancePicker.value)">
           @for (option of distances; track option.distance) {
             <option [value]="option.distance" [selected]="option.distance === distance()">{{ option.name }}</option>
@@ -20,34 +20,34 @@
         </select>
       </label>
       <label class="field">
-        Pace (min/{{ units.unit() }})
-        <input #paceInput name="pace" class="mono" inputmode="numeric" placeholder="m:ss" [class.computed]="source() !== 'pace'"
+        {{ 'Pace (min/{unit})' | t: { unit: units.unit() } }}
+        <input #paceInput name="pace" class="mono" inputmode="numeric" [placeholder]="'m:ss' | t" [class.computed]="source() !== 'pace'"
                [value]="fieldValue('pace')" (input)="type('pace', paceInput.value)"
                [attr.aria-invalid]="source() === 'pace' && typedInvalid()" />
       </label>
       <label class="field">
-        Finish time
-        <input #timeInput name="time" class="mono" inputmode="numeric" placeholder="h:mm:ss" [class.computed]="source() !== 'time'"
+        {{ 'Finish time' | t }}
+        <input #timeInput name="time" class="mono" inputmode="numeric" [placeholder]="'h:mm:ss' | t" [class.computed]="source() !== 'time'"
                [value]="fieldValue('time')" (input)="type('time', timeInput.value)"
                [attr.aria-invalid]="source() === 'time' && typedInvalid()" />
       </label>
     </div>
     @if (typedInvalid()) {
       <span class="field-error">
-        {{ source() === 'pace' ? 'Enter the pace as m:ss, e.g. 4:30.' : 'Enter the finish time as h:mm:ss or m:ss, e.g. 1:45:00.' }}
+        {{ source() === 'pace' ? ('Enter the pace as m:ss, e.g. 4:30.' | t) : ('Enter the finish time as h:mm:ss or m:ss, e.g. 1:45:00.' | t) }}
       </span>
     }
 
     <div class="sliders">
       <label class="slider">
-        <span class="slider-label">Pace</span>
+        <span class="slider-label">{{ 'Pace' | t }}</span>
         <!-- min and max before value, so the value is not held to the slider's old ends -->
         <input #paceSlider type="range" name="pace-slider" step="1" [min]="paceRange().min" [max]="paceRange().max"
                [value]="sliderValue('pace')" [attr.aria-valuetext]="units.pace(pace())" (input)="slide('pace', +paceSlider.value)" />
         <span class="ends mono"><span>{{ formatDuration(paceRange().min) }}</span><span>{{ formatDuration(paceRange().max) }}</span></span>
       </label>
       <label class="slider">
-        <span class="slider-label">Finish time</span>
+        <span class="slider-label">{{ 'Finish time' | t }}</span>
         <input #timeSlider type="range" name="time-slider" step="1" [min]="timeRange().min" [max]="timeRange().max"
                [value]="sliderValue('time')" [attr.aria-valuetext]="finishTime() === null ? null : formatDuration(finishTime()!)"
                (input)="slide('time', +timeSlider.value)" />
@@ -57,15 +57,15 @@
 
     <dl class="result" aria-live="polite">
       <div>
-        <dt>Finish time</dt>
+        <dt>{{ 'Finish time' | t }}</dt>
         <dd class="figure">{{ finishTime() === null ? '–' : formatDuration(finishTime()!) }}</dd>
       </div>
       <div>
-        <dt>Pace</dt>
+        <dt>{{ 'Pace' | t }}</dt>
         <dd class="figure">{{ units.pace(pace()) }}</dd>
       </div>
       <div>
-        <dt>Distance</dt>
+        <dt>{{ 'Distance' | t }}</dt>
         <dd class="mono">{{ units.distance(distance()) }}</dd>
       </div>
     </dl>
@@ -75,15 +75,16 @@
   <section class="card flush pacing" aria-labelledby="pacing-title">
     <div class="card-header">
       <div class="titles">
-        <h2 id="pacing-title" class="card-title">Pacing Plan</h2>
+        <h2 id="pacing-title" class="card-title">{{ 'Pacing Plan' | t }}</h2>
         <p class="card-sub">
           @if (finishTime() === null) {
-            Type a pace or a finish time, or move a slider, for the clock time at each Checkpoint.
+            {{ 'Type a pace or a finish time, or move a slider, for the clock time at each Checkpoint.' | t }}
           } @else if (strategy() === 'even') {
-            Every {{ units.unit() }} at {{ units.pace(pacing.startPace) }}.
+            {{ 'Every {unit} at {pace}.' | t: { unit: units.unit(), pace: units.pace(pacing.startPace) } }}
+          } @else if (strategy() === 'negative') {
+            {{ 'From {start} at the start to {finish} at the finish: the second half {share}% faster than the first.' | t: { start: units.pace(pacing.startPace), finish: units.pace(pacing.finishPace), share: share() } }}
           } @else {
-            From {{ units.pace(pacing.startPace) }} at the start to {{ units.pace(pacing.finishPace) }} at the finish: the second
-            half {{ share() }}% {{ strategy() === 'negative' ? 'faster' : 'slower' }} than the first.
+            {{ 'From {start} at the start to {finish} at the finish: the second half {share}% slower than the first.' | t: { start: units.pace(pacing.startPace), finish: units.pace(pacing.finishPace), share: share() } }}
           }
         </p>
       </div>
@@ -91,15 +92,15 @@
 
     <!-- The share keeps its place while hidden, so choosing a strategy moves nothing. -->
     <div class="strategy">
-      <div class="segmented" role="group" aria-label="Pacing Strategy">
-        <button type="button" [attr.aria-pressed]="strategy() === 'even'" (click)="strategy.set('even')">Even</button>
-        <button type="button" [attr.aria-pressed]="strategy() === 'negative'" (click)="strategy.set('negative')">Negative Split</button>
-        <button type="button" [attr.aria-pressed]="strategy() === 'positive'" (click)="strategy.set('positive')">Positive Split</button>
+      <div class="segmented" role="group" [attr.aria-label]="'Pacing Strategy' | t">
+        <button type="button" [attr.aria-pressed]="strategy() === 'even'" (click)="strategy.set('even')">{{ 'Even' | t }}</button>
+        <button type="button" [attr.aria-pressed]="strategy() === 'negative'" (click)="strategy.set('negative')">{{ 'Negative Split' | t }}</button>
+        <button type="button" [attr.aria-pressed]="strategy() === 'positive'" (click)="strategy.set('positive')">{{ 'Positive Split' | t }}</button>
       </div>
-      <select #sharePicker name="share" aria-label="Second half" [style.visibility]="strategy() === 'even' ? 'hidden' : null"
+      <select #sharePicker name="share" [attr.aria-label]="'Second half' | t" [style.visibility]="strategy() === 'even' ? 'hidden' : null"
               (change)="share.set(+sharePicker.value)">
         @for (option of shares; track option) {
-          <option [value]="option" [selected]="option === share()">{{ option }}% {{ strategy() === 'positive' ? 'slower' : 'faster' }}</option>
+          <option [value]="option" [selected]="option === share()">{{ strategy() === 'positive' ? ('{percent}% slower' | t: { percent: option }) : ('{percent}% faster' | t: { percent: option }) }}</option>
         }
       </select>
     </div>
@@ -108,10 +109,10 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>Checkpoint</th>
-            <th class="number">Clock</th>
-            <th class="number">Pace</th>
-            <th class="number">Stretch</th>
+            <th>{{ 'Checkpoint' | t }}</th>
+            <th class="number">{{ 'Clock' | t }}</th>
+            <th class="number">{{ 'Pace' | t }}</th>
+            <th class="number">{{ 'Stretch' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -141,7 +142,7 @@
       </table>
     </div>
     <div class="pacing-foot">
-      <button type="button" class="link" (click)="toggleAll()">{{ allOpen() ? 'Show Checkpoints only' : 'Show every ' + units.unit() }}</button>
+      <button type="button" class="link" (click)="toggleAll()">{{ allOpen() ? ('Show Checkpoints only' | t) : ('Show every {unit}' | t: { unit: units.unit() }) }}</button>
     </div>
   </section>
 </div>
