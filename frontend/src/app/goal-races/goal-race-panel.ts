@@ -6,10 +6,11 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DistanceUnit, formatDuration, parseDuration, unitName } from '../shared/format';
 import { Units } from '../shared/units';
-import { daysBetween, daysSinceMonday, localDate, today } from '../shared/dates';
+import { daysBetween, localDate, today } from '../shared/dates';
 import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
 import { GoalRace, GoalRaceRequest, distancePresets, targetPaceOf } from './goal-race';
 import { LocalDate, Translate, t } from '../shared/language';
+import { blockStart, blockTimeline } from './training-block';
 
 /** The distance picker's choice for a distance that is not a preset. */
 const custom = 'custom';
@@ -75,19 +76,11 @@ export class GoalRacePanel {
       .sort((a, b) => a.date.localeCompare(b.date))[0];
     if (!race) return null;
     const start = localDate(race.trainingBlockStart);
-    const weekCount = race.trainingPlanLength ?? race.trainingBlockWeeks;
-    const weeks = Array.from({ length: weekCount }, (_, i) => {
-      const monday = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i * 7);
-      const days = daysBetween(monday, now);
-      const state = i === weekCount - 1 ? 'race' : days >= 7 ? 'done' : days >= 0 ? 'current' : 'upcoming';
-      return { number: i + 1, monday, state, opacity: 0.18 + (0.5 * i) / weekCount };
-    });
     return {
       race,
       daysToRace: daysBetween(now, localDate(race.date)),
       daysToStart: daysBetween(now, start),
-      currentWeek: weeks.find((w) => w.state === 'current')?.number ?? null,
-      weeks,
+      ...blockTimeline(start, localDate(race.date), now),
       targetPace: targetPaceOf(race),
     };
   });
@@ -95,13 +88,13 @@ export class GoalRacePanel {
   /** While a Goal Race is upcoming no other can be added, so the form to add one shows only without one. */
   protected readonly newFormShown = computed(() => this.editing() === null && this.next() === null);
 
-  /** Where the Training Block of the race being entered would start, as the form stands. */
+  /** Where the Training Block of the race being entered would start, as the form stands; a Training Plan sets its length. */
   protected readonly blockPreview = computed(() => {
     const { date, trainingBlockWeeks } = this.formValue();
-    if (!date || !trainingBlockWeeks || trainingBlockWeeks < 1 || !Number.isInteger(trainingBlockWeeks)) return null;
+    const weeks = this.editing()?.trainingPlanLength ?? trainingBlockWeeks;
+    if (!date || !weeks || weeks < 1 || !Number.isInteger(weeks)) return null;
     const race = localDate(date);
-    const monday = new Date(race.getFullYear(), race.getMonth(), race.getDate() - daysSinceMonday(race));
-    return { start: new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - (trainingBlockWeeks - 1) * 7), race };
+    return { start: blockStart(race, weeks), race };
   });
 
   protected distanceLabel(metres: number): string {

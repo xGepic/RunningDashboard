@@ -11,38 +11,27 @@ namespace RunningDashboard.Api.Runs;
 
 public static class RunEndpoints
 {
-    /// <summary>What the Runs list sorts by, besides date.</summary>
-    private static readonly Dictionary<string, Func<RunExportResponse, double?>> Figures = new()
-    {
-        ["distance"] = r => r.Distance,
-        ["movingTime"] = r => r.MovingTime,
-        ["pace"] = r => r.Pace,
-    };
+    /// <summary>The Runs list and export; with a shoe (Strava's gear id), only the Runs logged with that Shoe.</summary>
+    private static readonly ActivityHistory<RunExportResponse, RunResponse, RunTotalsResponse> History = new(
+        "Runs",
+        r => r.Name,
+        r => r.StartLocal,
+        new Dictionary<string, Func<RunExportResponse, double?>>
+        {
+            ["distance"] = r => r.Distance,
+            ["movingTime"] = r => r.MovingTime,
+            ["pace"] = r => r.Pace,
+        },
+        RunResponse.From,
+        RunTotalsResponse.Of);
 
     public static void MapRunEndpoints(this IEndpointRouteBuilder app)
     {
-        // With a shoe (Strava's gear id), only the Runs logged with that Shoe.
-        app.MapGet("/api/runs", async ([AsParameters] ListQuery query, string? shoe, AppDbContext db, CancellationToken cancellationToken) =>
-        {
-            var errors = query.Validate(Figures.Keys, "Runs");
-            if (errors.Count > 0)
-                return Results.ValidationProblem(errors);
+        app.MapGet("/api/runs", ([AsParameters] ListQuery query, string? shoe, AppDbContext db, CancellationToken cancellationToken) =>
+            History.PageAsync(query, () => AllAsync(shoe, db, cancellationToken)));
 
-            var runs = await MatchingAsync(query, shoe, db, cancellationToken);
-            var page = query.PageOf(runs, r => r.StartLocal, Figures).Select(RunResponse.From).ToList();
-            return Results.Ok(new RunPageResponse(page, query.PageOrDefault, query.PageSizeOrDefault, runs.Count));
-        });
-
-        // Every Run the list would show, on one "page", with what a spreadsheet wants besides; the page and its size
-        // are ignored.
-        app.MapGet("/api/runs/export", async ([AsParameters] ListQuery query, string? shoe, AppDbContext db, CancellationToken cancellationToken) =>
-        {
-            var errors = query.Validate(Figures.Keys, "Runs");
-            if (errors.Count > 0)
-                return Results.ValidationProblem(errors);
-
-            return Results.Ok(query.Sorted(await MatchingAsync(query, shoe, db, cancellationToken), r => r.StartLocal, Figures).ToList());
-        });
+        app.MapGet("/api/runs/export", ([AsParameters] ListQuery query, string? shoe, AppDbContext db, CancellationToken cancellationToken) =>
+            History.ExportAsync(query, () => AllAsync(shoe, db, cancellationToken)));
 
         // One year's Runs, road, trail and treadmill alike, added up per calendar month, by local start; all twelve
         // months, empty ones as zero. Also per day of the week, Monday to Sunday.
@@ -107,13 +96,8 @@ public static class RunEndpoints
         });
     }
 
-    /// <summary>
-    /// The Runs matching the search and date range (with a shoe, only those logged with it), unsorted, with all the
-    /// export has of each; the list shows less. Filtered in memory over a lean projection: a few thousand Runs at most,
-    /// and it keeps the name search case-insensitive beyond ASCII (SQLite's LIKE is not), independent of the server's
-    /// culture.
-    /// </summary>
-    private static async Task<List<RunExportResponse>> MatchingAsync(ListQuery query, string? shoe, AppDbContext db, CancellationToken cancellationToken)
+    /// <summary>Every Run (with a shoe, only those logged with it), unsorted, with all the export has of each; the list shows less.</summary>
+    private static async Task<List<RunExportResponse>> AllAsync(string? shoe, AppDbContext db, CancellationToken cancellationToken)
     {
         var shoeNames = await db.GetShoeNamesAsync(cancellationToken);
         return [.. (await db.Runs
@@ -124,7 +108,6 @@ public static class RunEndpoints
                     r.RelativeEffort, r.ShoeId,
                 })
                 .ToListAsync(cancellationToken))
-            .Where(r => query.Matches(r.Name, r.StartLocal))
             .Select(r => new RunExportResponse(
                 r.Id, r.Name, r.SportType, r.StartLocal, r.Distance, r.MovingTime, Run.PaceOf(r.MovingTime, r.Distance), r.ElevationGain,
                 r.AverageHeartRate, r.Cadence, r.RelativeEffort, r.ShoeId is null ? null : shoeNames.GetValueOrDefault(r.ShoeId),

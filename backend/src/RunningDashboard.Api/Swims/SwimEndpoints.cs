@@ -7,38 +7,26 @@ namespace RunningDashboard.Api.Swims;
 
 public static class SwimEndpoints
 {
-    /// <summary>What the Swims list sorts by, besides date.</summary>
-    private static readonly Dictionary<string, Func<SwimResponse, double?>> Figures = new()
-    {
-        ["distance"] = s => s.Distance,
-        ["movingTime"] = s => s.MovingTime,
-        ["pace"] = s => s.Pace,
-    };
+    private static readonly ActivityHistory<SwimResponse, SwimResponse, SwimTotalsResponse> History = new(
+        "Swims",
+        s => s.Name,
+        s => s.StartLocal,
+        new Dictionary<string, Func<SwimResponse, double?>>
+        {
+            ["distance"] = s => s.Distance,
+            ["movingTime"] = s => s.MovingTime,
+            ["pace"] = s => s.Pace,
+        },
+        s => s,
+        SwimTotalsResponse.Of);
 
     public static void MapSwimEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/swims", async ([AsParameters] ListQuery query, AppDbContext db, CancellationToken cancellationToken) =>
-        {
-            var errors = query.Validate(Figures.Keys, "Swims");
-            if (errors.Count > 0)
-                return Results.ValidationProblem(errors);
+        app.MapGet("/api/swims", ([AsParameters] ListQuery query, AppDbContext db, CancellationToken cancellationToken) =>
+            History.PageAsync(query, () => AllAsync(db, cancellationToken)));
 
-            var all = await AllAsync(db, cancellationToken);
-            var swims = Matching(all, query);
-            return Results.Ok(new SwimPageResponse(
-                query.PageOf(swims, s => s.StartLocal, Figures), query.PageOrDefault, query.PageSizeOrDefault, swims.Count, SwimTotalsResponse.Of(swims),
-                ListYears.Of(all, s => s.StartLocal)));
-        });
-
-        // Every Swim the list would show, on one "page"; the page and its size are ignored.
-        app.MapGet("/api/swims/export", async ([AsParameters] ListQuery query, AppDbContext db, CancellationToken cancellationToken) =>
-        {
-            var errors = query.Validate(Figures.Keys, "Swims");
-            if (errors.Count > 0)
-                return Results.ValidationProblem(errors);
-
-            return Results.Ok(query.Sorted(Matching(await AllAsync(db, cancellationToken), query), s => s.StartLocal, Figures).ToList());
-        });
+        app.MapGet("/api/swims/export", ([AsParameters] ListQuery query, AppDbContext db, CancellationToken cancellationToken) =>
+            History.ExportAsync(query, () => AllAsync(db, cancellationToken)));
 
         app.MapGet("/api/swims/{id:long}", async (long id, AppDbContext db, CancellationToken cancellationToken) =>
         {
@@ -56,11 +44,4 @@ public static class SwimEndpoints
         .Select(a => new SwimResponse(
             a.Id, a.Name, a.StartLocal, a.Distance, a.MovingTime, ListedActivity.SwimPaceOf(a.MovingTime, a.Distance),
             StravaLinks.Activity(a.Id)))];
-
-    /// <summary>
-    /// The Swims matching the search and date range, unsorted. Filtered in memory, as the Runs are: it keeps the name
-    /// search case-insensitive beyond ASCII.
-    /// </summary>
-    private static List<SwimResponse> Matching(IEnumerable<SwimResponse> swims, ListQuery query) =>
-        [.. swims.Where(s => query.Matches(s.Name, s.StartLocal))];
 }

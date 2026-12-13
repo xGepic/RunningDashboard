@@ -17,7 +17,18 @@ internal sealed record WeekdayTotalsResponse(string Day, int Runs, double Distan
 /// <param name="Pace">Seconds per kilometre over all of the month's Runs; none without Runs.</param>
 internal sealed record MonthTotalsResponse(int Month, int Runs, double Distance, int MovingTime, double? Pace);
 
-internal sealed record RunPageResponse(IReadOnlyList<RunResponse> Items, int Page, int PageSize, int TotalCount);
+/// <param name="Distance">Metres.</param>
+/// <param name="MovingTime">Seconds.</param>
+/// <param name="Pace">Seconds per kilometre over all of them; none without distance.</param>
+internal sealed record RunTotalsResponse(int Runs, double Distance, int MovingTime, double? Pace)
+{
+    public static RunTotalsResponse Of(IReadOnlyCollection<RunExportResponse> runs)
+    {
+        var distance = runs.Sum(r => r.Distance);
+        var movingTime = runs.Sum(r => r.MovingTime);
+        return new RunTotalsResponse(runs.Count, distance, movingTime, Run.PaceOf(movingTime, distance));
+    }
+}
 
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>

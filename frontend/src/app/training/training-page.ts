@@ -15,6 +15,7 @@ import { reloadOnSync } from '../sync/reload-on-sync';
 import { Phase, PhaseType, phaseTypes } from '../goal-races/training-plan';
 import { DayState, GoalRaceSummary, LinedUpWeek, Training } from './training';
 import { LocalDate, LocalNumber, Translate, t } from '../shared/language';
+import { BlockWeek, blockTimeline } from '../goal-races/training-block';
 
 /** How the calendar strip names each day's state, in the Language. */
 const dayStates: { readonly [state in DayState]: string } = {
@@ -43,7 +44,7 @@ interface Hero {
   /** On the timeline, as a percentage of its width: where the block's weeks start, and today. */
   blockLeft: number;
   todayLeft: number;
-  weeks: { race: boolean; alpha: number }[];
+  weeks: BlockWeek[];
 }
 
 @Component({
@@ -137,7 +138,8 @@ export class TrainingPage {
     }
     const race = localDate(goalRace.date);
     const target = to === 'block' ? start : race;
-    const weekCount = Math.floor(daysBetween(start, race) / 7) + 1;
+    const { weeks, currentWeek } = blockTimeline(start, race, day);
+    const weekCount = weeks.length;
     const span = to === 'block' ? Math.max(1, daysBetween(day, race)) : weekCount * 7;
     const fromStart = daysBetween(start, day);
     return {
@@ -148,11 +150,11 @@ export class TrainingPage {
       days: daysBetween(day, target),
       daysToRace: daysBetween(day, race),
       weekCount,
-      currentWeek: to === 'race' ? Math.floor(fromStart / 7) + 1 : null,
+      currentWeek: to === 'race' ? currentWeek : null,
       targetPace,
       blockLeft: to === 'block' ? Math.min(100, (-fromStart / span) * 100) : 0,
       todayLeft: to === 'block' ? 0 : Math.min(100, (fromStart / span) * 100),
-      weeks: Array.from({ length: weekCount }, (_, i) => ({ race: i === weekCount - 1, alpha: 0.18 + (0.5 * i) / weekCount })),
+      weeks,
     };
   });
 

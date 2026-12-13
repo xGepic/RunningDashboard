@@ -5,9 +5,6 @@ namespace RunningDashboard.Api.Rides;
 
 /// <param name="Totals">Of every Ride that matches, not just this page's.</param>
 /// <param name="Years">Every year with a Ride of any kind, newest first, whatever is asked for: what the list can be narrowed to.</param>
-internal sealed record RidePageResponse(
-    IReadOnlyList<RideResponse> Items, int Page, int PageSize, int TotalCount, RideTotalsResponse Totals, IReadOnlyList<int> Years);
-
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>
 /// <param name="Speed">Avg Speed over all of them, in kilometres per hour; none without Moving Time.</param>

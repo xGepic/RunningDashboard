@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace RunningDashboard.Api.Training;
 
 /// <summary>
@@ -24,5 +26,27 @@ public readonly record struct TrainingWeek(DateOnly Start)
     {
         for (var week = first; week.Start <= last.Start; week = week.Next)
             yield return week;
+    }
+
+    /// <summary>
+    /// The total of <paramref name="value"/> in each Training Week from <paramref name="first"/> through
+    /// <paramref name="last"/>, by each item's local start; weeks without items as zero, items outside them left out.
+    /// </summary>
+    public static List<(TrainingWeek Week, TValue Total)> Totals<TItem, TValue>(
+        IEnumerable<TItem> items, Func<TItem, DateTime> startLocal, Func<TItem, TValue> value, TrainingWeek first, TrainingWeek last)
+        where TValue : INumber<TValue>
+    {
+        var byWeek = items.ToLookup(i => Of(startLocal(i)));
+        return [.. Range(first, last).Select(w => (w, byWeek[w].Aggregate(TValue.Zero, (sum, i) => sum + value(i))))];
+    }
+
+    /// <summary>
+    /// The Training Weeks from the first of <paramref name="startsLocal"/> through <paramref name="thisWeek"/>, or through a
+    /// later one's: an Activity abroad can already be in the next week by its local time. None without any.
+    /// </summary>
+    public static (TrainingWeek First, TrainingWeek Last)? SpanThrough(IEnumerable<DateTime> startsLocal, TrainingWeek thisWeek)
+    {
+        var weeks = startsLocal.Select(d => Of(d)).ToList();
+        return weeks.Count == 0 ? null : (weeks.MinBy(w => w.Start), weeks.Append(thisWeek).MaxBy(w => w.Start));
     }
 }

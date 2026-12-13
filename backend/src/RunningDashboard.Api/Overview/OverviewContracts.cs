@@ -51,16 +51,12 @@ internal sealed record OverviewResponse(
         var weeksWithRuns = runs.Select(r => TrainingWeek.Of(r.StartLocal)).ToHashSet();
         var streak = StreakResponse.Of(weeksWithRuns, TrainingWeek.Of(today));
 
-        var distanceByWeek = runs
-            .GroupBy(r => TrainingWeek.Of(r.StartLocal))
-            .ToDictionary(g => g.Key, g => g.Sum(r => r.Distance));
-        var firstWeek = distanceByWeek.Keys.Min(w => w.Start);
-        var lastWeek = Max(distanceByWeek.Keys.Max(w => w.Start), TrainingWeek.Of(today).Start);
-        var weeks = TrainingWeek.Range(new TrainingWeek(firstWeek), new TrainingWeek(lastWeek))
-            .Select(w => new WeekResponse(w.Start, distanceByWeek.GetValueOrDefault(w)))
+        var thisWeek = TrainingWeek.Of(today);
+        var (firstWeek, lastWeek) = TrainingWeek.SpanThrough(runs.Select(r => r.StartLocal), thisWeek)!.Value;
+        var weeks = TrainingWeek.Totals(runs, r => r.StartLocal, r => r.Distance, firstWeek, lastWeek)
+            .Select(w => new WeekResponse(w.Week.Start, w.Total))
             .ToList();
 
-        var thisWeek = TrainingWeek.Of(today);
         return new OverviewResponse(
             totals,
             years,
@@ -72,8 +68,6 @@ internal sealed record OverviewResponse(
             TrainingTimeWeekResponse.For(thisWeek, runs, listed),
             onThisDay);
     }
-
-    private static DateOnly Max(DateOnly a, DateOnly b) => a > b ? a : b;
 }
 
 /// <summary>Training Time: the Moving Time of one Training Week's Runs, Rides and Swims, each on its own.</summary>
@@ -89,14 +83,11 @@ internal sealed record TrainingTimeWeekResponse(DateOnly Start, int Runs, int Ri
         if (listed.Count == 0)
             return [];
 
-        var runTime = runs.GroupBy(r => TrainingWeek.Of(r.StartLocal)).ToDictionary(g => g.Key, g => g.Sum(r => r.MovingTime));
-        var rideTime = TimeByWeek(listed.Where(a => Sports.Rides.Contains(a.SportType)));
-        var swimTime = TimeByWeek(listed.Where(a => Sports.Swims.Contains(a.SportType)));
-        var weeksWithActivities = runTime.Keys.Concat(rideTime.Keys).Concat(swimTime.Keys).ToList();
-        var firstWeek = weeksWithActivities.MinBy(w => w.Start);
-        // A Run or Ride abroad can already be in the next week by its local time.
-        var lastWeek = weeksWithActivities.Append(thisWeek).MaxBy(w => w.Start);
-        return [.. TrainingWeek.Range(firstWeek, lastWeek).Select(w => new TrainingTimeWeekResponse(w.Start, runTime.GetValueOrDefault(w), rideTime.GetValueOrDefault(w), swimTime.GetValueOrDefault(w)))];
+        var (first, last) = TrainingWeek.SpanThrough(runs.Select(r => r.StartLocal).Concat(listed.Select(a => a.StartLocal)), thisWeek)!.Value;
+        var runTime = TrainingWeek.Totals(runs, r => r.StartLocal, r => r.MovingTime, first, last);
+        var rideTime = TrainingWeek.Totals(listed.Where(a => Sports.Rides.Contains(a.SportType)), a => a.StartLocal, a => a.MovingTime, first, last);
+        var swimTime = TrainingWeek.Totals(listed.Where(a => Sports.Swims.Contains(a.SportType)), a => a.StartLocal, a => a.MovingTime, first, last);
+        return [.. runTime.Zip(rideTime, swimTime).Select(w => new TrainingTimeWeekResponse(w.First.Week.Start, w.First.Total, w.Second.Total, w.Third.Total))];
     }
 
     /// <summary>The Training Time of <paramref name="week"/> alone, Rides and Swims or not.</summary>
@@ -109,9 +100,6 @@ internal sealed record TrainingTimeWeekResponse(DateOnly Start, int Runs, int Ri
             inWeek.Where(a => Sports.Rides.Contains(a.SportType)).Sum(a => a.MovingTime),
             inWeek.Where(a => Sports.Swims.Contains(a.SportType)).Sum(a => a.MovingTime));
     }
-
-    private static Dictionary<TrainingWeek, int> TimeByWeek(IEnumerable<ListedFigures> activities) =>
-        activities.GroupBy(a => TrainingWeek.Of(a.StartLocal)).ToDictionary(g => g.Key, g => g.Sum(a => a.MovingTime));
 }
 
 /// <param name="Distance">Metres.</param>

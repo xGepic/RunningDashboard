@@ -7,14 +7,20 @@ namespace RunningDashboard.Api.Rides;
 
 public static class RideEndpoints
 {
-    /// <summary>What the Rides list sorts by, besides date.</summary>
-    private static readonly Dictionary<string, Func<RideResponse, double?>> Figures = new()
-    {
-        ["distance"] = r => r.Distance,
-        ["movingTime"] = r => r.MovingTime,
-        ["speed"] = r => r.Speed,
-        ["elevation"] = r => r.ElevationGain,
-    };
+    /// <summary>The Rides list and export; with a kind, only the outdoor or the virtual Rides.</summary>
+    private static readonly ActivityHistory<RideResponse, RideResponse, RideTotalsResponse> History = new(
+        "Rides",
+        r => r.Name,
+        r => r.StartLocal,
+        new Dictionary<string, Func<RideResponse, double?>>
+        {
+            ["distance"] = r => r.Distance,
+            ["movingTime"] = r => r.MovingTime,
+            ["speed"] = r => r.Speed,
+            ["elevation"] = r => r.ElevationGain,
+        },
+        r => r,
+        RideTotalsResponse.Of);
 
     /// <summary>The ?kind= that lists only the outdoor Rides; without a kind, all of them are listed.</summary>
     private const string Outdoor = "outdoor";
@@ -24,28 +30,11 @@ public static class RideEndpoints
 
     public static void MapRideEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/rides", async ([AsParameters] ListQuery query, string? kind, AppDbContext db, CancellationToken cancellationToken) =>
-        {
-            var errors = Validate(query, kind);
-            if (errors.Count > 0)
-                return Results.ValidationProblem(errors);
+        app.MapGet("/api/rides", ([AsParameters] ListQuery query, string? kind, AppDbContext db, CancellationToken cancellationToken) =>
+            History.PageAsync(query, () => AllAsync(db, cancellationToken), r => IsOfKind(r.SportType, kind), KindErrors(kind)));
 
-            var all = await AllAsync(db, cancellationToken);
-            var rides = Matching(all, query, kind);
-            return Results.Ok(new RidePageResponse(
-                query.PageOf(rides, r => r.StartLocal, Figures), query.PageOrDefault, query.PageSizeOrDefault, rides.Count, RideTotalsResponse.Of(rides),
-                ListYears.Of(all, r => r.StartLocal)));
-        });
-
-        // Every Ride the list would show, on one "page"; the page and its size are ignored.
-        app.MapGet("/api/rides/export", async ([AsParameters] ListQuery query, string? kind, AppDbContext db, CancellationToken cancellationToken) =>
-        {
-            var errors = Validate(query, kind);
-            if (errors.Count > 0)
-                return Results.ValidationProblem(errors);
-
-            return Results.Ok(query.Sorted(Matching(await AllAsync(db, cancellationToken), query, kind), r => r.StartLocal, Figures).ToList());
-        });
+        app.MapGet("/api/rides/export", ([AsParameters] ListQuery query, string? kind, AppDbContext db, CancellationToken cancellationToken) =>
+            History.ExportAsync(query, () => AllAsync(db, cancellationToken), r => IsOfKind(r.SportType, kind), KindErrors(kind)));
 
         app.MapGet("/api/rides/{id:long}", async (long id, AppDbContext db, CancellationToken cancellationToken) =>
         {
@@ -54,13 +43,8 @@ public static class RideEndpoints
         });
     }
 
-    private static Dictionary<string, string[]> Validate(ListQuery query, string? kind)
-    {
-        var errors = query.Validate(Figures.Keys, "Rides");
-        if (kind is not (null or Outdoor or Virtual))
-            errors[nameof(kind)] = [$"The kind is {Outdoor} or {Virtual}, or none for all Rides."];
-        return errors;
-    }
+    private static Dictionary<string, string[]> KindErrors(string? kind) =>
+        kind is null or Outdoor or Virtual ? [] : new() { [nameof(kind)] = [$"The kind is {Outdoor} or {Virtual}, or none for all Rides."] };
 
     private static bool IsOfKind(string sportType, string? kind) => kind switch
     {
@@ -78,11 +62,4 @@ public static class RideEndpoints
         .Select(a => new RideResponse(
             a.Id, a.Name, a.SportType, a.StartLocal, a.Distance, a.MovingTime, ListedActivity.AvgSpeedOf(a.MovingTime, a.Distance), a.ElevationGain,
             StravaLinks.Activity(a.Id)))];
-
-    /// <summary>
-    /// The Rides of the kind (all without one) matching the search and date range, unsorted. Filtered in memory, as the Runs are: it keeps the name
-    /// search case-insensitive beyond ASCII.
-    /// </summary>
-    private static List<RideResponse> Matching(IEnumerable<RideResponse> rides, ListQuery query, string? kind) =>
-        [.. rides.Where(r => IsOfKind(r.SportType, kind) && query.Matches(r.Name, r.StartLocal))];
 }

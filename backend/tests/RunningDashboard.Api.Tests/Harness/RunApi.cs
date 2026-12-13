@@ -4,10 +4,15 @@ namespace RunningDashboard.Api.Tests.Harness;
 
 // The JSON of /api/runs and /api/runs/{id}, as the tests read it.
 
-public sealed record RunPage(List<RunResponse> Items, int Page, int PageSize, int TotalCount)
+public sealed record RunPage(List<RunResponse> Items, int Page, int PageSize, int TotalCount, RunTotals Totals, List<int> Years)
 {
     public List<string> Names => [.. Items.Select(i => i.Name)];
 }
+
+/// <param name="Distance">Metres.</param>
+/// <param name="MovingTime">Seconds.</param>
+/// <param name="Pace">Seconds per km.</param>
+public sealed record RunTotals(int Runs, double Distance, int MovingTime, double? Pace);
 
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>

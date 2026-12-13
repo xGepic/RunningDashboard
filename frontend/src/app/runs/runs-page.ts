@@ -7,7 +7,7 @@ import { HistoryList, ListParams, requestParams } from '../shared/history-list';
 import { SportSwitch } from '../shared/sport-switch';
 import { Units } from '../shared/units';
 import { Shoe } from '../shoes/shoe';
-import { Run, RunPage, RunSortKey } from './run';
+import { Run, RunPage, RunSortKey, RunTotals } from './run';
 import { RunExport, runTable } from './run-export';
 import { LocalDate, Translate } from '../shared/language';
 
@@ -86,14 +86,10 @@ export class RunsPage extends HistoryList<RunSortKey, Run> {
 
   protected readonly longRunDistance = longRunDistance;
 
-  /** Totals of the Runs listed: count, distance, Moving Time and their average Pace. */
-  protected readonly summary = computed(() => {
+  /** Totals of every Run that matches, on every page: count, distance, Moving Time and their average Pace. */
+  protected readonly summary = computed<RunTotals>(() =>
     // Read in the page header, outside the template's error check: value() throws while the Runs failed to load.
-    const runs = this.runs.hasValue() ? this.runs.value().items : [];
-    const distance = runs.reduce((sum, r) => sum + r.distance, 0);
-    const movingTime = runs.reduce((sum, r) => sum + r.movingTime, 0);
-    return { runs: runs.length, distance, movingTime, pace: distance > 0 ? movingTime / (distance / 1000) : null };
-  });
+    this.runs.hasValue() ? this.runs.value().totals : { runs: 0, distance: 0, movingTime: 0, pace: null });
 
   /**
    * The listed Runs, each with how many listed Runs share its day. Sorted by date, the Runs of a shared day are

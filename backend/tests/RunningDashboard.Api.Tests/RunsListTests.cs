@@ -105,6 +105,16 @@ public sealed class RunsListTests
         page.PageSize.ShouldBe(2);
     }
 
+    [Test]
+    public async Task The_totals_cover_every_matching_run_not_just_the_page_and_the_years_every_run()
+    {
+        var page = await _browser.ListRunsAsync("from=2026-10-01&pageSize=1");
+
+        (page.Totals.Runs, page.Totals.Distance, page.Totals.MovingTime).ShouldBe((2, 9594.9, 3981));
+        page.Totals.Pace!.Value.ShouldBe(3981 / 9.5949, 0.001);
+        page.Years.ShouldBe([2026]);
+    }
+
     [TestCase("page=0")]
     [TestCase("pageSize=0")]
     [TestCase("pageSize=201")]

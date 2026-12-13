@@ -12,13 +12,16 @@ const run = (id: number, name: string, startLocal: string, distance: number, mov
   id, name, sportType: 'Run', startLocal, distance, movingTime, pace: movingTime / (distance / 1000), shoeName: null,
 });
 
-/** October 2026 up to Mon 12 Oct. */
-const october: RunPage = {
-  items: [run(2, 'Easy Sunday', '2026-10-11T08:00:00', 8000, 2880), run(1, 'Tempo Tuesday', '2026-10-06T18:00:00', 10000, 3000)],
-  page: 1,
-  pageSize: 200,
-  totalCount: 2,
+/** A page with every one of the Runs, and their totals as the API adds them up. */
+const pageOf = (items: Run[]): RunPage => {
+  const distance = items.reduce((sum, r) => sum + r.distance, 0);
+  const movingTime = items.reduce((sum, r) => sum + r.movingTime, 0);
+  const totals = { runs: items.length, distance, movingTime, pace: distance > 0 ? movingTime / (distance / 1000) : null };
+  return { items, page: 1, pageSize: 200, totalCount: items.length, totals, years: [2026] };
 };
+
+/** October 2026 up to Mon 12 Oct. */
+const october = pageOf([run(2, 'Easy Sunday', '2026-10-11T08:00:00', 8000, 2880), run(1, 'Tempo Tuesday', '2026-10-06T18:00:00', 10000, 3000)]);
 
 describe('RunsPage', () => {
   beforeEach(() => {
@@ -194,7 +197,7 @@ describe('RunsPage', () => {
   });
 
   describe("a Shoe's Runs", () => {
-    const pegasus: RunPage = { ...october, items: october.items.map((r) => ({ ...r, shoeName: 'Nike Pegasus 41' })) };
+    const pegasus = pageOf(october.items.map((r) => ({ ...r, shoeName: 'Nike Pegasus 41' })));
     const shoes = async (http: HttpTestingController) => {
       http.expectOne('/api/shoes').flush([{ id: 'g1', name: 'Nike Pegasus 41', distance: 18000, retired: false, runs: 2, lastRun: '2026-10-11T08:00:00' }]);
       await new Promise((resolve) => setTimeout(resolve));
@@ -227,7 +230,7 @@ describe('RunsPage', () => {
     });
 
     it('say so when the Shoe has none', async () => {
-      const { http, element } = await open('/runs?shoe=g1', { ...october, items: [], totalCount: 0 });
+      const { http, element } = await open('/runs?shoe=g1', pageOf([]));
       await shoes(http);
 
       expect(element.querySelector('.empty')!.textContent!.trim()).toBe('No Runs logged with this Shoe yet.');
@@ -249,11 +252,7 @@ describe('RunsPage', () => {
   });
 
   describe('a day with two Runs', () => {
-    const double: RunPage = {
-      ...october,
-      items: [run(3, 'Evening shakeout', '2026-10-11T18:30:00', 5000, 1650), ...october.items],
-      totalCount: 3,
-    };
+    const double = pageOf([run(3, 'Evening shakeout', '2026-10-11T18:30:00', 5000, 1650), ...october.items]);
     const rows = (element: HTMLElement) => [...element.querySelectorAll<HTMLElement>('.runs tbody tr')];
 
     it('groups them, naming the day once with how many Runs it has', async () => {

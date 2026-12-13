@@ -26,13 +26,6 @@ public static class TrainingCalendar
     /// <summary>The first of the recent Training Weeks, which end with the one <paramref name="today"/> falls in.</summary>
     public static TrainingWeek FirstRecentWeek(DateOnly today) => TrainingWeek.Of(today).WeeksBefore(RecentWeekCount - 1);
 
-    /// <summary>Distance (metres) of <paramref name="runs"/> in each Training Week from <paramref name="first"/> through <paramref name="last"/>.</summary>
-    public static List<(TrainingWeek Week, double Distance)> DistanceByWeek(TrainingWeek first, TrainingWeek last, IEnumerable<RunSummary> runs)
-    {
-        var byWeek = runs.ToLookup(r => TrainingWeek.Of(r.StartLocal));
-        return [.. TrainingWeek.Range(first, last).Select(w => (w, byWeek[w].Sum(r => r.Distance)))];
-    }
-
     /// <summary>
     /// Every Training Week of <paramref name="block"/>, first to Race Week, with the actual values of
     /// <paramref name="runs"/> (by each Run's local start date) for the weeks that have begun by <paramref name="today"/>,

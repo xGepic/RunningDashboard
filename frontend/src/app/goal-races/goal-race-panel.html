@@ -27,7 +27,7 @@
       <ol class="segments">
         @for (week of next.weeks; track week.number) {
           <li [class]="week.state" [title]="'Week {week} · {date}' | t: { week: week.number, date: (week.monday | date: 'd MMM') }">
-            <span class="bar" [style.--alpha]="week.opacity"></span>
+            <span class="bar" [style.--alpha]="week.alpha"></span>
             <span class="n">W{{ week.number }}</span>
           </li>
         }

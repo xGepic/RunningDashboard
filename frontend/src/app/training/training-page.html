@@ -78,7 +78,7 @@
             <div class="line">
               <div class="block-weeks" [style.left.%]="hero.blockLeft">
                 @for (week of hero.weeks; track $index) {
-                  <span [class.race]="week.race" [style.--alpha]="week.alpha"></span>
+                  <span [class.race]="week.state === 'race'" [style.--alpha]="week.alpha"></span>
                 }
               </div>
               <span class="today" [style.left.%]="hero.todayLeft"></span>

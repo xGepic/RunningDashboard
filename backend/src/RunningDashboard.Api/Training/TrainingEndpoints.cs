@@ -96,7 +96,7 @@ public static class TrainingEndpoints
             GoalRaceResponse.From(next),
             next.TrainingBlock.Start,
             TrainingCalendar.DaysUntilBlock(next, today),
-            [.. TrainingCalendar.DistanceByWeek(firstWeek, TrainingWeek.Of(today), runs).Select(w => new RecentWeekResponse(w.Week.Start, w.Distance))]);
+            [.. TrainingWeek.Totals(runs, r => r.StartLocal, r => r.Distance, firstWeek, TrainingWeek.Of(today)).Select(w => new RecentWeekResponse(w.Week.Start, w.Total))]);
     }
 
     /// <summary>The Runs that started (local time) from <paramref name="firstDay"/> through <paramref name="lastDay"/>.</summary>

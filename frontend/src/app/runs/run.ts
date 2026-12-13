@@ -1,5 +1,5 @@
 import { Weekday } from '../goal-races/training-plan';
-import { ListPage } from '../shared/history-list';
+import { YearPage } from '../shared/history-list';
 
 /** A Run as listed by GET /api/runs. Distance in metres, times in seconds, pace in seconds per km. */
 export interface Run {
@@ -16,7 +16,18 @@ export interface Run {
 }
 
 /** One page of GET /api/runs. */
-export type RunPage = ListPage<Run>;
+export interface RunPage extends YearPage<Run> {
+  /** Of every Run that matches, not just this page's. */
+  totals: RunTotals;
+}
+
+/** Distance in metres, Moving Time in seconds, Pace in seconds per km; none without distance. */
+export interface RunTotals {
+  runs: number;
+  distance: number;
+  movingTime: number;
+  pace: number | null;
+}
 
 /** GET /api/runs/months: one year's Runs added up per calendar month. Distance in metres, times in seconds. */
 export interface RunMonths {
