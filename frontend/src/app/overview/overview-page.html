@@ -111,15 +111,15 @@
               </div>
             }
             <div class="segmented mono" role="group" [attr.aria-label]="'Year' | t">
-              @for (y of weekYears(); track y) {
-                <button type="button" [attr.aria-pressed]="y === selectedYear()" (click)="selectedYear.set(y)">{{ y }}</button>
+              @for (y of distanceYear.years(); track y) {
+                <button type="button" [attr.aria-pressed]="y === distanceYear.selected()" (click)="distanceYear.selected.set(y)">{{ y }}</button>
               }
             </div>
           </div>
         </div>
         @if (weeklyDistance(); as options) {
           <div class="chart" echarts [options]="options" [autoResize]="true" role="img" (chartClick)="openWeek($event.dataIndex)"
-               [attr.aria-label]="'Column chart of distance per Training Week in {year}; the table below has the same numbers and links to the Runs of each week' | t: { year: selectedYear() }"></div>
+               [attr.aria-label]="'Column chart of distance per Training Week in {year}; the table below has the same numbers and links to the Runs of each week' | t: { year: distanceYear.selected() }"></div>
         }
         <details class="as-table">
           <summary>{{ 'Show as table' | t }}</summary>
@@ -127,7 +127,7 @@
             <table class="data-table">
               <thead><tr><th>{{ 'Week starting' | t }}</th><th class="number">{{ 'Distance' | t }}</th></tr></thead>
               <tbody>
-                @for (week of selectedWeeks(); track week.start) {
+                @for (week of distanceYear.weeks(); track week.start) {
                   <tr><td class="muted"><a routerLink="/runs" [queryParams]="{ week: week.start }">{{ weekLabel(week.start) }}</a></td><td class="number">{{ units.distance(week.distance) }}</td></tr>
                 }
               </tbody>
@@ -158,8 +158,8 @@
                 </div>
               }
               <div class="segmented mono" role="group" [attr.aria-label]="'Year' | t">
-                @for (y of trainingTimeYears(); track y) {
-                  <button type="button" [attr.aria-pressed]="y === selectedTrainingTimeYear()" (click)="selectedTrainingTimeYear.set(y)">{{ y }}</button>
+                @for (y of trainingTimeYear.years(); track y) {
+                  <button type="button" [attr.aria-pressed]="y === trainingTimeYear.selected()" (click)="trainingTimeYear.selected.set(y)">{{ y }}</button>
                 }
               </div>
             </div>
@@ -171,7 +171,7 @@
           </p>
           @if (trainingTime(); as options) {
             <div class="chart" echarts [options]="options" [autoResize]="true" role="img"
-                 [attr.aria-label]="'Stacked column chart of Training Time per Training Week in {year}, Runs, Rides and Swims; the table below has the same numbers' | t: { year: selectedTrainingTimeYear() }"></div>
+                 [attr.aria-label]="'Stacked column chart of Training Time per Training Week in {year}, Runs, Rides and Swims; the table below has the same numbers' | t: { year: trainingTimeYear.selected() }"></div>
           }
           <details class="as-table">
             <summary>{{ 'Show as table' | t }}</summary>
@@ -187,7 +187,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (week of selectedTrainingTime(); track week.start) {
+                  @for (week of trainingTimeYear.weeks(); track week.start) {
                     <tr>
                       <td class="muted">{{ weekLabel(week.start) }}</td>
                       <td class="number">{{ trainingTimeLabel(week.runs) }}</td>

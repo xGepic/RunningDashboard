@@ -1,14 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, linkedSignal } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { Breaks } from '../shared/breaks';
 import { ChartTheme } from '../shared/chart-theme';
 import {
-  TrainingTimeWeek,
-  WeekDistance,
   shortWeekLabel,
   trainingTimeChart,
   trainingTimeLabel,
@@ -27,6 +25,7 @@ import { StreakCard } from './streak-card';
 import { WeeklyTimeGoalCard } from './weekly-time-goal-card';
 import { YearlyGoalCard } from './yearly-goal-card';
 import { LocalNumber, Translate, t } from '../shared/language';
+import { weeksByYear } from './weeks-by-year';
 
 /** One all-time total, with the same figure per year for its mini bars. */
 interface Kpi {
@@ -104,27 +103,12 @@ export class OverviewPage {
     return [...years].reverse().map((y) => ({ ...y, share: (y.distance / max) * 100 }));
   });
 
-  /** Years that have Training Weeks, newest first. A week belongs to the year its Monday falls in. */
-  protected readonly weekYears = computed(() => {
-    const weeks = this.overview.hasValue() ? this.overview.value().weeks : [];
-    return [...new Set(weeks.map(weekYear))].sort((a, b) => b - a);
-  });
-
-  /** Defaults to the newest year, and keeps the chosen year across reloads while it still has weeks. */
-  protected readonly selectedYear = linkedSignal<number[], number | null>({
-    source: this.weekYears,
-    computation: (years, previous) =>
-      previous?.value != null && years.includes(previous.value) ? previous.value : (years[0] ?? null),
-  });
-
-  protected readonly selectedWeeks = computed(() => {
-    const weeks = this.overview.hasValue() ? this.overview.value().weeks : [];
-    return weeks.filter((w) => weekYear(w) === this.selectedYear());
-  });
+  /** The weekly distance chart's year. */
+  protected readonly distanceYear = weeksByYear(() => (this.overview.hasValue() ? this.overview.value().weeks : []));
 
   /** The selected year's longest week and its average week. */
   protected readonly weekStats = computed(() => {
-    const weeks = this.selectedWeeks();
+    const weeks = this.distanceYear.weeks();
     if (!weeks.length) return null;
     const peak = weeks.reduce((a, b) => (b.distance > a.distance ? b : a));
     const total = weeks.reduce((sum, w) => sum + w.distance, 0);
@@ -132,7 +116,7 @@ export class OverviewPage {
   });
 
   protected readonly weeklyDistance = computed(() => {
-    const weeks = this.selectedWeeks();
+    const weeks = this.distanceYear.weeks();
     return weeks.length ? weeklyDistanceChart(weeks, this.units.unit(), this.theme.colors(), this.breaks.list()) : null;
   });
 
@@ -145,23 +129,8 @@ export class OverviewPage {
     return trainingTimeSports.map((s) => ({ label: s.label(), color: s.color(colors) }));
   });
 
-  /** Years that have Training Time, newest first. */
-  protected readonly trainingTimeYears = computed(() => {
-    const weeks = this.overview.hasValue() ? this.overview.value().trainingTime : [];
-    return [...new Set(weeks.map(weekYear))].sort((a, b) => b - a);
-  });
-
-  /** Chosen apart from the distance chart's year; defaults to the newest and is kept across reloads like it. */
-  protected readonly selectedTrainingTimeYear = linkedSignal<number[], number | null>({
-    source: this.trainingTimeYears,
-    computation: (years, previous) =>
-      previous?.value != null && years.includes(previous.value) ? previous.value : (years[0] ?? null),
-  });
-
-  protected readonly selectedTrainingTime = computed(() => {
-    const weeks = this.overview.hasValue() ? this.overview.value().trainingTime : [];
-    return weeks.filter((w) => weekYear(w) === this.selectedTrainingTimeYear());
-  });
+  /** The Training Time chart's year, chosen apart from the distance chart's. */
+  protected readonly trainingTimeYear = weeksByYear(() => (this.overview.hasValue() ? this.overview.value().trainingTime : []));
 
   /** Seconds; none without a Weekly Time Goal, or while Settings hide it. */
   private readonly weeklyTimeGoal = computed(() =>
@@ -184,7 +153,7 @@ export class OverviewPage {
    * in how many of its weeks the Weekly Time Goal was met: the current week counts once it is.
    */
   protected readonly trainingTimeStats = computed(() => {
-    const weeks = this.selectedTrainingTime();
+    const weeks = this.trainingTimeYear.weeks();
     const total = weeks.reduce((sum, w) => sum + trainingTimeOf(w), 0);
     if (total === 0) return null;
     const peak = weeks.reduce((a, b) => (trainingTimeOf(b) > trainingTimeOf(a) ? b : a));
@@ -203,7 +172,7 @@ export class OverviewPage {
   });
 
   protected readonly trainingTime = computed(() => {
-    const weeks = this.selectedTrainingTime();
+    const weeks = this.trainingTimeYear.weeks();
     return weeks.length ? trainingTimeChart(weeks, this.theme.colors(), this.breaks.list(), this.weeklyTimeGoal()) : null;
   });
 
@@ -217,7 +186,7 @@ export class OverviewPage {
 
   /** A column opens its Training Week's Runs. */
   protected openWeek(index: number): void {
-    const week = this.selectedWeeks()[index];
+    const week = this.distanceYear.weeks()[index];
     if (week) this.router.navigate(['/runs'], { queryParams: { week: week.start } });
   }
 
@@ -225,9 +194,5 @@ export class OverviewPage {
   protected goalChanged(): void {
     this.overview.reload();
   }
-}
-
-function weekYear(week: WeekDistance | TrainingTimeWeek): number {
-  return Number(week.start.slice(0, 4));
 }
 
