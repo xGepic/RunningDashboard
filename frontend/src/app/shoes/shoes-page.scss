@@ -144,51 +144,26 @@
   gap: 18px;
 }
 
-.metric {
+.metrics {
   display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 16px;
-  align-items: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 24px;
 }
 
-.metric-label {
-  color: var(--text-muted);
-  font-size: 12.5px;
-}
-
-.bars {
+.metric {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
+  gap: 8px;
+  // A grid item is at least as wide as its content: let the chart shrink with the page.
+  min-width: 0;
+  margin: 0;
 
-.bar-row {
-  display: grid;
-  grid-template-columns: minmax(90px, 160px) 1fr 80px;
-  gap: 12px;
-  align-items: center;
-
-  .name {
-    overflow: hidden;
-    color: var(--text-secondary);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .track {
-    height: 8px;
-  }
-
-  .value {
+  figcaption {
+    color: var(--text-muted);
     font-size: 12.5px;
-    text-align: right;
   }
-}
 
-@media (width < 600px) {
-  .metric {
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .chart {
+    height: 220px;
   }
 }

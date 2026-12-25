@@ -26,6 +26,8 @@ export interface ChartColors {
   fatigue: string;
   /** A Break's colour by its kind, the same in every Theme. */
   breaks: Record<BreakKind, string>;
+  /** The Shoes' colours, in list order; they repeat past the last. */
+  shoes: string[];
 }
 
 /** The chart colours of the app's dark look, in the Athlete's Theme. */
@@ -63,6 +65,7 @@ export class ChartTheme {
         holiday: token('--break-holiday'),
         other: token('--break-other'),
       },
+      shoes: [token('--accent'), token('--teal'), token('--amber'), token('--met'), '#a78bfa'],
     };
   });
 }

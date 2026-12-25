@@ -53,20 +53,15 @@
       @if (comparison().length) {
         <section class="card compare">
           <h2 class="card-title">{{ 'Comparison' | t }}</h2>
-          @for (metric of comparison(); track metric.label) {
-            <div class="metric">
-              <span class="metric-label">{{ metric.label }}</span>
-              <div class="bars">
-                @for (row of metric.rows; track $index) {
-                  <div class="bar-row">
-                    <span class="name" [title]="row.name">{{ row.name }}</span>
-                    <div class="track"><span [style.width.%]="row.width" [style.background]="row.color"></span></div>
-                    <span class="mono value">{{ row.value }}</span>
-                  </div>
-                }
-              </div>
-            </div>
-          }
+          <div class="metrics">
+            @for (metric of comparison(); track metric.label) {
+              <figure class="metric">
+                <figcaption>{{ metric.label }}{{ metric.unit ? ' · ' + metric.unit : '' }}</figcaption>
+                <div class="chart" echarts [options]="metric.options" [autoResize]="true" role="img"
+                     [attr.aria-label]="'Column chart of {measure} per Shoe; the cards above have the same numbers' | t: { measure: metric.label }"></div>
+              </figure>
+            }
+          </div>
         </section>
       }
     }

@@ -644,6 +644,7 @@ export const de: Record<string, string> = {
   'Avg / Run': 'Ø / Lauf',
   'Last Run': 'Letzter Lauf',
   'Comparison': 'Vergleich',
+  'Column chart of {measure} per Shoe; the cards above have the same numbers': 'Säulendiagramm: {measure} pro Schuh; die Karten darüber haben dieselben Zahlen',
   'Mark Break': 'Pause eintragen',
   'Totals of {period}': 'Summen {period}',
   'Previous year: {year}': 'Voriges Jahr: {year}',

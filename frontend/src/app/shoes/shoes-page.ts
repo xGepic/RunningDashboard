@@ -1,7 +1,10 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { NgxEchartsDirective } from 'ngx-echarts';
 import { AthleteSettings } from '../shared/athlete-settings';
+import { ChartTheme } from '../shared/chart-theme';
+import { comparisonChart } from '../shared/charts';
 import { addDays, monthName, today } from '../shared/dates';
 import { formatOneDecimal } from '../shared/format';
 import { openUnlessLink } from '../shared/open-unless-link';
@@ -11,12 +14,9 @@ import { reloadOnSync } from '../sync/reload-on-sync';
 import { Shoe, recentWeeks } from './shoe';
 import { LocalDate, Translate, t } from '../shared/language';
 
-/** The Shoes' colours, in list order; they repeat past the last. */
-const shoeColors = ['var(--accent)', 'var(--teal)', 'var(--amber)', 'var(--met)', '#a78bfa'];
-
 @Component({
   selector: 'app-shoes-page',
-  imports: [LocalDate, RouterLink, Translate],
+  imports: [LocalDate, NgxEchartsDirective, RouterLink, Translate],
   templateUrl: './shoes-page.html',
   styleUrl: './shoes-page.scss',
 })
@@ -26,10 +26,12 @@ export class ShoesPage {
   protected readonly units = inject(Units);
   private readonly settings = inject(AthleteSettings);
   private readonly router = inject(Router);
+  private readonly theme = inject(ChartTheme);
 
   /** Each Shoe with its share of all Shoes' distance; the first active one is the most recently used. */
   protected readonly cards = computed(() => {
     const shoes = this.shoes.hasValue() ? this.shoes.value() : [];
+    const shoeColors = this.theme.colors().shoes;
     const total = shoes.reduce((sum, s) => sum + s.distance, 0);
     const latest = shoes.find((s) => !s.retired && s.lastRun);
     return shoes.map((shoe, i) => ({
@@ -43,21 +45,20 @@ export class ShoesPage {
     }));
   });
 
-  /** Side by side once there are two Shoes to compare. */
+  /** A column chart per measure, once there are two Shoes to compare. */
   protected readonly comparison = computed(() => {
     const cards = this.cards();
     if (cards.length < 2) return [];
-    const metric = (label: string, of: (s: Shoe) => number, format: (v: number) => string) => {
-      const max = Math.max(1e-9, ...cards.map((c) => of(c.shoe)));
-      return {
-        label,
-        rows: cards.map((c) => ({ name: c.shoe.name, color: c.color, value: format(of(c.shoe)), width: (of(c.shoe) / max) * 100 })),
-      };
-    };
+    const unit = this.units.unit();
+    const metric = (label: string, unit: string, of: (s: Shoe) => number, format: (v: number) => string) => ({
+      label,
+      unit,
+      options: comparisonChart(cards.map((c) => ({ name: c.shoe.name, value: of(c.shoe), text: format(of(c.shoe)), color: c.color })), unit, this.theme.colors()),
+    });
     return [
-      metric(t('Distance'), (s) => s.distance, (v) => `${formatOneDecimal(this.units.fromMetres(v))} ${this.units.unit()}`),
-      metric(t('Runs'), (s) => s.runs, (v) => String(v)),
-      metric(t('Avg per Run'), (s) => (s.runs ? s.distance / s.runs : 0), (v) => this.units.distance(v, 1)),
+      metric(t('Distance'), unit, (s) => this.units.fromMetres(s.distance), formatOneDecimal),
+      metric(t('Runs'), '', (s) => s.runs, String),
+      metric(t('Avg per Run'), unit, (s) => (s.runs ? this.units.fromMetres(s.distance / s.runs) : 0), formatOneDecimal),
     ];
   });
 
