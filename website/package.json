@@ -1,0 +1,7 @@
+{
+  "name": "running-dashboard-website",
+  "private": true,
+  "scripts": {
+    "start": "node serve.mjs"
+  }
+}

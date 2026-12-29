@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Running Dashboard: meine Läufe von Strava, Woche für Woche</title>
+<meta name="description" content="Running Dashboard ist ein persönliches Lauf-Dashboard: Es holt jeden Lauf von Strava und zeigt die Trainingswochen, das Jahr und die Bestzeiten. Running Dashboard is a personal running dashboard: it fetches every run from Strava and shows the training weeks, the year and the best times.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<link rel="modulepreload" href="vendor/three.core.min.js">
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="scene.js">
+<script>try{document.documentElement.lang=localStorage.lang||(navigator.language.startsWith("de")?"de":"en")}catch(e){}</script>
+<script src="boot.js"></script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="nav">
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="26" height="26">Running Dashboard</a>
+  <nav>
+    <a href="#top"><span lang="de">Ein Lauf</span><span lang="en">One run</span></a>
+    <a href="#mehr"><span lang="de">Mehr</span><span lang="en">More</span></a>
+    <a href="#zahlen"><span lang="de">Zahlen</span><span lang="en">Numbers</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-lang="de">DE</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+  <a class="btn quiet" data-link="demo" href="https://stefansimanek.at/demos/laufen">Demo</a>
+</header>
+
+<main id="top">
+<section class="pin" data-pin>
+  <div class="stage">
+    <div class="copy">
+      <h1><span lang="de">Ein Lauf, und was aus ihm wird.</span><span lang="en">One run, and what becomes of it.</span></h1>
+      <p class="lede">
+        <span lang="de">Running Dashboard ist mein eigenes Lauf-Dashboard. Es holt jeden Lauf von Strava und zeigt, was er für die Woche, das Jahr und die Bestzeiten bedeutet. <i class="live">Scroll weiter und sieh zu.</i></span>
+        <span lang="en">Running Dashboard is my own running dashboard. It fetches every run from Strava and shows what it means for the week, the year and the best times. <i class="live">Scroll on and watch.</i></span>
+      </p>
+      <ol class="steps" data-steps>
+        <li>
+          <b class="n">1</b>
+          <div>
+            <h2><span lang="de">Der Lauf</span><span lang="en">The run</span></h2>
+            <p><span lang="de">Ein Freitagabend, 5,11 km in 25:28. Jede Säule ist ein Kilometer: je höher, desto schneller.</span><span lang="en">A Friday evening, 5.11 km in 25:28. Each column is one kilometre: the taller, the faster.</span></p>
+          </div>
+        </li>
+        <li>
+          <b class="n">2</b>
+          <div>
+            <h2><span lang="de">Die Woche</span><span lang="en">The week</span></h2>
+            <p><span lang="de">Der Lauf wird zu einer Säule seiner Trainingswoche. Mit dem Lauf vom Mittwoch sind es 15,1 km.</span><span lang="en">The run becomes one column of its training week. With Wednesday’s run that makes 15.1 km.</span></p>
+          </div>
+        </li>
+        <li>
+          <b class="n">3</b>
+          <div>
+            <h2><span lang="de">Das Jahr</span><span lang="en">The year</span></h2>
+            <p><span lang="de">Die Woche wird zu einer von 52. Zusammen ergeben sie 1 547 km, das Jahresziel von 1 500 km ist geschafft.</span><span lang="en">The week becomes one of 52. Together they make 1,547 km, and the yearly goal of 1,500 km is met.</span></p>
+          </div>
+        </li>
+        <li>
+          <b class="n">4</b>
+          <div>
+            <h2><span lang="de">Die Bestzeit</span><span lang="en">The best time</span></h2>
+            <p><span lang="de">Die 5 Kilometer in diesem Lauf waren meine schnellsten bisher: 24:52. Links davon stehen die sieben Bestzeiten davor.</span><span lang="en">The 5 kilometres in that run were my fastest so far: 24:52. To its left stand the seven best times before it.</span></p>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <figure class="show">
+      <div class="app" data-app>
+        <!-- Four pictures in the app's look (frontend/src/styles.scss) and with its labels (frontend/src/app/shared/de.ts).
+             The numbers are the app's; the columns are drawn for this page by script: flat here, in 3D over it. -->
+        <div class="cap">
+          <b class="n">1</b>
+          <div>
+            <h2><span lang="de">Der Lauf</span><span lang="en">The run</span></h2>
+            <p><span lang="de">Ein Freitagabend, 5,11 km in 25:28. Jede Säule ist ein Kilometer: je höher, desto schneller.</span><span lang="en">A Friday evening, 5.11 km in 25:28. Each column is one kilometre: the taller, the faster.</span></p>
+          </div>
+        </div>
+        <div class="view on" data-view="run">
+          <p class="crumb"><img src="favicon.svg" alt="" width="22" height="22"><span lang="de">Aktivitäten</span><span lang="en">Activities</span><i>/</i><b><span lang="de">Lauf</span><span lang="en">Run</span></b></p>
+          <div class="card plot">
+            <h3><span lang="de">Pace pro km</span><span lang="en">Pace per km</span></h3>
+            <span class="hint">↑ <span lang="de">Schneller</span><span lang="en">Faster</span></span>
+            <span class="chart" data-chart><canvas class="flat" data-flat="run" width="1240" height="880"></canvas></span>
+          </div>
+          <div class="side">
+            <div class="card">
+              <p class="eyebrow"><span lang="de">Lauf</span><span lang="en">Run</span></p>
+              <p class="name">Evening Run</p>
+              <p class="meta"><span lang="de">Freitag, 13. November 2026, 18:30</span><span lang="en">Friday, 13 November 2026, 18:30</span></p>
+            </div>
+            <div class="card facts">
+              <p data-row><span><span lang="de">Distanz</span><span lang="en">Distance</span></span><b><span lang="de">5,11</span><span lang="en">5.11</span> <small>km</small></b></p>
+              <p data-row><span><span lang="de">Bewegungszeit</span><span lang="en">Moving Time</span></span><b>25:28</b></p>
+              <p data-row><span>Pace</span><b>4:59 <small>/km</small></b></p>
+              <p data-row><span><span lang="de">Kadenz</span><span lang="en">Cadence</span></span><b>159 <small>spm</small></b></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cap">
+          <b class="n">2</b>
+          <div>
+            <h2><span lang="de">Die Woche</span><span lang="en">The week</span></h2>
+            <p><span lang="de">Der Lauf wird zu einer Säule seiner Trainingswoche. Mit dem Lauf vom Mittwoch sind es 15,1 km.</span><span lang="en">The run becomes one column of its training week. With Wednesday’s run that makes 15.1 km.</span></p>
+          </div>
+        </div>
+        <div class="view" data-view="week">
+          <p class="crumb"><img src="favicon.svg" alt="" width="22" height="22"><b>Training</b></p>
+          <div class="card plot">
+            <h3><span lang="de">Distanz pro Tag</span><span lang="en">Distance per day</span></h3>
+            <span class="hint">km</span>
+            <span class="chart" data-chart><canvas class="flat" data-flat="week" width="1240" height="880"></canvas></span>
+          </div>
+          <div class="side">
+            <div class="card">
+              <p class="eyebrow"><span lang="de">Trainingswoche</span><span lang="en">Training Week</span></p>
+              <p class="name"><span lang="de">9.–15. November</span><span lang="en">9–15 November</span></p>
+              <p class="meta"><span lang="de">Montag bis Sonntag</span><span lang="en">Monday to Sunday</span></p>
+            </div>
+            <div class="card facts">
+              <p data-row><span><span lang="de">Läufe</span><span lang="en">Runs</span></span><b>2</b></p>
+              <p data-row><span><span lang="de">Distanz</span><span lang="en">Distance</span></span><b><span lang="de">15,1</span><span lang="en">15.1</span> <small>km</small></b></p>
+              <p data-row><span><span lang="de">Bewegungszeit</span><span lang="en">Moving Time</span></span><b>1:32:59</b></p>
+              <p data-row><span>Long Run</span><b><span lang="de">10,0</span><span lang="en">10.0</span> <small>km</small></b></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cap">
+          <b class="n">3</b>
+          <div>
+            <h2><span lang="de">Das Jahr</span><span lang="en">The year</span></h2>
+            <p><span lang="de">Die Woche wird zu einer von 52. Zusammen ergeben sie 1 547 km, das Jahresziel von 1 500 km ist geschafft.</span><span lang="en">The week becomes one of 52. Together they make 1,547 km, and the yearly goal of 1,500 km is met.</span></p>
+          </div>
+        </div>
+        <div class="view" data-view="year">
+          <p class="crumb"><img src="favicon.svg" alt="" width="22" height="22"><b><span lang="de">Übersicht</span><span lang="en">Overview</span></b></p>
+          <div class="card plot">
+            <h3><span lang="de">Distanz pro Trainingswoche</span><span lang="en">Distance per Training Week</span></h3>
+            <span class="hint">2026 · km</span>
+            <span class="chart" data-chart><canvas class="flat" data-flat="year" width="1240" height="880"></canvas></span>
+          </div>
+          <div class="side">
+            <div class="card goal">
+              <h3><span lang="de">Ziel</span><span lang="en">Goal</span> 2026</h3>
+              <p class="sum"><b data-km><span lang="de">1 547</span><span lang="en">1,547</span></b>/ <span lang="de">1 500</span><span lang="en">1,500</span> km<span class="pct"><span data-pct>103</span> %</span></p>
+              <div class="track" data-goal></div>
+              <p class="state"><span lang="de">Ziel erreicht</span><span lang="en">Goal reached</span></p>
+            </div>
+            <div class="card facts">
+              <p data-row><span><span lang="de">Läufe</span><span lang="en">Runs</span></span><b>169</b></p>
+              <p data-row><span><span lang="de">Größte Trainingswoche</span><span lang="en">Biggest Training Week</span></span><b><span lang="de">56,8</span><span lang="en">56.8</span> <small>km</small></b></p>
+              <p data-row><span><span lang="de">Längste Serie</span><span lang="en">Longest Streak</span></span><b>27 <small><span lang="de">Wochen</span><span lang="en">weeks</span></small></b></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cap">
+          <b class="n">4</b>
+          <div>
+            <h2><span lang="de">Die Bestzeit</span><span lang="en">The best time</span></h2>
+            <p><span lang="de">Die 5 Kilometer in diesem Lauf waren meine schnellsten bisher: 24:52. Links davon stehen die sieben Bestzeiten davor.</span><span lang="en">The 5 kilometres in that run were my fastest so far: 24:52. To its left stand the seven best times before it.</span></p>
+          </div>
+        </div>
+        <div class="view" data-view="best">
+          <p class="crumb"><img src="favicon.svg" alt="" width="22" height="22"><b><span lang="de">Rekorde</span><span lang="en">Records</span></b></p>
+          <div class="card plot">
+            <h3>5K · <span lang="de">Verlauf</span><span lang="en">History</span></h3>
+            <span class="hint">↓ <span lang="de">Schneller</span><span lang="en">Faster</span></span>
+            <span class="chart" data-chart><canvas class="flat" data-flat="best" width="1240" height="880"></canvas></span>
+          </div>
+          <div class="side">
+            <div class="card best">
+              <h3>5K <span class="pb"><span lang="de">Neue PB</span><span lang="en">New PB</span></span></h3>
+              <p class="time">24:52</p>
+            </div>
+            <div class="card facts">
+              <p data-row><span>Pace</span><b>4:58 <small>/km</small></b></p>
+              <p data-row><span><span lang="de">Aufgestellt</span><span lang="en">Set</span></span><b><span lang="de">13. Nov. 2026</span><span lang="en">13 Nov 2026</span></b></p>
+              <p data-row><span><span lang="de">Lauf</span><span lang="en">Run</span></span><b>Evening Run</b></p>
+              <p data-row><span><span lang="de">Verbesserungen</span><span lang="en">Improvements</span></span><b data-better>7</b></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption class="file" data-file aria-live="off"></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="mehr" class="sec more">
+  <div class="intro">
+    <h2><span lang="de">Strava zeichnet auf. Das Dashboard ordnet ein.</span><span lang="en">Strava records. The dashboard puts it in order.</span></h2>
+    <p>
+      <span lang="de">Jede Seite beantwortet eine Frage, die ich mir nach dem Laufen stelle.</span>
+      <span lang="en">Every page answers a question I ask myself after running.</span>
+    </p>
+  </div>
+  <dl class="views">
+    <div><dt>Training</dt><dd><span lang="de">Die Trainingswochen bis zum Zielrennen, Woche für Woche bis zur Rennwoche.</span><span lang="en">The training weeks up to the goal race, week by week until race week.</span></dd></div>
+    <div><dt><span lang="de">Kalender</span><span lang="en">Calendar</span></dt><dd><span lang="de">Jeder Tag mit seinen Läufen, dazu Radfahrten, Schwimmen und Pausen.</span><span lang="en">Every day with its runs, plus rides, swims and breaks.</span></dd></div>
+    <div><dt><span lang="de">Rekorde</span><span lang="en">Records</span></dt><dd><span lang="de">Die schnellste Zeit für jede Distanz von 400 m bis zum Marathon, mit jeder Verbesserung.</span><span lang="en">The fastest time for every distance from 400 m to the marathon, with every improvement.</span></dd></div>
+    <div><dt>Fitness</dt><dd><span lang="de">Fitness und Ermüdung Tag für Tag, und die Form als Abstand dazwischen.</span><span lang="en">Fitness and fatigue day by day, and form as the gap between them.</span></dd></div>
+    <div><dt><span lang="de">Schuhe</span><span lang="en">Shoes</span></dt><dd><span lang="de">Wie viele Kilometer jedes Paar schon gelaufen ist.</span><span lang="en">How many kilometres each pair has already run.</span></dd></div>
+    <div><dt><span lang="de">Jahresrückblick</span><span lang="en">Year in Review</span></dt><dd><span lang="de">Das Jahr auf einer Seite: der längste Lauf, die größte Woche, die neuen Bestleistungen.</span><span lang="en">The year on one page: the longest run, the biggest week, the new personal bests.</span></dd></div>
+  </dl>
+</section>
+
+<section id="zahlen" class="sec score">
+  <div class="intro">
+    <h2><span lang="de">Drei Jahre, 410 Läufe.</span><span lang="en">Three years, 410 runs.</span></h2>
+    <p>
+      <span lang="de">Zusammen 3 234 km und 365 Stunden in Bewegung. 2026 kamen die ersten 42,2 km am Stück dazu.</span>
+      <span lang="en">3,234 km in all and 365 hours of moving. In 2026 the first 42.2 km in one go joined them.</span>
+    </p>
+  </div>
+  <div class="card years" role="img" aria-label="Running Dashboard, Nach Jahr / By year: 2026 169 Läufe 1547 km, 2025 148 Läufe 1001 km, 2024 93 Läufe 687 km">
+    <h3><span><span lang="de">Jahr</span><span lang="en">Year</span></span><span></span><span class="num"><span lang="de">Läufe</span><span lang="en">Runs</span></span><span class="num"><span lang="de">Distanz</span><span lang="en">Distance</span></span></h3>
+    <p><b>2026</b><span class="bar w100"></span><span class="num">169</span><span class="num"><span lang="de">1 547</span><span lang="en">1,547</span> <small>km</small></span></p>
+    <p><b>2025</b><span class="bar w65"></span><span class="num">148</span><span class="num"><span lang="de">1 001</span><span lang="en">1,001</span> <small>km</small></span></p>
+    <p><b>2024</b><span class="bar w44"></span><span class="num">93</span><span class="num">687 <small>km</small></span></p>
+  </div>
+</section>
+
+<section class="sec close">
+  <span class="chart end" data-end><canvas class="flat" data-flat="end" width="1240" height="880"></canvas></span>
+  <div>
+    <h2><span lang="de">Sieh dir meine Läufe an.</span><span lang="en">Look through my runs.</span></h2>
+    <p>
+      <span lang="de">Die echte App ist mit meinem Strava-Konto verbunden. Im Browser liegt eine Demo mit einer Aufzeichnung meiner Läufe, ohne Strecken und Herzfrequenz.</span>
+      <span lang="en">The real app is connected to my Strava account. In the browser there is a demo with a recording of my runs, without routes or heart rates.</span>
+    </p>
+    <div class="cta">
+      <a class="btn primary" data-link="demo" href="https://stefansimanek.at/demos/laufen"><span lang="de">Demo öffnen</span><span lang="en">Open the demo</span></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="26" height="26">Running Dashboard</a>
+  <p>
+    <span lang="de">Die Zahlen stammen aus meinen eigenen Läufen. Strecken, Orte und Herzfrequenz fehlen, das Datum ist um 14 Tage verschoben.</span>
+    <span lang="en">The figures come from my own runs. Routes, places and heart rates are left out, and dates are moved by 14 days.</span>
+  </p>
+  <nav>
+    <a data-legal href="https://stefansimanek.at/de/impressum"><span lang="de">Impressum</span><span lang="en">Legal notice</span></a>
+    <a data-legal href="https://stefansimanek.at/de/datenschutz"><span lang="de">Datenschutz</span><span lang="en">Privacy</span></a>
+  </nav>
+</footer>
+
+<script type="module" src="site.js"></script>
+</body>
+</html>
