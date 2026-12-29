@@ -486,8 +486,20 @@ html:not(.still) .cap {
   height: 100%;
 }
 
+/* The 3D picture fades in over the flat one, which then fades out beneath it: the handover is never a jump. */
+#gl {
+  opacity: 0;
+}
+
+.lit #gl {
+  opacity: 1;
+  transition: opacity .5s;
+}
+
 .lit .flat {
   visibility: hidden;
+  opacity: 0;
+  transition: opacity .3s .5s, visibility 0s .8s;
 }
 
 .side {

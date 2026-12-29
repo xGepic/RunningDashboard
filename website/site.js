@@ -20,7 +20,7 @@ export function scenes(p) {
   const span = ([a, b]) => b > a ? clamp((p - a) / (b - a)) : 1;
   const grow = span(GROW[i]);
   return {
-    view: VIEWS[i], i, step: at - 1, tilt: 1 - sstep(.02, .1, p),
+    view: VIEWS[i], i, step: at - 1,
     grow, fold: i < 3 ? span(FOLD[i]) : 0,
     rows: Math.floor((i ? grow : clamp((p - .1) / .12)) * 4 + 1e-9)   // the numbers beside the chart come in one by one
   };
@@ -105,7 +105,7 @@ if (location.hostname === 'localhost') {
   const sum = a => a.reduce((x, y) => x + y, 0), week = anchor('week');
   console.assert(Math.abs(sum(WEEK.days) - YEAR.weeks[YEAR.at]) < 1 && Math.abs(WEEK.days[4] - RUN.distance) < 1, 'the Run is the week\'s Friday, and the week is the year\'s column');
   console.assert(BEST.steps.at(-1)[1] === 1492 && BEST.steps.at(-1)[0] === RUN.start.slice(0, 7), 'the last best time is this Run\'s');
-  console.assert(scenes(0).view === 'run' && scenes(0).tilt === 1 && scenes(.2).rows === 3, 'the story starts with the Run and its numbers');
+  console.assert(scenes(0).view === 'run' && scenes(0).grow === 1 && scenes(.2).rows === 3, 'the story starts with the Run and its numbers');
   console.assert(scenes(.3).view === 'week' && scenes(.3).grow === 0 && scenes(.299).fold > .98, 'the Run has gathered when the week starts');
   console.assert(columns('run', { fold: 1, into: week }).every(c => Math.abs(c.x - week.x) + Math.abs(c.w - week.w) + Math.abs(c.h - week.h) < 1e-6), 'the gathered Run is the week\'s Friday column');
   console.assert(scenes(1).view === 'best' && scenes(1).grow === 1 && scenes(1).rows === 4, 'the story ends with the finished best times');

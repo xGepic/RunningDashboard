@@ -43,7 +43,7 @@ export function start({ canvas, frame, colsOf, type }) {
   const box = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - W / 2, y: H / 2 - (r.top + r.height / 2), w: r.width, top: r.top, bottom: r.bottom }; };
   const slots = Object.fromEntries([...document.querySelectorAll('[data-view]')].map(v => [v.dataset.view, v.querySelector('[data-chart]')])), endEl = $('[data-end]');
 
-  let last = performance.now(), cleared = false, key = '', from, time = 1, cur, lean = 1, drawn = '';
+  let last = performance.now(), cleared = false, key = '', from, time = 1, cur, lean = 0, drawn = '';
   renderer.setAnimationLoop(now => {
     const dt = Math.min(Math.max(now - last, 0) / 1000, .1); last = now;   // the first frame's time can lie before the start
     const s = frame(dt), here = box(slots[s.view]), end = box(endEl);
@@ -57,7 +57,7 @@ export function start({ canvas, frame, colsOf, type }) {
     time = Math.min(1, time + dt / FLY);
     const e = sstep(0, 1, time);
     cur = e < 1 ? { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e), w: lerp(from.w, to.w, e) } : { x: to.x, y: to.y, w: to.w };
-    lean += ((toEnd ? .7 : s.tilt) - lean) * (1 - Math.exp(-dt * 6));   // how far the chart is turned: a model on a table at first, nearly face-on while it is read
+    lean += ((toEnd ? .7 : 0) - lean) * (1 - Math.exp(-dt * 6));   // how far the chart is turned: nearly face-on while it is read, where the flat picture was; a model on a table in the closing section
     chart.position.set(cur.x, cur.y + Math.sin(e * Math.PI) * 60, 0); chart.scale.setScalar(cur.w / CW);
     chart.rotation.set(.15 + .4 * lean, .44 * lean, 0);
 
