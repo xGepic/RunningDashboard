@@ -69,7 +69,7 @@
 
 <ng-template #countdown>
   <p class="race">
-    <a routerLink="/training">{{ race().name }}</a>
+    {{ race().name }}
     @if (daysToRace() === 0) {
       · {{ 'Race day' | t }}
     } @else {
