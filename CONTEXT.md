@@ -102,7 +102,7 @@ The longest Streak across all Runs, from the Monday of its first Training Week t
 _Avoid_: Best streak, record streak
 
 **Break**:
-Days the Athlete marked as off, or as easier, for a reason: an Injury, Illness, Holiday or Other, with an optional note (e.g. "Calf strain"). A Break only explains: it is shown on the Calendar, in the weekly charts of the Overview and the Statistics, on the Fitness charts and in the Streak's weeks, but totals, Training Weeks, the Streak, Records and goals count as they would without it. Two Breaks never overlap, and one is at most 366 days long.
+Days the Athlete marked as off, or as easier, for a reason: an Injury, Illness, Holiday or Other, with an optional note (e.g. "Calf strain"). A Break only explains: it is shown on the Calendar, in the weekly charts of the Statistics, on the Fitness charts and in the Streak's weeks, but totals, Training Weeks, the Streak, Records and goals count as they would without it. Two Breaks never overlap, and one is at most 366 days long.
 _Avoid_: Pause, time off, rest period, rest day (that is a planned Plan Day)
 
 **Relative Effort**:

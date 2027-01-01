@@ -463,7 +463,6 @@
       intro: 'The Overview as the example; every page loads its data the same way. While a sync runs, the app asks for its status every 2 seconds and reloads the open page whenever more activities are stored, so a first import fills the pages as it goes.',
       participants: [
         ['page', 'Overview page', 'overview/, httpResource', 'frontend'],
-        ['echarts', 'ECharts', 'loaded on first use', 'frontend'],
         ['syncstate', 'SyncState', 'sync/', 'frontend'],
         ['api', 'Backend', 'Overview/, Sync/', 'backend'],
         ['db', 'Database', 'AppDbContext', 'data'],
@@ -473,7 +472,6 @@
         ['msg', 'api', 'db', 'every Run\'s date, distance, Moving Time, elevation;\nRides\' and Swims\' Moving Time; the Yearly and Weekly Time Goal'],
         ['msg', 'api', 'api', 'totals, years, Training Weeks, the current week, month and year,\nStreak and its start, this week\'s Training Time, the latest Runs'],
         ['msg', 'api', 'page', 'JSON', 'reply'],
-        ['msg', 'page', 'echarts', 'weekly distance chart of the last 12 weeks'],
         ['group', 'loop', 'every 2 seconds, while the last status says a sync runs'],
         ['msg', 'syncstate', 'api', 'GET /api/sync', 'http'],
         ['msg', 'api', 'db', 'how many Runs, detailed Runs, Rides and Swims; the sync state'],
