@@ -1,13 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { addDays, localDate } from '../shared/dates';
+import { Component, ElementRef, Injector, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { fieldErrorsOf } from '../shared/field-errors';
-import { unitName } from '../shared/format';
-import { LocalDate, Translate, t } from '../shared/language';
-import { Units } from '../shared/units';
+import { Translate, t } from '../shared/language';
 import { GoalRace } from './goal-race';
-import { DayKind, PlanDay, TrainingPlan, TrainingPlanRequest, dayKinds, emptyWeek, hasRun } from './training-plan';
+import { TrainingPlan, TrainingPlanRequest, emptyWeek } from './training-plan';
 
 /** Where a day is in a plan: the indexes of its Phase, its week in that Phase, and the day from Monday. */
 export interface DayPlace {
@@ -27,19 +23,18 @@ interface PhaseRow {
 }
 
 /**
- * The dialogs that change a Goal Race's Training Plan: one for a Plan Day, one for its Phases, which also creates a
- * plan, takes one from a file and deletes it. Every change saves the plan whole, as does swapping two of its days.
+ * The dialog that changes a Goal Race's Training Plan: its Phases, and it takes a plan from a file, which is how a race
+ * gets one, and deletes it. A plan's days come from its file; two of them can be swapped. Every change saves the plan whole.
  */
 @Component({
   selector: 'app-training-plan-editor',
-  imports: [LocalDate, ReactiveFormsModule, Translate],
+  imports: [Translate],
   templateUrl: './training-plan-editor.html',
   styleUrl: './training-plan-editor.scss',
 })
 export class TrainingPlanEditor {
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
-  protected readonly units = inject(Units);
 
   readonly race = input.required<GoalRace>();
   /** Null while the race has no plan. */
@@ -49,59 +44,19 @@ export class TrainingPlanEditor {
   readonly saved = output<TrainingPlan>();
   readonly removed = output<void>();
 
-  protected readonly dayKinds = dayKinds;
-  protected readonly hasRun = hasRun;
-
-  /** The day being edited; null while its dialog is closed. */
-  protected readonly place = signal<DayPlace | null>(null);
   /** The Phases as typed; null while their dialog is closed. */
   protected readonly structure = signal<{ phases: PhaseRow[] } | null>(null);
-  /** What kept the open dialog from saving. */
+  /** What kept the dialog from saving. */
   protected readonly errors = signal<string[]>([]);
   protected readonly saving = signal(false);
 
-  private readonly formBuilder = inject(NonNullableFormBuilder);
-
-  protected readonly dayForm = this.formBuilder.group({
-    kind: this.formBuilder.control<DayKind>('rest'),
-    title: '',
-    note: '',
-    /** In the Distance Unit; empty for none. */
-    distance: '',
-  });
-
-  private readonly dayDialog = viewChild.required<ElementRef<HTMLDialogElement>>('dayDialog');
   private readonly structureDialog = viewChild.required<ElementRef<HTMLDialogElement>>('structureDialog');
 
-  /** The week of the day being edited, and the day's date. */
-  protected readonly editedDay = computed(() => {
-    const place = this.place();
-    const week = place && this.plan()?.phases[place.phase]?.weeks[place.week];
-    return place && week ? { week, date: addDays(localDate(week.start), place.day), day: week.days[place.day] } : null;
-  });
-
-  /** Opens the dialog on the day at `place`. */
-  editDay(place: DayPlace): void {
-    const day = this.plan()!.phases[place.phase].weeks[place.week].days[place.day];
-    this.dayForm.setValue({
-      kind: day.kind,
-      title: day.title ?? '',
-      note: day.note ?? '',
-      distance: day.distance === null ? '' : this.units.inputValue(day.distance),
-    });
-    this.errors.set([]);
-    this.place.set(place);
-    // Opened once the form is in it, so its first field gets the focus.
-    afterNextRender(() => this.dayDialog().nativeElement.showModal(), { injector: this.injector });
-  }
-
-  /** Opens the dialog on the plan's Phases; without a plan, on one Phase as long as the race's own Training Block. */
+  /** Opens the dialog on the plan's Phases; without a plan there are none, and the dialog takes one from a file. */
   editStructure(): void {
     const plan = this.plan();
     this.structure.set({
-      phases: plan
-        ? plan.phases.map((phase, from) => ({ name: phase.name, note: phase.note ?? '', weeks: phase.weeks.length, from }))
-        : [{ name: t('Phase {number}', { number: 1 }), note: '', weeks: this.race().trainingBlockWeeks, from: null }],
+      phases: plan?.phases.map((phase, from) => ({ name: phase.name, note: phase.note ?? '', weeks: phase.weeks.length, from })) ?? [],
     });
     this.errors.set([]);
     afterNextRender(() => this.structureDialog().nativeElement.showModal(), { injector: this.injector });
@@ -129,38 +84,14 @@ export class TrainingPlanEditor {
   }
 
   protected close(): void {
-    this.place.set(null);
     this.structure.set(null);
     this.errors.set([]);
-    this.dayDialog().nativeElement.close();
     this.structureDialog().nativeElement.close();
   }
 
   /** Closed with Esc: the edit is dropped, as with Cancel. */
   protected dialogClosed(): void {
-    if (this.place() !== null || this.structure() !== null) this.close();
-  }
-
-  protected saveDay(): void {
-    const place = this.place()!;
-    const plan = this.plan()!;
-    const value = this.dayForm.getRawValue();
-    const typed = hasRun(value.kind) ? value.distance.trim() : '';
-    // A distance saved as it was keeps its metres, though the field shows it rounded.
-    const distance = typed === '' ? null : this.units.parse(typed, plan.phases[place.phase].weeks[place.week].days[place.day].distance);
-    if (typed !== '' && distance === null) {
-      this.errors.set([t('Enter the distance in {unit}, e.g. {example}.', { unit: unitName(this.units.unit()), example: '8' })]);
-      return;
-    }
-
-    const day: PlanDay = { kind: value.kind, title: value.title.trim() || null, note: value.note.trim() || null, distance };
-    this.put({
-      phases: plan.phases.map((phase, p) =>
-        p !== place.phase
-          ? phase
-          : { ...phase, weeks: phase.weeks.map((week, w) => (w !== place.week ? week : { days: week.days.map((d, i) => (i === place.day ? day : d)) })) },
-      ),
-    });
+    if (this.structure() !== null) this.close();
   }
 
   /**

@@ -1,93 +1,48 @@
-<!-- Editing happens in modals; Esc or Cancel closes one without saving. -->
-<dialog #dayDialog class="edit-dialog" aria-labelledby="plan-day-title" (close)="dialogClosed()">
-  @if (editedDay(); as edited) {
-    <section class="card form-card">
-      <div class="card-header">
-        <div class="titles">
-          <h2 class="card-title" id="plan-day-title">{{ edited.date | date: 'EEEE d MMMM y' }}</h2>
-          <p class="card-sub">{{ 'Week {week} of the Training Plan' | t: { week: edited.week.number } }}</p>
-        </div>
-      </div>
-      <form class="plan-form" [formGroup]="dayForm" (ngSubmit)="saveDay()" novalidate>
-        <label class="field">
-          {{ 'Kind' | t }}
-          <select formControlName="kind">
-            @for (option of dayKinds; track option.kind) {
-              <option [value]="option.kind">{{ option.name }}</option>
-            }
-          </select>
-        </label>
-
-        @if (hasRun(dayForm.controls.kind.value)) {
-          <label class="field">
-            <span>{{ 'Distance' | t }} ({{ units.unit() }}) <span class="optional">{{ '(optional)' | t }}</span></span>
-            <input class="mono" formControlName="distance" inputmode="decimal" />
-          </label>
-        }
-
-        <label class="field wide">
-          <span>{{ 'Title' | t }} <span class="optional">{{ '(optional)' | t }}</span></span>
-          <input formControlName="title" maxlength="100" [placeholder]="'e.g. 7 km Tempo' | t" />
-        </label>
-
-        <label class="field wide">
-          <span>{{ 'Details' | t }} <span class="optional">{{ '(optional)' | t }}</span></span>
-          <input formControlName="note" maxlength="300" [placeholder]="'e.g. 2 km warm-up, 3×5 min, 2 km cool-down' | t" />
-        </label>
-
-        @for (error of errors(); track error) {
-          <p class="error" role="alert">{{ error }}</p>
-        }
-
-        <div class="actions">
-          <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ 'Save' | t }}</button>
-          <button type="button" class="btn" (click)="close()">{{ 'Cancel' | t }}</button>
-        </div>
-      </form>
-    </section>
-  }
-</dialog>
-
+<!-- Editing happens in a modal; Esc or Cancel closes it without saving. -->
 <dialog #structureDialog class="edit-dialog" aria-labelledby="plan-structure-title" (close)="dialogClosed()">
   @if (structure(); as structure) {
     <section class="card form-card">
       <div class="card-header">
         <div class="titles">
           <h2 class="card-title" id="plan-structure-title">{{ plan() ? ('Edit Training Plan' | t) : ('Create Training Plan' | t) }}</h2>
-          <p class="card-sub">{{ 'The Phases follow each other up to the Race Week. Each day is planned on the page itself.' | t }}</p>
+          <p class="card-sub">{{ (plan() ? 'The Phases follow each other up to the Race Week. Their days come from the plan file.' : 'A Training Plan comes from a plan file. Its days can then be swapped on the page.') | t }}</p>
         </div>
       </div>
       <form class="plan-form" (submit)="saveStructure($event)" novalidate>
-        <fieldset class="rows">
-          <legend>{{ 'Phases' | t }}</legend>
-          @for (phase of structure.phases; track $index) {
-            <div class="row">
-              <label class="field">
-                {{ 'Name' | t }}
-                <input #name [value]="phase.name" (input)="setPhase($index, { name: name.value })" maxlength="100" required />
-              </label>
-              <label class="field grow">
-                <span>{{ 'Note' | t }} <span class="optional">{{ '(optional)' | t }}</span></span>
-                <input #note [value]="phase.note" (input)="setPhase($index, { note: note.value })" maxlength="300" />
-              </label>
-              <label class="field narrow">
-                {{ 'Weeks' | t }}
-                <input #weeks type="number" min="1" step="1" [value]="phase.weeks" (input)="setPhase($index, { weeks: weeks.valueAsNumber })" required />
-              </label>
-              <button type="button" class="link danger" [disabled]="structure.phases.length === 1" (click)="removePhase($index)">{{ 'Remove' | t }}</button>
-            </div>
-          }
-          <button type="button" class="link add" (click)="addPhase()">{{ 'Add Phase' | t }}</button>
-        </fieldset>
+        @if (plan()) {
+          <fieldset class="rows">
+            <legend>{{ 'Phases' | t }}</legend>
+            @for (phase of structure.phases; track $index) {
+              <div class="row">
+                <label class="field">
+                  {{ 'Name' | t }}
+                  <input #name [value]="phase.name" (input)="setPhase($index, { name: name.value })" maxlength="100" required />
+                </label>
+                <label class="field grow">
+                  <span>{{ 'Note' | t }} <span class="optional">{{ '(optional)' | t }}</span></span>
+                  <input #note [value]="phase.note" (input)="setPhase($index, { note: note.value })" maxlength="300" />
+                </label>
+                <label class="field narrow">
+                  {{ 'Weeks' | t }}
+                  <input #weeks type="number" min="1" step="1" [value]="phase.weeks" (input)="setPhase($index, { weeks: weeks.valueAsNumber })" required />
+                </label>
+                <button type="button" class="link danger" [disabled]="structure.phases.length === 1" (click)="removePhase($index)">{{ 'Remove' | t }}</button>
+              </div>
+            }
+            <button type="button" class="link add" (click)="addPhase()">{{ 'Add Phase' | t }}</button>
+          </fieldset>
+        }
 
         @for (error of errors(); track error) {
           <p class="error" role="alert">{{ error }}</p>
         }
 
         <div class="actions">
-          <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ plan() ? ('Save' | t) : ('Create Training Plan' | t) }}</button>
+          @if (plan()) {
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ 'Save' | t }}</button>
+          }
           <button type="button" class="btn" (click)="close()">{{ 'Cancel' | t }}</button>
-          <label class="btn import">
+          <label class="btn import" [class.btn-primary]="!plan()">
             {{ 'Import from file…' | t }}
             <input #file type="file" class="visually-hidden" accept=".json,application/json" (change)="importFile(file)" />
           </label>

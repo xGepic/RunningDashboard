@@ -26,7 +26,7 @@ const plan: TrainingPlan = {
       weeks: [{
         number: 1, start: '2027-05-10', end: '2027-05-16', status: 'current', plannedDistance: 19000, actualDistance: 5200,
         days: [
-          rested, { kind: 'easy', title: '5 km easy', note: '+ 4 strides', distance: 5000, runId: 7, done: true }, rest, rest,
+          rested, { kind: 'easy', title: '5 km easy', note: '+ 4 strides', distance: 5000, runId: 7, runName: 'Morning Run', runDistance: 5230, done: true }, rest, rest,
           { kind: 'swim', title: null, note: '30–45 min', distance: null }, rest, { kind: 'long', title: '14 km Long Run', note: null, distance: 14000 },
         ],
       }],
@@ -103,7 +103,7 @@ describe('TrainingPlanPage', () => {
       ['Planned distance per week', 'Phase 1 · Base', 'Phase 2 · Taper', 'Goal Races']);
     // A cell's parts are elements of their own, so their texts run together here.
     // Monday was rested and Tuesday had its Run, so both are done.
-    expect(cells(element, 1)).toEqual(['W110 May – 16 May', 'Rest✓', '5 km easy+ 4 strides✓', 'Rest', 'Rest', 'Swimming30–45 min', 'Rest', '14 km Long Run', '19 km', '5.2 km']);
+    expect(cells(element, 1)).toEqual(['W110 May – 16 May', 'Rest✓', '5 km easy+ 4 stridesMorning Run5.2 km✓', 'Rest', 'Rest', 'Swimming30–45 min', 'Rest', '14 km Long Run', '19 km', '5.2 km']);
     expect(row(element, 1).getAttribute('aria-current')).toBe('date');
     expect(row(element, 1).querySelector('.kind-long')!.textContent).toContain('14 km Long Run');
     // The Goal Race itself stands apart from the rest of its week, which has not begun.
@@ -121,7 +121,8 @@ describe('TrainingPlanPage', () => {
     // Of the 19 km + 57.2 km planned, and of the 2 + 4 days with a Run.
     expect(texts('.subtitle')[1]).toBe('Week 1 of 2 · 5 km of 76 km run · 1 of 6 Runs done');
     expect(texts('.card-header > .card-sub')).toEqual(['5 km of 19 km run · 1 of 2 Runs done', '0 km of 57 km run · 0 of 4 Runs done']);
-    expect([...element.querySelectorAll('a.done')].map((tick) => tick.getAttribute('href'))).toEqual(['/runs/7']);
+    // Only the day with a Run is a link; the others lead nowhere.
+    expect([...row(element, 1).querySelectorAll('.day a')].map((day) => day.getAttribute('href'))).toEqual([null, '/runs/7', null, null, null, null, null]);
   });
 
   it('shows the week of a clicked column', async () => {
@@ -135,49 +136,9 @@ describe('TrainingPlanPage', () => {
     expect([row(element, 1).classList.contains('shown'), row(element, 2).classList.contains('shown')]).toEqual([false, true]);
   });
 
-  it('saves the whole plan when a day is changed', async () => {
-    const { element, fixture, http } = await render();
-
-    row(element, 1).querySelectorAll<HTMLButtonElement>('.day button')[3].click();
-    await fixture.whenStable();
-    const dialog = element.querySelector('dialog[open]')!;
-    expect(dialog.querySelector('.card-title')!.textContent).toBe('Thursday 13 May 2027');
-    const fill = (name: string, value: string) => {
-      const input = dialog.querySelector<HTMLInputElement | HTMLSelectElement>(`[formControlName=${name}]`)!;
-      input.value = value;
-      input.dispatchEvent(new Event(input instanceof HTMLSelectElement ? 'change' : 'input'));
-      fixture.detectChanges();
-    };
-    fill('kind', 'quality');
-    fill('title', '8 km Tempo');
-    fill('distance', '8');
-    dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
-
-    const request = http.expectOne({ method: 'PUT', url: planUrl });
-    const sent = request.request.body as TrainingPlan;
-    expect(sent.phases[0].weeks[0].days[3]).toEqual({ kind: 'quality', title: '8 km Tempo', note: null, distance: 8000 });
-    expect(sent.phases[0].weeks[0].days[6]).toEqual(plan.phases[0].weeks[0].days[6]);
-    expect(sent.phases[1].weeks[0].days).toEqual(plan.phases[1].weeks[0].days);
-
-    const saved = structuredClone(plan);
-    saved.phases[0].weeks[0] = { ...saved.phases[0].weeks[0], plannedDistance: 27000, days: sent.phases[0].weeks[0].days };
-    request.flush(saved);
-    // With the plan's length the race's Training Block may have changed.
-    await new Promise((resolve) => setTimeout(resolve));
-    fixture.detectChanges();
-    // As a real answer is: the same race in a new object. The plan just saved stays, and is not asked for again.
-    http.expectOne('/api/goal-races').flush([{ ...race }]);
-    await new Promise((resolve) => setTimeout(resolve));
-    fixture.detectChanges();
-    http.expectNone(planUrl);
-    expect(element.querySelector('dialog[open]')).toBeNull();
-    expect(cells(element, 1)[4]).toBe('8 km Tempo');
-    expect(cells(element, 1)[8]).toBe('27 km');
-  });
-
   it('swaps two days when one is dragged onto the other, also across weeks', async () => {
     const { element, fixture, http } = await render();
-    const day = (week: number, index: number) => row(element, week).querySelectorAll<HTMLButtonElement>('.day button')[index];
+    const day = (week: number, index: number) => row(element, week).querySelectorAll<HTMLAnchorElement>('.day a')[index];
 
     // Sunday's Long Run of week 1, onto Tuesday's 7 km of week 2.
     day(1, 6).dispatchEvent(new Event('dragstart'));
@@ -187,14 +148,28 @@ describe('TrainingPlanPage', () => {
     expect([over.defaultPrevented, day(1, 6).classList.contains('dragged'), day(2, 1).classList.contains('drop')]).toEqual([true, true, true]);
     day(2, 1).dispatchEvent(new Event('drop'));
 
-    const sent = http.expectOne({ method: 'PUT', url: planUrl }).request.body as TrainingPlan;
+    const request = http.expectOne({ method: 'PUT', url: planUrl });
+    const sent = request.request.body as TrainingPlan;
     expect([sent.phases[0].weeks[0].days[6].title, sent.phases[1].weeks[0].days[1].title]).toEqual(['7 km with MP', '14 km Long Run']);
     expect(sent.phases[0].weeks[0].days.slice(0, 6)).toEqual(plan.phases[0].weeks[0].days.slice(0, 6));
+
+    const saved = structuredClone(plan);
+    saved.phases[0].weeks[0] = { ...saved.phases[0].weeks[0], plannedDistance: 12000, days: sent.phases[0].weeks[0].days };
+    request.flush(saved);
+    // With the plan's length the race's Training Block may have changed.
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    // As a real answer is: the same race in a new object. The plan just saved stays, and is not asked for again.
+    http.expectOne('/api/goal-races').flush([{ ...race }]);
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    http.expectNone(planUrl);
+    expect(cells(element, 1).slice(7, 9)).toEqual(['7 km with MP', '12 km']);
   });
 
   it('does not let a day be dropped on itself', async () => {
     const { element } = await render();
-    const tuesday = row(element, 1).querySelectorAll<HTMLButtonElement>('.day button')[1];
+    const tuesday = row(element, 1).querySelectorAll<HTMLAnchorElement>('.day a')[1];
 
     tuesday.dispatchEvent(new Event('dragstart'));
     const over = new Event('dragover', { cancelable: true });
@@ -235,18 +210,17 @@ describe('TrainingPlanPage', () => {
       ['Planned distance per week', 'Phase 1 · Base', 'Goal Races']);
   });
 
-  it('offers to create a plan for a Goal Race without one, a Phase as long as its Training Block', async () => {
-    const { element, fixture, http } = await render(null);
+  it('offers to import a plan for a Goal Race without one', async () => {
+    const { element, fixture } = await render(null);
 
     expect(element.querySelector('.empty')!.textContent).toContain('Second marathon has no Training Plan yet.');
     expect(element.querySelector('[role=alert]')).toBeNull();
     [...element.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent!.trim() === 'Create Training Plan')!.click();
     await fixture.whenStable();
     const dialog = element.querySelector('dialog[open]')!;
-    dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
 
-    const sent = http.expectOne({ method: 'PUT', url: planUrl }).request.body as TrainingPlan;
-    expect(sent.phases.map((phase) => [phase.name, phase.weeks.length])).toEqual([['Phase 1', 10]]);
-    expect(sent.phases[0].weeks[0].days).toEqual(Array(7).fill({ kind: 'rest', title: null, note: null, distance: null }));
+    // A plan comes from a file: there are no Phases to type and nothing to save.
+    expect(dialog.querySelector('fieldset')).toBeNull();
+    expect([...dialog.querySelectorAll('.actions .btn')].map((button) => button.textContent!.trim())).toEqual(['Cancel', 'Import from file…']);
   });
 });

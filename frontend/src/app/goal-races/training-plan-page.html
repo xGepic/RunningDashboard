@@ -83,18 +83,24 @@
                   </th>
                   @for (day of week.days; track $index; let d = $index) {
                     <td class="day">
-                      <button type="button" draggable="true" [class]="'kind-' + day.kind" [class.dragged]="isAt(dragged(), p, w, d)" [class.drop]="isAt(dropTarget(), p, w, d)"
-                              [title]="'Click to edit, drag onto another day to swap the two' | t" (click)="editDay({ phase: p, week: w, day: d })"
-                              (dragstart)="dragStart($event, { phase: p, week: w, day: d })" (dragend)="dragEnd()"
-                              (dragover)="dragOver($event, p, w, d)" (dragleave)="dropTarget.set(null)" (drop)="drop($event)">
+                      <!-- A link only with a Run to lead to; without an address it is a box that can be dragged. -->
+                      <a draggable="true" [routerLink]="day.runId ? ['/runs', day.runId] : null" [class]="'kind-' + day.kind"
+                         [class.dragged]="isAt(dragged(), p, w, d)" [class.drop]="isAt(dropTarget(), p, w, d)"
+                         [title]="(day.runId ? 'Show the Run, or drag onto another day to swap the two' : 'Drag onto another day to swap the two') | t"
+                         (dragstart)="dragStart($event, { phase: p, week: w, day: d })" (dragend)="dragEnd()"
+                         (dragover)="dragOver($event, p, w, d)" (dragleave)="dropTarget.set(null)" (drop)="drop($event)">
                         <b>{{ dayTitle(day) }}</b>
                         @if (day.note) {
                           <span>{{ day.note }}</span>
                         }
-                      </button>
-                      @if (day.runId) {
-                        <a class="done" [routerLink]="['/runs', day.runId]" [attr.aria-label]="'Done: show the Run' | t" [title]="'Done: show the Run' | t">✓</a>
-                      } @else if (day.done) {
+                        @if (day.runId) {
+                          <span class="run">
+                            <span class="name">{{ day.runName }}</span>
+                            <span class="mono">{{ units.distance(day.runDistance!, 1) }}</span>
+                          </span>
+                        }
+                      </a>
+                      @if (day.done) {
                         <span class="done" role="img" [attr.aria-label]="'Done' | t">✓</span>
                       }
                     </td>
@@ -116,7 +122,7 @@
     </p>
   } @else if (race() && !loading()) {
     <div class="card empty-card">
-      <p class="empty">{{ '{race} has no Training Plan yet. One can be set up from nothing or imported from a file.' | t: { race: race()!.name } }}</p>
+      <p class="empty">{{ '{race} has no Training Plan yet. One is imported from a plan file.' | t: { race: race()!.name } }}</p>
       <button type="button" class="btn btn-primary" (click)="editStructure()">{{ 'Create Training Plan' | t }}</button>
     </div>
   } @else if (goalRaces.hasValue() && !race()) {

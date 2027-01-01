@@ -17,8 +17,8 @@ import { DayPlace, TrainingPlanEditor } from './training-plan-editor';
 
 /**
  * The Training Plan of the upcoming Goal Race: how far along it is, its distance per week, and each Phase's weeks day by
- * day with the distance planned and run. A day is changed by clicking it and changes places with the one it is dragged
- * onto, and its tick leads to the Run that was on it.
+ * day with the distance planned and run. A day changes places with the one it is dragged onto, and leads to the Run
+ * that was on it.
  * The Goal Races are kept below, where the plan of an earlier one can be picked to look at.
  */
 @Component({
@@ -142,10 +142,6 @@ export class TrainingPlanPage {
     const race = this.race();
     const day = race ? week.days[daysBetween(localDate(week.start), localDate(race.date))] : undefined;
     return day?.kind === 'race' && day.distance ? day : undefined;
-  }
-
-  protected editDay(place: DayPlace): void {
-    this.editor()?.editDay(place);
   }
 
   /** Brings the week of a clicked column into view, and marks it. */
