@@ -311,134 +311,154 @@
   </div>
 
   <script>
-  // [key, column, type]; kind: strava (imported), you (entered), app (bookkeeping).
-  const linked = [
-    { id: 'BestEffort', kind: 'strava', at: [0, 0, 272], columns: [
-      ['PK', 'Id', 'INTEGER'], ['FK', 'RunId', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'ElapsedTime', 'INTEGER']] },
-    { id: 'Split', kind: 'strava', at: [0, 196, 272], columns: [
-      ['PK FK', 'RunId', 'INTEGER'], ['PK', 'Unit', 'TEXT'], ['PK', 'Index', 'INTEGER'], ['', 'Distance', 'REAL'], ['', 'ElapsedTime', 'INTEGER'],
-      ['', 'MovingTime', 'INTEGER'], ['', 'ElevationDifference', 'REAL'], ['', 'HeartRate', 'REAL?'], ['', 'GradeAdjustedSpeed', 'REAL?']] },
-    { id: 'Runs', kind: 'strava', at: [368, 0, 288], columns: [
-      ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'SportType', 'TEXT'], ['', 'ShoeId', 'TEXT?'], ['', 'StartUtc', 'TEXT'],
-      ['', 'StartLocal', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'MovingTime', 'INTEGER'], ['', 'ElapsedTime', 'INTEGER'],
-      ['', 'ElevationGain', 'REAL'], ['', 'RelativeEffort', 'REAL?'], ['', 'AverageHeartRate', 'REAL?'], ['', 'Cadence', 'REAL?'],
-      ['', 'Temperature', 'REAL?'], ['', 'StartLatitude', 'REAL?'], ['', 'StartLongitude', 'REAL?'], ['', 'Trainer', 'INTEGER'],
-      ['', 'DetailFetchedAt', 'TEXT?'], ['', 'RawSummaryJson', 'TEXT'], ['', 'RawDetailJson', 'TEXT?']] },
-    { id: 'Shoes', kind: 'strava', at: [776, 0, 272], columns: [
-      ['PK', 'Id', 'TEXT'], ['', 'Name', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'Retired', 'INTEGER'], ['', 'RawJson', 'TEXT']] },
-    { id: 'GoalRaces', kind: 'you', at: [776, 216, 272], columns: [
-      ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'Date', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'TargetTime', 'INTEGER?'],
-      ['', 'TrainingBlockWeeks', 'INTEGER'], ['', 'TrainingPlan', 'TEXT? (JSON)']] },
-  ];
+    // [key, column, type]; kind: strava (imported), you (entered), app (bookkeeping).
+    const linked = [
+      {
+        id: 'BestEffort', kind: 'strava', at: [0, 0, 272], columns: [
+          ['PK', 'Id', 'INTEGER'], ['FK', 'RunId', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'ElapsedTime', 'INTEGER']]
+      },
+      {
+        id: 'Split', kind: 'strava', at: [0, 196, 272], columns: [
+          ['PK FK', 'RunId', 'INTEGER'], ['PK', 'Unit', 'TEXT'], ['PK', 'Index', 'INTEGER'], ['', 'Distance', 'REAL'], ['', 'ElapsedTime', 'INTEGER'],
+          ['', 'MovingTime', 'INTEGER'], ['', 'ElevationDifference', 'REAL'], ['', 'HeartRate', 'REAL?'], ['', 'GradeAdjustedSpeed', 'REAL?']]
+      },
+      {
+        id: 'Runs', kind: 'strava', at: [368, 0, 288], columns: [
+          ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'SportType', 'TEXT'], ['', 'ShoeId', 'TEXT?'], ['', 'StartUtc', 'TEXT'],
+          ['', 'StartLocal', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'MovingTime', 'INTEGER'], ['', 'ElapsedTime', 'INTEGER'],
+          ['', 'ElevationGain', 'REAL'], ['', 'RelativeEffort', 'REAL?'], ['', 'AverageHeartRate', 'REAL?'], ['', 'Cadence', 'REAL?'],
+          ['', 'Temperature', 'REAL?'], ['', 'StartLatitude', 'REAL?'], ['', 'StartLongitude', 'REAL?'], ['', 'Trainer', 'INTEGER'],
+          ['', 'DetailFetchedAt', 'TEXT?'], ['', 'RawSummaryJson', 'TEXT'], ['', 'RawDetailJson', 'TEXT?']]
+      },
+      {
+        id: 'Shoes', kind: 'strava', at: [776, 0, 272], columns: [
+          ['PK', 'Id', 'TEXT'], ['', 'Name', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'Retired', 'INTEGER'], ['', 'RawJson', 'TEXT']]
+      },
+      {
+        id: 'GoalRaces', kind: 'you', at: [776, 216, 272], columns: [
+          ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'Date', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'TargetTime', 'INTEGER?'],
+          ['', 'TrainingBlockWeeks', 'INTEGER'], ['', 'TrainingPlan', 'TEXT? (JSON)']]
+      },
+    ];
 
-  // One entry per column; an array stacks its tables.
-  const standalone = [
-    { id: 'ListedActivities', kind: 'strava', columns: [
-      ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'SportType', 'TEXT'], ['', 'StartUtc', 'TEXT'], ['', 'StartLocal', 'TEXT'],
-      ['', 'Distance', 'REAL'], ['', 'MovingTime', 'INTEGER'], ['', 'ElapsedTime', 'INTEGER'], ['', 'ElevationGain', 'REAL'],
-      ['', 'RawSummaryJson', 'TEXT']] },
-    [
-      { id: 'YearlyGoals', kind: 'you', columns: [['PK', 'Year', 'INTEGER'], ['', 'Distance', 'REAL']] },
-      { id: 'Breaks', kind: 'you', columns: [
-        ['PK', 'Id', 'INTEGER'], ['', 'Kind', 'TEXT'], ['', 'Start', 'TEXT'], ['', 'End', 'TEXT'], ['', 'Note', 'TEXT?']] },
-      { id: 'AthleteSettings', kind: 'you', columns: [
-        ['PK', 'Id', 'INTEGER'], ['', 'DistanceUnit', 'TEXT'], ['', 'ShoeMaximumDistance', 'REAL'],
-        ['', 'ShowYearlyGoal', 'INTEGER'], ['', 'Theme', 'TEXT'], ['', 'Language', 'TEXT']] },
-    ],
-    [
-      { id: 'StravaConnections', kind: 'app', columns: [
-        ['PK', 'Id', 'INTEGER'], ['', 'AthleteId', 'INTEGER'], ['', 'FirstName', 'TEXT'], ['', 'LastName', 'TEXT'], ['', 'AccessToken', 'TEXT'],
-        ['', 'RefreshToken', 'TEXT'], ['', 'AccessTokenExpiresAt', 'TEXT'], ['', 'ConnectedAt', 'TEXT']] },
-      { id: 'StravaApps', kind: 'you', columns: [['PK', 'Id', 'INTEGER'], ['', 'ClientId', 'TEXT'], ['', 'ClientSecret', 'TEXT']] },
-    ],
-    [
-      { id: 'SyncStates', kind: 'app', columns: [
-        ['PK', 'Id', 'INTEGER'], ['', 'InitialImportCompleted', 'INTEGER'], ['', 'ImportCursor', 'TEXT?'], ['', 'LatestActivityStart', 'TEXT?'],
-        ['', 'LastSyncedAt', 'TEXT?'], ['', 'LastError', 'TEXT?'], ['', 'ReconnectRequired', 'INTEGER']] },
-      { id: '__EFMigrationsHistory', kind: 'app', columns: [['PK', 'MigrationId', 'TEXT'], ['', 'ProductVersion', 'TEXT']] },
-      { id: '__EFMigrationsLock', kind: 'app', columns: [['PK', 'Id', 'INTEGER'], ['', 'Timestamp', 'TEXT']] },
-    ],
-  ];
+    // One entry per column; an array stacks its tables.
+    const standalone = [
+      {
+        id: 'ListedActivities', kind: 'strava', columns: [
+          ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'SportType', 'TEXT'], ['', 'StartUtc', 'TEXT'], ['', 'StartLocal', 'TEXT'],
+          ['', 'Distance', 'REAL'], ['', 'MovingTime', 'INTEGER'], ['', 'ElapsedTime', 'INTEGER'], ['', 'ElevationGain', 'REAL'],
+          ['', 'RawSummaryJson', 'TEXT']]
+      },
+      [
+        { id: 'YearlyGoals', kind: 'you', columns: [['PK', 'Year', 'INTEGER'], ['', 'Distance', 'REAL']] },
+        {
+          id: 'Breaks', kind: 'you', columns: [
+            ['PK', 'Id', 'INTEGER'], ['', 'Kind', 'TEXT'], ['', 'Start', 'TEXT'], ['', 'End', 'TEXT'], ['', 'Note', 'TEXT?']]
+        },
+        {
+          id: 'AthleteSettings', kind: 'you', columns: [
+            ['PK', 'Id', 'INTEGER'], ['', 'DistanceUnit', 'TEXT'], ['', 'ShoeMaximumDistance', 'REAL'],
+            ['', 'ShowYearlyGoal', 'INTEGER'], ['', 'Theme', 'TEXT'], ['', 'Language', 'TEXT']]
+        },
+      ],
+      [
+        {
+          id: 'StravaConnections', kind: 'app', columns: [
+            ['PK', 'Id', 'INTEGER'], ['', 'AthleteId', 'INTEGER'], ['', 'FirstName', 'TEXT'], ['', 'LastName', 'TEXT'], ['', 'AccessToken', 'TEXT'],
+            ['', 'RefreshToken', 'TEXT'], ['', 'AccessTokenExpiresAt', 'TEXT'], ['', 'ConnectedAt', 'TEXT']]
+        },
+        { id: 'StravaApps', kind: 'you', columns: [['PK', 'Id', 'INTEGER'], ['', 'ClientId', 'TEXT'], ['', 'ClientSecret', 'TEXT']] },
+      ],
+      [
+        {
+          id: 'SyncStates', kind: 'app', columns: [
+            ['PK', 'Id', 'INTEGER'], ['', 'InitialImportCompleted', 'INTEGER'], ['', 'ImportCursor', 'TEXT?'], ['', 'LatestActivityStart', 'TEXT?'],
+            ['', 'LastSyncedAt', 'TEXT?'], ['', 'LastError', 'TEXT?'], ['', 'ReconnectRequired', 'INTEGER']]
+        },
+        { id: '__EFMigrationsHistory', kind: 'app', columns: [['PK', 'MigrationId', 'TEXT'], ['', 'ProductVersion', 'TEXT']] },
+        { id: '__EFMigrationsLock', kind: 'app', columns: [['PK', 'Id', 'INTEGER'], ['', 'Timestamp', 'TEXT']] },
+      ],
+    ];
 
-  // [from table.column, side, to table.column, side, style, label, source end, target end, x of the vertical stretch]
-  const links = [
-    ['BestEffort.RunId', 'right', 'Runs.Id', 'left', 'fk', null, 'n', '1', 320],
-    ['Split.RunId', 'right', 'Runs.Id', 'left', 'fk', null, 'n', null, 320],
-    ['Runs.ShoeId', 'right', 'Shoes.Id', 'left', 'code', 'gear id', null, null, 728],
-    ['GoalRaces.Date', 'left', 'Runs.StartLocal', 'right', 'code', 'race day', null, null, 700],
-  ];
+    // [from table.column, side, to table.column, side, style, label, source end, target end, x of the vertical stretch]
+    const links = [
+      ['BestEffort.RunId', 'right', 'Runs.Id', 'left', 'fk', null, 'n', '1', 320],
+      ['Split.RunId', 'right', 'Runs.Id', 'left', 'fk', null, 'n', null, 320],
+      ['Runs.ShoeId', 'right', 'Shoes.Id', 'left', 'code', 'gear id', null, null, 728],
+      ['GoalRaces.Date', 'left', 'Runs.StartLocal', 'right', 'code', 'race day', null, null, 700],
+    ];
 
-  const board = document.getElementById('board');
+    const board = document.getElementById('board');
 
-  function render(table) {
-    const element = document.createElement('div');
-    element.className = `table ${table.kind}`;
-    element.innerHTML = `<h2>${table.id}</h2><div class="rows">${table.columns.map(([key, name, type]) =>
-      `<div class="row" id="${table.id}.${name}"><span class="key">${key}</span><span>${name}</span><span class="type">${type}</span></div>`).join('')}</div>`;
-    return element;
-  }
+    function render(table) {
+      const element = document.createElement('div');
+      element.className = `table ${table.kind}`;
+      element.innerHTML = `<h2>${table.id}</h2><div class="rows">${table.columns.map(([key, name, type]) =>
+        `<div class="row" id="${table.id}.${name}"><span class="key">${key}</span><span>${name}</span><span class="type">${type}</span></div>`).join('')}</div>`;
+      return element;
+    }
 
-  for (const table of linked) {
-    const element = render(table);
-    const [left, top, width] = table.at;
-    Object.assign(element.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
-    board.appendChild(element);
-  }
-  for (const entry of standalone) {
-    const column = document.createElement('div');
-    column.className = 'stack';
-    for (const table of [entry].flat()) column.appendChild(render(table));
-    document.getElementById('standalone-tables').appendChild(column);
-  }
+    for (const table of linked) {
+      const element = render(table);
+      const [left, top, width] = table.at;
+      Object.assign(element.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
+      board.appendChild(element);
+    }
+    for (const entry of standalone) {
+      const column = document.createElement('div');
+      column.className = 'stack';
+      for (const table of [entry].flat()) column.appendChild(render(table));
+      document.getElementById('standalone-tables').appendChild(column);
+    }
 
-  // The standalone tables sit below the linked ones; the board ends below them.
-  const bottom = Math.max(...[...board.querySelectorAll(':scope > .table')].map((t) => t.offsetTop + t.offsetHeight));
-  const box = document.getElementById('standalone');
-  box.style.top = `${bottom + 48}px`;
-  board.style.height = `${box.offsetTop + box.offsetHeight}px`;
+    // The standalone tables sit below the linked ones; the board ends below them.
+    const bottom = Math.max(...[...board.querySelectorAll(':scope > .table')].map((t) => t.offsetTop + t.offsetHeight));
+    const box = document.getElementById('standalone');
+    box.style.top = `${bottom + 48}px`;
+    board.style.height = `${box.offsetTop + box.offsetHeight}px`;
 
-  const svgNs = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(svgNs, 'svg');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = `<defs>
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<defs>
     <marker id="fk" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0L4 2L0 4Z" fill="#475467" stroke="none" /></marker>
     <marker id="code" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0L4 2L0 4Z" fill="#2F6FA8" stroke="none" /></marker>
   </defs>`;
-  board.appendChild(svg);
+    board.appendChild(svg);
 
-  const origin = board.getBoundingClientRect();
-  function point(column, side) {
-    const r = document.getElementById(column).closest('.table').getBoundingClientRect();
-    const row = document.getElementById(column).getBoundingClientRect();
-    return { x: (side === 'right' ? r.right : r.left) - origin.left, y: row.top + row.height / 2 - origin.top };
-  }
+    const origin = board.getBoundingClientRect();
+    function point(column, side) {
+      const r = document.getElementById(column).closest('.table').getBoundingClientRect();
+      const row = document.getElementById(column).getBoundingClientRect();
+      return { x: (side === 'right' ? r.right : r.left) - origin.left, y: row.top + row.height / 2 - origin.top };
+    }
 
-  function text(x, y, content, anchor, className) {
-    const t = document.createElementNS(svgNs, 'text');
-    Object.entries({ x, y, 'text-anchor': anchor }).forEach(([k, v]) => t.setAttribute(k, v));
-    if (className) t.setAttribute('class', className);
-    t.textContent = content;
-    svg.appendChild(t);
-  }
+    function text(x, y, content, anchor, className) {
+      const t = document.createElementNS(svgNs, 'text');
+      Object.entries({ x, y, 'text-anchor': anchor }).forEach(([k, v]) => t.setAttribute(k, v));
+      if (className) t.setAttribute('class', className);
+      t.textContent = content;
+      svg.appendChild(t);
+    }
 
-  function path(d, style) {
-    const p = document.createElementNS(svgNs, 'path');
-    Object.entries({ d, class: style, 'marker-end': `url(#${style})` }).forEach(([k, v]) => p.setAttribute(k, v));
-    svg.appendChild(p);
-  }
+    function path(d, style) {
+      const p = document.createElementNS(svgNs, 'path');
+      Object.entries({ d, class: style, 'marker-end': `url(#${style})` }).forEach(([k, v]) => p.setAttribute(k, v));
+      svg.appendChild(p);
+    }
 
-  // Each path ends 4 px before the table; the head covers the rest.
-  for (const [from, fromSide, to, toSide, style, label, sourceEnd, targetEnd, midX] of links) {
-    const s = point(from, fromSide);
-    const t = point(to, toSide);
-    const out = fromSide === 'right' ? 1 : -1;
-    const into = toSide === 'left' ? 1 : -1;
-    const end = t.x - into * 4;
-    path(midX === null ? `M${s.x} ${s.y}H${end}` : `M${s.x} ${s.y}H${midX}V${t.y}H${end}`, style);
-    if (sourceEnd) text(s.x + out * 10, s.y - 8, sourceEnd, out > 0 ? 'start' : 'end');
-    if (targetEnd) text(t.x - into * 14, t.y - 8, targetEnd, into > 0 ? 'end' : 'start');
-    if (label) text((s.x + midX) / 2, s.y - 8, label, 'middle', 'link');
-  }
+    // Each path ends 4 px before the table; the head covers the rest.
+    for (const [from, fromSide, to, toSide, style, label, sourceEnd, targetEnd, midX] of links) {
+      const s = point(from, fromSide);
+      const t = point(to, toSide);
+      const out = fromSide === 'right' ? 1 : -1;
+      const into = toSide === 'left' ? 1 : -1;
+      const end = t.x - into * 4;
+      path(midX === null ? `M${s.x} ${s.y}H${end}` : `M${s.x} ${s.y}H${midX}V${t.y}H${end}`, style);
+      if (sourceEnd) text(s.x + out * 10, s.y - 8, sourceEnd, out > 0 ? 'start' : 'end');
+      if (targetEnd) text(t.x - into * 14, t.y - 8, targetEnd, into > 0 ? 'end' : 'start');
+      if (label) text((s.x + midX) / 2, s.y - 8, label, 'middle', 'link');
+    }
   </script>
 </body>
 

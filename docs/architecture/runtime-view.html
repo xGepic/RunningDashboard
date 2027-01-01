@@ -323,305 +323,306 @@
     <div id="scenarios"></div>
     <p class="footer">Time runs down. <b>alt</b> shows one of several paths, <b>opt</b> one that may not happen,
       <b>loop</b> one that repeats. The <a href="building-block-view.html">building block view</a> describes the blocks,
-      the <a href="deployment-view.html">deployment view</a> where they run.</p>
+      the <a href="deployment-view.html">deployment view</a> where they run.
+    </p>
   </div>
 
   <script>
-  // participants: [id, name, detail, kind]. steps: ['msg', from, to, text, kind], ['group', 'alt' | 'opt' | 'loop', condition],
-  // ['else', condition] and ['end']. A \n in a text starts a new line.
-  const scenarios = [
-    {
-      title: '1  Starting the backend',
-      intro: 'What <code>Program.cs</code> does when the backend starts, from <code>dotnet run</code> as from the packaged app. Migrations never run on an existing database without a backup first, and a connected Athlete gets a sync right away and every hour after.',
-      participants: [
-        ['program', 'Program', 'Program.cs', 'backend'],
-        ['db', 'Database', 'AppDbContext', 'data'],
-        ['backup', 'DatabaseBackup', 'Backup/', 'backend'],
-        ['sync', 'SyncWorker', 'Sync/, in the background', 'backend'],
-        ['backupworker', 'BackupWorker', 'Backup/, in the background', 'backend'],
-        ['browser', 'Browser', 'packaged app only', 'frontend'],
-      ],
-      steps: [
-        ['msg', 'program', 'db', 'applied and pending migrations?'],
-        ['group', 'alt', 'migrations pending on a database that has some applied'],
-        ['msg', 'program', 'backup', 'BackUp(beforeMigration: true)'],
-        ['msg', 'backup', 'backup', 'copy to backups/running-dashboard-…-before-migration.db,\nwhich is never removed'],
-        ['end'],
-        ['msg', 'program', 'db', 'Migrate()'],
-        ['msg', 'program', 'program', 'map the /api endpoints;\npackaged: also wwwroot and the fallback to index.html'],
-        ['msg', 'program', 'sync', 'start', 'async'],
-        ['msg', 'sync', 'db', 'Strava connected?'],
-        ['group', 'opt', 'connected'],
-        ['msg', 'sync', 'sync', 'RequestSync(): a sync runs (scenario 3)'],
-        ['end'],
-        ['group', 'loop', 'every hour (Sync:Interval; 0 turns it off)'],
-        ['msg', 'sync', 'db', 'Strava connected, and no reconnect required?'],
-        ['group', 'opt', 'yes'],
-        ['msg', 'sync', 'sync', 'RequestSync(): a sync runs, unless one already does'],
-        ['end'],
-        ['end'],
-        ['msg', 'program', 'backupworker', 'start', 'async'],
-        ['group', 'loop', 'at start, then every hour'],
-        ['msg', 'backupworker', 'backup', 'IsDue: is the newest backup 24 hours old?'],
-        ['group', 'opt', 'due'],
-        ['msg', 'backupworker', 'backup', 'BackUp(): keeps the 7 newest regular backups'],
-        ['end'],
-        ['end'],
-        ['group', 'opt', 'packaged app, once it listens on localhost:5148'],
-        ['msg', 'program', 'browser', 'open http://localhost:5148', 'async'],
-        ['end'],
-      ],
-      notes: [
-        'A failed backup before migrations stops the start: the backend does not migrate a database it could not back up. A failed daily backup is shown on Settings and tried again an hour later.',
-      ],
-    },
-    {
-      title: '2  Connecting Strava',
-      intro: 'Strava\'s OAuth flow. The browser leaves the dashboard for Strava\'s consent page and comes back to the backend with a code, which the backend trades for tokens with the Strava API app\'s Client Secret. A cookie with a random state makes sure the callback answers this browser\'s own request.',
-      participants: [
-        ['browser', 'Browser', 'Angular app', 'frontend'],
-        ['api', 'Backend', 'Strava/ endpoints', 'backend'],
-        ['db', 'Database', 'AppDbContext', 'data'],
-        ['strava', 'Strava', 'www.strava.com', 'external'],
-        ['sync', 'SyncWorker', 'Sync/', 'backend'],
-      ],
-      steps: [
-        ['msg', 'browser', 'browser', 'the Athlete clicks Connect Strava'],
-        ['msg', 'browser', 'api', 'GET /api/strava/connect, as a page', 'http'],
-        ['msg', 'api', 'db', 'Strava API app? From configuration if set, else from Settings'],
-        ['group', 'alt', 'no Strava API app yet'],
-        ['msg', 'api', 'browser', 'redirect to /settings?strava=error&reason=no-strava-app', 'reply'],
-        ['msg', 'browser', 'api', 'PUT /api/strava/app: Client ID and Client Secret', 'http'],
-        ['msg', 'api', 'db', 'store them; then the Athlete clicks Connect Strava again'],
-        ['else', 'a Strava API app'],
-        ['msg', 'api', 'browser', 'redirect to strava.com/oauth/authorize; state cookie for 10 minutes', 'reply'],
-        ['msg', 'browser', 'strava', 'consent page for read, activity:read_all, profile:read_all', 'http'],
-        ['msg', 'strava', 'browser', 'the Athlete approves: redirect to /api/strava/callback?code&state&scope', 'reply'],
-        ['msg', 'browser', 'api', 'GET /api/strava/callback', 'http'],
-        ['msg', 'api', 'api', 'state matches the cookie?\nall three scopes granted?'],
-        ['msg', 'api', 'strava', 'POST /oauth/token: the code, Client ID and Client Secret', 'http'],
-        ['msg', 'strava', 'api', 'access token, refresh token, the Athlete', 'reply'],
-        ['msg', 'api', 'db', 'store the connection (the same Athlete only); Reconnect no longer required'],
-        ['msg', 'api', 'sync', 'RequestSyncAfterReconnect()', 'async'],
-        ['msg', 'api', 'browser', 'redirect to /?strava=connected', 'reply'],
-        ['end'],
-      ],
-      notes: [
-        'A failed check redirects to <code>/?strava=error&amp;reason=…</code> instead (invalid-state, access-denied, missing-permissions, strava-rejected or different-athlete), and the page says what went wrong.',
-        'Strava lets only an API app\'s owner connect to it, so every Athlete enters an API app of their own (ADR 0004).',
-      ],
-    },
-    {
-      title: '3  A sync',
-      intro: 'What SyncWorker does in each sync, one at a time, in the background (ADR 0002). The first import walks back through the whole history and continues where it stopped; later syncs fetch only the new Activities. Every sync rechecks the 20 most recent Activities for edits and deletions.',
-      participants: [
-        ['worker', 'SyncWorker', 'Sync/', 'backend'],
-        ['activities', 'ActivityImport', 'Sync/', 'backend'],
-        ['shoes', 'ShoeImport', 'Sync/', 'backend'],
-        ['details', 'RunDetailImport', 'Sync/', 'backend'],
-        ['client', 'StravaClient', 'Strava/', 'backend'],
-        ['strava', 'Strava API', 'www.strava.com/api/v3', 'external'],
-        ['db', 'Database', 'AppDbContext', 'data'],
-      ],
-      steps: [
-        ['msg', 'worker', 'activities', 'ImportAsync()'],
-        ['group', 'alt', 'the first import is not finished'],
-        ['group', 'loop', 'page by page, newest first, until a page is empty'],
-        ['msg', 'activities', 'client', 'Activities before the cursor'],
-        ['msg', 'client', 'strava', 'GET /athlete/activities?before=…', 'http'],
-        ['msg', 'activities', 'db', 'store the Runs, Rides and Swims with the next cursor'],
-        ['end'],
-        ['else', 'the first import is done'],
-        ['group', 'loop', 'until a page is empty'],
-        ['msg', 'activities', 'client', 'Activities after the newest one seen'],
-        ['msg', 'client', 'strava', 'GET /athlete/activities?after=…', 'http'],
-        ['msg', 'activities', 'db', 'store them'],
-        ['end'],
-        ['end'],
-        ['msg', 'activities', 'client', 'the 20 most recent Activities'],
-        ['msg', 'client', 'strava', 'GET /athlete/activities?per_page=20', 'http'],
-        ['msg', 'activities', 'db', 'update them; remove the ones deleted on Strava\nor changed to another sport, within their time span'],
-        ['msg', 'worker', 'shoes', 'ImportAsync()'],
-        ['msg', 'shoes', 'client', 'the Athlete\'s Shoes'],
-        ['msg', 'client', 'strava', 'GET /athlete', 'http'],
-        ['msg', 'shoes', 'db', 'add and update Shoes; retire the ones\nStrava no longer lists'],
-        ['msg', 'worker', 'details', 'ImportAsync()'],
-        ['group', 'loop', 'each Run without its detail, newest first'],
-        ['msg', 'details', 'client', 'the detailed Activity'],
-        ['msg', 'client', 'strava', 'GET /activities/{id}', 'http'],
-        ['msg', 'details', 'db', 'Best Efforts, km and mile Splits; saved Run by Run'],
-        ['end'],
-        ['msg', 'worker', 'db', 'the outcome: last synced, the error, or Reconnect required'],
-      ],
-      notes: [
-        'Every request to Strava goes through StravaClient. It waits while StravaRateLimits says a limit is used up (read from Strava\'s headers; after a 429, until the next quarter hour), refreshes the access token 5 minutes before it expires, and on a 401 refreshes once more before it gives up and asks the Athlete to reconnect.',
-        'A Run whose detail fails to load is tried again by the next sync, so it cannot hold up the older ones. Shoes that fail to refresh do not hold up the details either; the sync reports both afterwards.',
-      ],
-    },
-    {
-      title: '4  Opening a page while a sync runs',
-      intro: 'The Overview as the example; every page loads its data the same way. While a sync runs, the app asks for its status every 2 seconds and reloads the open page whenever more activities are stored, so a first import fills the pages as it goes.',
-      participants: [
-        ['page', 'Overview page', 'overview/, httpResource', 'frontend'],
-        ['syncstate', 'SyncState', 'sync/', 'frontend'],
-        ['api', 'Backend', 'Overview/, Sync/', 'backend'],
-        ['db', 'Database', 'AppDbContext', 'data'],
-      ],
-      steps: [
-        ['msg', 'page', 'api', 'GET /api/overview', 'http'],
-        ['msg', 'api', 'db', 'every Run\'s date, distance, Moving Time, elevation;\nRides\' and Swims\' Moving Time; the Yearly Goal'],
-        ['msg', 'api', 'api', 'totals, years, Training Weeks, the current week, month and year,\nStreak and its start, this week\'s Training Time, the latest Runs, Rides and Swims'],
-        ['msg', 'api', 'page', 'JSON', 'reply'],
-        ['group', 'loop', 'every 2 seconds, while the last status says a sync runs'],
-        ['msg', 'syncstate', 'api', 'GET /api/sync', 'http'],
-        ['msg', 'api', 'db', 'how many Runs, detailed Runs, Rides and Swims; the sync state'],
-        ['msg', 'api', 'syncstate', 'phase, counts, paused until', 'reply'],
-        ['group', 'opt', 'more activities stored, or the sync finished'],
-        ['msg', 'syncstate', 'page', 'reloadOnSync: reload', 'async'],
-        ['msg', 'page', 'api', 'GET /api/overview', 'http'],
-        ['end'],
-        ['end'],
-      ],
-      notes: [
-        'When the tab comes back into view more than 15 minutes after the last sync, SyncState first asks for the status, then starts a sync with POST /api/sync unless one runs or Strava waits to be reconnected; the page reloads as above.',
-        'The Overview also needs the Breaks (GET /api/breaks) and the Settings (GET /api/settings), which shared services load once for all pages; the Settings say whether the Yearly Goal is shown. For today in the Training Plan it asks for the Goal Races and the upcoming one\'s plan. The Statistics page shows the years and whole-year charts from the same GET /api/overview.',
-        'The sidebar\'s Shoe badge reloads the same way. A Run\'s page also loads Leaflet, and its map loads tiles straight from the tile servers. The first time a Run\'s page is opened, it asks for the Temperature apart from the Run (GET /api/runs/{id}/temperature), and the backend looks it up on Open-Meteo and keeps it.',
-      ],
-    },
-  ];
+    // participants: [id, name, detail, kind]. steps: ['msg', from, to, text, kind], ['group', 'alt' | 'opt' | 'loop', condition],
+    // ['else', condition] and ['end']. A \n in a text starts a new line.
+    const scenarios = [
+      {
+        title: '1  Starting the backend',
+        intro: 'What <code>Program.cs</code> does when the backend starts, from <code>dotnet run</code> as from the packaged app. Migrations never run on an existing database without a backup first, and a connected Athlete gets a sync right away and every hour after.',
+        participants: [
+          ['program', 'Program', 'Program.cs', 'backend'],
+          ['db', 'Database', 'AppDbContext', 'data'],
+          ['backup', 'DatabaseBackup', 'Backup/', 'backend'],
+          ['sync', 'SyncWorker', 'Sync/, in the background', 'backend'],
+          ['backupworker', 'BackupWorker', 'Backup/, in the background', 'backend'],
+          ['browser', 'Browser', 'packaged app only', 'frontend'],
+        ],
+        steps: [
+          ['msg', 'program', 'db', 'applied and pending migrations?'],
+          ['group', 'alt', 'migrations pending on a database that has some applied'],
+          ['msg', 'program', 'backup', 'BackUp(beforeMigration: true)'],
+          ['msg', 'backup', 'backup', 'copy to backups/running-dashboard-…-before-migration.db,\nwhich is never removed'],
+          ['end'],
+          ['msg', 'program', 'db', 'Migrate()'],
+          ['msg', 'program', 'program', 'map the /api endpoints;\npackaged: also wwwroot and the fallback to index.html'],
+          ['msg', 'program', 'sync', 'start', 'async'],
+          ['msg', 'sync', 'db', 'Strava connected?'],
+          ['group', 'opt', 'connected'],
+          ['msg', 'sync', 'sync', 'RequestSync(): a sync runs (scenario 3)'],
+          ['end'],
+          ['group', 'loop', 'every hour (Sync:Interval; 0 turns it off)'],
+          ['msg', 'sync', 'db', 'Strava connected, and no reconnect required?'],
+          ['group', 'opt', 'yes'],
+          ['msg', 'sync', 'sync', 'RequestSync(): a sync runs, unless one already does'],
+          ['end'],
+          ['end'],
+          ['msg', 'program', 'backupworker', 'start', 'async'],
+          ['group', 'loop', 'at start, then every hour'],
+          ['msg', 'backupworker', 'backup', 'IsDue: is the newest backup 24 hours old?'],
+          ['group', 'opt', 'due'],
+          ['msg', 'backupworker', 'backup', 'BackUp(): keeps the 7 newest regular backups'],
+          ['end'],
+          ['end'],
+          ['group', 'opt', 'packaged app, once it listens on localhost:5148'],
+          ['msg', 'program', 'browser', 'open http://localhost:5148', 'async'],
+          ['end'],
+        ],
+        notes: [
+          'A failed backup before migrations stops the start: the backend does not migrate a database it could not back up. A failed daily backup is shown on Settings and tried again an hour later.',
+        ],
+      },
+      {
+        title: '2  Connecting Strava',
+        intro: 'Strava\'s OAuth flow. The browser leaves the dashboard for Strava\'s consent page and comes back to the backend with a code, which the backend trades for tokens with the Strava API app\'s Client Secret. A cookie with a random state makes sure the callback answers this browser\'s own request.',
+        participants: [
+          ['browser', 'Browser', 'Angular app', 'frontend'],
+          ['api', 'Backend', 'Strava/ endpoints', 'backend'],
+          ['db', 'Database', 'AppDbContext', 'data'],
+          ['strava', 'Strava', 'www.strava.com', 'external'],
+          ['sync', 'SyncWorker', 'Sync/', 'backend'],
+        ],
+        steps: [
+          ['msg', 'browser', 'browser', 'the Athlete clicks Connect Strava'],
+          ['msg', 'browser', 'api', 'GET /api/strava/connect, as a page', 'http'],
+          ['msg', 'api', 'db', 'Strava API app? From configuration if set, else from Settings'],
+          ['group', 'alt', 'no Strava API app yet'],
+          ['msg', 'api', 'browser', 'redirect to /settings?strava=error&reason=no-strava-app', 'reply'],
+          ['msg', 'browser', 'api', 'PUT /api/strava/app: Client ID and Client Secret', 'http'],
+          ['msg', 'api', 'db', 'store them; then the Athlete clicks Connect Strava again'],
+          ['else', 'a Strava API app'],
+          ['msg', 'api', 'browser', 'redirect to strava.com/oauth/authorize; state cookie for 10 minutes', 'reply'],
+          ['msg', 'browser', 'strava', 'consent page for read, activity:read_all, profile:read_all', 'http'],
+          ['msg', 'strava', 'browser', 'the Athlete approves: redirect to /api/strava/callback?code&state&scope', 'reply'],
+          ['msg', 'browser', 'api', 'GET /api/strava/callback', 'http'],
+          ['msg', 'api', 'api', 'state matches the cookie?\nall three scopes granted?'],
+          ['msg', 'api', 'strava', 'POST /oauth/token: the code, Client ID and Client Secret', 'http'],
+          ['msg', 'strava', 'api', 'access token, refresh token, the Athlete', 'reply'],
+          ['msg', 'api', 'db', 'store the connection (the same Athlete only); Reconnect no longer required'],
+          ['msg', 'api', 'sync', 'RequestSyncAfterReconnect()', 'async'],
+          ['msg', 'api', 'browser', 'redirect to /?strava=connected', 'reply'],
+          ['end'],
+        ],
+        notes: [
+          'A failed check redirects to <code>/?strava=error&amp;reason=…</code> instead (invalid-state, access-denied, missing-permissions, strava-rejected or different-athlete), and the page says what went wrong.',
+          'Strava lets only an API app\'s owner connect to it, so every Athlete enters an API app of their own (ADR 0004).',
+        ],
+      },
+      {
+        title: '3  A sync',
+        intro: 'What SyncWorker does in each sync, one at a time, in the background (ADR 0002). The first import walks back through the whole history and continues where it stopped; later syncs fetch only the new Activities. Every sync rechecks the 20 most recent Activities for edits and deletions.',
+        participants: [
+          ['worker', 'SyncWorker', 'Sync/', 'backend'],
+          ['activities', 'ActivityImport', 'Sync/', 'backend'],
+          ['shoes', 'ShoeImport', 'Sync/', 'backend'],
+          ['details', 'RunDetailImport', 'Sync/', 'backend'],
+          ['client', 'StravaClient', 'Strava/', 'backend'],
+          ['strava', 'Strava API', 'www.strava.com/api/v3', 'external'],
+          ['db', 'Database', 'AppDbContext', 'data'],
+        ],
+        steps: [
+          ['msg', 'worker', 'activities', 'ImportAsync()'],
+          ['group', 'alt', 'the first import is not finished'],
+          ['group', 'loop', 'page by page, newest first, until a page is empty'],
+          ['msg', 'activities', 'client', 'Activities before the cursor'],
+          ['msg', 'client', 'strava', 'GET /athlete/activities?before=…', 'http'],
+          ['msg', 'activities', 'db', 'store the Runs, Rides and Swims with the next cursor'],
+          ['end'],
+          ['else', 'the first import is done'],
+          ['group', 'loop', 'until a page is empty'],
+          ['msg', 'activities', 'client', 'Activities after the newest one seen'],
+          ['msg', 'client', 'strava', 'GET /athlete/activities?after=…', 'http'],
+          ['msg', 'activities', 'db', 'store them'],
+          ['end'],
+          ['end'],
+          ['msg', 'activities', 'client', 'the 20 most recent Activities'],
+          ['msg', 'client', 'strava', 'GET /athlete/activities?per_page=20', 'http'],
+          ['msg', 'activities', 'db', 'update them; remove the ones deleted on Strava\nor changed to another sport, within their time span'],
+          ['msg', 'worker', 'shoes', 'ImportAsync()'],
+          ['msg', 'shoes', 'client', 'the Athlete\'s Shoes'],
+          ['msg', 'client', 'strava', 'GET /athlete', 'http'],
+          ['msg', 'shoes', 'db', 'add and update Shoes; retire the ones\nStrava no longer lists'],
+          ['msg', 'worker', 'details', 'ImportAsync()'],
+          ['group', 'loop', 'each Run without its detail, newest first'],
+          ['msg', 'details', 'client', 'the detailed Activity'],
+          ['msg', 'client', 'strava', 'GET /activities/{id}', 'http'],
+          ['msg', 'details', 'db', 'Best Efforts, km and mile Splits; saved Run by Run'],
+          ['end'],
+          ['msg', 'worker', 'db', 'the outcome: last synced, the error, or Reconnect required'],
+        ],
+        notes: [
+          'Every request to Strava goes through StravaClient. It waits while StravaRateLimits says a limit is used up (read from Strava\'s headers; after a 429, until the next quarter hour), refreshes the access token 5 minutes before it expires, and on a 401 refreshes once more before it gives up and asks the Athlete to reconnect.',
+          'A Run whose detail fails to load is tried again by the next sync, so it cannot hold up the older ones. Shoes that fail to refresh do not hold up the details either; the sync reports both afterwards.',
+        ],
+      },
+      {
+        title: '4  Opening a page while a sync runs',
+        intro: 'The Overview as the example; every page loads its data the same way. While a sync runs, the app asks for its status every 2 seconds and reloads the open page whenever more activities are stored, so a first import fills the pages as it goes.',
+        participants: [
+          ['page', 'Overview page', 'overview/, httpResource', 'frontend'],
+          ['syncstate', 'SyncState', 'sync/', 'frontend'],
+          ['api', 'Backend', 'Overview/, Sync/', 'backend'],
+          ['db', 'Database', 'AppDbContext', 'data'],
+        ],
+        steps: [
+          ['msg', 'page', 'api', 'GET /api/overview', 'http'],
+          ['msg', 'api', 'db', 'every Run\'s date, distance, Moving Time, elevation;\nRides\' and Swims\' Moving Time; the Yearly Goal'],
+          ['msg', 'api', 'api', 'totals, years, Training Weeks, the current week, month and year,\nStreak and its start, this week\'s Training Time, the latest Runs, Rides and Swims'],
+          ['msg', 'api', 'page', 'JSON', 'reply'],
+          ['group', 'loop', 'every 2 seconds, while the last status says a sync runs'],
+          ['msg', 'syncstate', 'api', 'GET /api/sync', 'http'],
+          ['msg', 'api', 'db', 'how many Runs, detailed Runs, Rides and Swims; the sync state'],
+          ['msg', 'api', 'syncstate', 'phase, counts, paused until', 'reply'],
+          ['group', 'opt', 'more activities stored, or the sync finished'],
+          ['msg', 'syncstate', 'page', 'reloadOnSync: reload', 'async'],
+          ['msg', 'page', 'api', 'GET /api/overview', 'http'],
+          ['end'],
+          ['end'],
+        ],
+        notes: [
+          'When the tab comes back into view more than 15 minutes after the last sync, SyncState first asks for the status, then starts a sync with POST /api/sync unless one runs or Strava waits to be reconnected; the page reloads as above.',
+          'The Overview also needs the Breaks (GET /api/breaks) and the Settings (GET /api/settings), which shared services load once for all pages; the Settings say whether the Yearly Goal is shown. For today in the Training Plan it asks for the Goal Races and the upcoming one\'s plan. The Statistics page shows the years and whole-year charts from the same GET /api/overview.',
+          'The sidebar\'s Shoe badge reloads the same way. A Run\'s page also loads Leaflet, and its map loads tiles straight from the tile servers. The first time a Run\'s page is opened, it asks for the Temperature apart from the Run (GET /api/runs/{id}/temperature), and the backend looks it up on Open-Meteo and keeps it.',
+        ],
+      },
+    ];
 
-  const svgNs = 'http://www.w3.org/2000/svg';
-  const host = document.getElementById('scenarios');
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const host = document.getElementById('scenarios');
 
-  for (const scenario of scenarios) {
-    // '3  A sync': the number goes in a badge.
-    const [, number, name] = scenario.title.match(/^(\d+)\s+(.*)$/);
-    const title = document.createElement('h2');
-    title.innerHTML = `<span class="step">${number}</span>${name}`;
-    const intro = document.createElement('p');
-    intro.className = 'intro';
-    intro.innerHTML = scenario.intro;
-    const card = document.createElement('div');
-    card.className = 'card';
-    host.append(title, intro, card);
-    draw(card, scenario);
-    if (scenario.notes?.length) {
-      const notes = document.createElement('ul');
-      notes.className = 'notes';
-      notes.innerHTML = scenario.notes.map((n) => `<li>${n}</li>`).join('');
-      host.appendChild(notes);
-    }
-  }
-
-  function draw(card, { participants, steps }) {
-    const width = card.clientWidth;
-    const spacing = (width - 96) / participants.length;
-    const x = Object.fromEntries(participants.map(([id], i) => [id, 48 + spacing * (i + 0.5)]));
-
-    const boxes = participants.map(([id, name, detail, kind]) => {
-      const element = document.createElement('div');
-      element.className = `participant ${kind}`;
-      element.innerHTML = `<h3>${name}</h3><div>${detail}</div>`;
-      const boxWidth = Math.min(spacing - 24, 208);
-      Object.assign(element.style, { left: `${x[id] - boxWidth / 2}px`, top: '24px', width: `${boxWidth}px` });
-      card.appendChild(element);
-      return element;
-    });
-    // All as tall as the tallest, so the lifelines start on one line.
-    const boxHeight = Math.max(...boxes.map((b) => b.offsetHeight));
-    boxes.forEach((b) => (b.style.height = `${boxHeight}px`));
-    const headerBottom = 24 + boxHeight;
-
-    const svg = document.createElementNS(svgNs, 'svg');
-    const lifelines = document.createElementNS(svgNs, 'g');
-    const frames = document.createElementNS(svgNs, 'g');
-    const messages = document.createElementNS(svgNs, 'g');
-    // Frames first, so the lifelines show through them.
-    svg.append(frames, lifelines, messages);
-    card.appendChild(svg);
-
-    function add(parent, tag, attributes, content) {
-      const element = document.createElementNS(svgNs, tag);
-      Object.entries(attributes).forEach(([k, v]) => element.setAttribute(k, v));
-      if (content !== undefined) element.textContent = content;
-      parent.appendChild(element);
-      return element;
-    }
-
-    // Frames get darker the deeper they nest; a label's halo takes the colour of the frame it sits in.
-    const fills = ['#FFFFFF', '#F8F9FB', '#F2F4F7', '#ECEEF2'];
-    const fill = (depth) => fills[Math.min(depth, fills.length - 1)];
-
-    const lineHeight = 16;
-    // Lines of text upwards from y, the last one at y.
-    function label(lines, tx, y, anchor, className, depth) {
-      lines.forEach((line, i) => add(messages, 'text', {
-        x: tx, y: y - (lines.length - 1 - i) * lineHeight, 'text-anchor': anchor, class: className ?? '', stroke: fill(depth),
-      }, line));
-    }
-
-    const strokes = {
-      call: { stroke: '#475467' },
-      http: { stroke: '#2F6FA8' },
-      reply: { stroke: '#98A2B3', 'stroke-dasharray': '5 5' },
-      async: { stroke: '#475467' },
-    };
-
-    let y = headerBottom + 24;
-    const open = [];
-    for (const [type, ...rest] of steps) {
-      if (type === 'msg') {
-        const [from, to, content, kind = 'call'] = rest;
-        const lines = content.split('\n');
-        const style = { fill: 'none', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'marker-end': `url(#${kind})`, ...strokes[kind] };
-        if (from === to) {
-          y += lineHeight * (lines.length - 1) + 10;
-          add(messages, 'path', { d: `M${x[from]} ${y - 6}H${x[from] + 28}V${y + 12}H${x[from] + 6}`, ...style });
-          label(lines, x[from] + 38, y + 8, 'start', kind, open.length);
-          y += 26;
-        } else {
-          y += lineHeight * (lines.length - 1) + 22;
-          // The path ends 4 px before the lifeline; the head covers the rest.
-          const direction = x[to] > x[from] ? 1 : -1;
-          add(messages, 'path', { d: `M${x[from]} ${y}H${x[to] - direction * 4}`, ...style });
-          label(lines, (x[from] + x[to]) / 2, y - 8, 'middle', kind, open.length);
-          y += 14;
-        }
-      } else if (type === 'group') {
-        const [kind, condition] = rest;
-        y += 12;
-        open.push({ kind, condition, top: y, elses: [] });
-        y += 28;
-      } else if (type === 'else') {
-        y += 10;
-        open.at(-1).elses.push({ y, condition: rest[0] });
-        y += 26;
-      } else if (type === 'end') {
-        y += 12;
-        const group = open.pop();
-        const inset = 16 + open.length * 14;
-        // A group ends after the groups inside it, so it goes underneath them.
-        const g = document.createElementNS(svgNs, 'g');
-        frames.prepend(g);
-        const [left, right] = [inset, width - inset];
-        add(g, 'rect', { x: left, y: group.top, width: right - left, height: y - group.top, rx: 8, fill: fill(open.length + 1), stroke: '#D0D5DD' });
-        const tab = group.kind.length * 8 + 24;
-        add(g, 'path', { d: `M${left + 8} ${group.top}H${left + tab}v14l-7 7H${left}V${group.top + 8}a8 8 0 0 1 8 -8z`, fill: '#EAECF0', stroke: '#D0D5DD' });
-        add(g, 'text', { x: left + 10, y: group.top + 15, class: 'frame' }, group.kind);
-        add(g, 'text', { x: left + tab + 10, y: group.top + 15, class: 'condition', stroke: fill(open.length + 1) }, `[${group.condition}]`);
-        for (const branch of group.elses) {
-          add(g, 'path', { d: `M${left} ${branch.y}H${right}`, stroke: '#D0D5DD', 'stroke-dasharray': '5 5' });
-          add(g, 'text', { x: left + 10, y: branch.y + 17, class: 'condition', stroke: fill(open.length + 1) }, `[${branch.condition}]`);
-        }
-        y += 4;
+    for (const scenario of scenarios) {
+      // '3  A sync': the number goes in a badge.
+      const [, number, name] = scenario.title.match(/^(\d+)\s+(.*)$/);
+      const title = document.createElement('h2');
+      title.innerHTML = `<span class="step">${number}</span>${name}`;
+      const intro = document.createElement('p');
+      intro.className = 'intro';
+      intro.innerHTML = scenario.intro;
+      const card = document.createElement('div');
+      card.className = 'card';
+      host.append(title, intro, card);
+      draw(card, scenario);
+      if (scenario.notes?.length) {
+        const notes = document.createElement('ul');
+        notes.className = 'notes';
+        notes.innerHTML = scenario.notes.map((n) => `<li>${n}</li>`).join('');
+        host.appendChild(notes);
       }
     }
 
-    y += 24;
-    for (const [id] of participants)
-      add(lifelines, 'path', { d: `M${x[id]} ${headerBottom}V${y}`, stroke: '#D0D5DD', 'stroke-width': 1.5, 'stroke-dasharray': '4 5' });
-    card.style.height = `${y + 24}px`;
-  }
+    function draw(card, { participants, steps }) {
+      const width = card.clientWidth;
+      const spacing = (width - 96) / participants.length;
+      const x = Object.fromEntries(participants.map(([id], i) => [id, 48 + spacing * (i + 0.5)]));
+
+      const boxes = participants.map(([id, name, detail, kind]) => {
+        const element = document.createElement('div');
+        element.className = `participant ${kind}`;
+        element.innerHTML = `<h3>${name}</h3><div>${detail}</div>`;
+        const boxWidth = Math.min(spacing - 24, 208);
+        Object.assign(element.style, { left: `${x[id] - boxWidth / 2}px`, top: '24px', width: `${boxWidth}px` });
+        card.appendChild(element);
+        return element;
+      });
+      // All as tall as the tallest, so the lifelines start on one line.
+      const boxHeight = Math.max(...boxes.map((b) => b.offsetHeight));
+      boxes.forEach((b) => (b.style.height = `${boxHeight}px`));
+      const headerBottom = 24 + boxHeight;
+
+      const svg = document.createElementNS(svgNs, 'svg');
+      const lifelines = document.createElementNS(svgNs, 'g');
+      const frames = document.createElementNS(svgNs, 'g');
+      const messages = document.createElementNS(svgNs, 'g');
+      // Frames first, so the lifelines show through them.
+      svg.append(frames, lifelines, messages);
+      card.appendChild(svg);
+
+      function add(parent, tag, attributes, content) {
+        const element = document.createElementNS(svgNs, tag);
+        Object.entries(attributes).forEach(([k, v]) => element.setAttribute(k, v));
+        if (content !== undefined) element.textContent = content;
+        parent.appendChild(element);
+        return element;
+      }
+
+      // Frames get darker the deeper they nest; a label's halo takes the colour of the frame it sits in.
+      const fills = ['#FFFFFF', '#F8F9FB', '#F2F4F7', '#ECEEF2'];
+      const fill = (depth) => fills[Math.min(depth, fills.length - 1)];
+
+      const lineHeight = 16;
+      // Lines of text upwards from y, the last one at y.
+      function label(lines, tx, y, anchor, className, depth) {
+        lines.forEach((line, i) => add(messages, 'text', {
+          x: tx, y: y - (lines.length - 1 - i) * lineHeight, 'text-anchor': anchor, class: className ?? '', stroke: fill(depth),
+        }, line));
+      }
+
+      const strokes = {
+        call: { stroke: '#475467' },
+        http: { stroke: '#2F6FA8' },
+        reply: { stroke: '#98A2B3', 'stroke-dasharray': '5 5' },
+        async: { stroke: '#475467' },
+      };
+
+      let y = headerBottom + 24;
+      const open = [];
+      for (const [type, ...rest] of steps) {
+        if (type === 'msg') {
+          const [from, to, content, kind = 'call'] = rest;
+          const lines = content.split('\n');
+          const style = { fill: 'none', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'marker-end': `url(#${kind})`, ...strokes[kind] };
+          if (from === to) {
+            y += lineHeight * (lines.length - 1) + 10;
+            add(messages, 'path', { d: `M${x[from]} ${y - 6}H${x[from] + 28}V${y + 12}H${x[from] + 6}`, ...style });
+            label(lines, x[from] + 38, y + 8, 'start', kind, open.length);
+            y += 26;
+          } else {
+            y += lineHeight * (lines.length - 1) + 22;
+            // The path ends 4 px before the lifeline; the head covers the rest.
+            const direction = x[to] > x[from] ? 1 : -1;
+            add(messages, 'path', { d: `M${x[from]} ${y}H${x[to] - direction * 4}`, ...style });
+            label(lines, (x[from] + x[to]) / 2, y - 8, 'middle', kind, open.length);
+            y += 14;
+          }
+        } else if (type === 'group') {
+          const [kind, condition] = rest;
+          y += 12;
+          open.push({ kind, condition, top: y, elses: [] });
+          y += 28;
+        } else if (type === 'else') {
+          y += 10;
+          open.at(-1).elses.push({ y, condition: rest[0] });
+          y += 26;
+        } else if (type === 'end') {
+          y += 12;
+          const group = open.pop();
+          const inset = 16 + open.length * 14;
+          // A group ends after the groups inside it, so it goes underneath them.
+          const g = document.createElementNS(svgNs, 'g');
+          frames.prepend(g);
+          const [left, right] = [inset, width - inset];
+          add(g, 'rect', { x: left, y: group.top, width: right - left, height: y - group.top, rx: 8, fill: fill(open.length + 1), stroke: '#D0D5DD' });
+          const tab = group.kind.length * 8 + 24;
+          add(g, 'path', { d: `M${left + 8} ${group.top}H${left + tab}v14l-7 7H${left}V${group.top + 8}a8 8 0 0 1 8 -8z`, fill: '#EAECF0', stroke: '#D0D5DD' });
+          add(g, 'text', { x: left + 10, y: group.top + 15, class: 'frame' }, group.kind);
+          add(g, 'text', { x: left + tab + 10, y: group.top + 15, class: 'condition', stroke: fill(open.length + 1) }, `[${group.condition}]`);
+          for (const branch of group.elses) {
+            add(g, 'path', { d: `M${left} ${branch.y}H${right}`, stroke: '#D0D5DD', 'stroke-dasharray': '5 5' });
+            add(g, 'text', { x: left + 10, y: branch.y + 17, class: 'condition', stroke: fill(open.length + 1) }, `[${branch.condition}]`);
+          }
+          y += 4;
+        }
+      }
+
+      y += 24;
+      for (const [id] of participants)
+        add(lifelines, 'path', { d: `M${x[id]} ${headerBottom}V${y}`, stroke: '#D0D5DD', 'stroke-width': 1.5, 'stroke-dasharray': '4 5' });
+      card.style.height = `${y + 24}px`;
+    }
   </script>
 </body>
 
