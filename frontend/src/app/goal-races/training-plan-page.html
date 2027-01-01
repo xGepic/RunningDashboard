@@ -90,7 +90,8 @@
                          (dragstart)="dragStart($event, { phase: p, week: w, day: d })" (dragend)="dragEnd()"
                          (dragover)="dragOver($event, p, w, d)" (dragleave)="dropTarget.set(null)" (drop)="drop($event)">
                         <b>{{ dayTitle(day) }}</b>
-                        @if (day.note) {
+                        <!-- The Run takes the note's place, so a day with long details does not get too full. -->
+                        @if (day.note && !day.runId) {
                           <span>{{ day.note }}</span>
                         }
                         @if (day.runId) {

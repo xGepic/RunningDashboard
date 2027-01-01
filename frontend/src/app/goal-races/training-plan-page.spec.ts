@@ -102,8 +102,8 @@ describe('TrainingPlanPage', () => {
     expect([...element.querySelectorAll('.card-title')].map((title) => title.textContent!.trim())).toEqual(
       ['Planned distance per week', 'Phase 1 · Base', 'Phase 2 · Taper', 'Goal Races']);
     // A cell's parts are elements of their own, so their texts run together here.
-    // Monday was rested and Tuesday had its Run, so both are done.
-    expect(cells(element, 1)).toEqual(['W110 May – 16 May', 'Rest✓', '5 km easy+ 4 stridesMorning Run5.2 km✓', 'Rest', 'Rest', 'Swimming30–45 min', 'Rest', '14 km Long Run', '19 km', '5.2 km']);
+    // Monday was rested and Tuesday had its Run, so both are done; the Run stands where Tuesday's "+ 4 strides" was.
+    expect(cells(element, 1)).toEqual(['W110 May – 16 May', 'Rest✓', '5 km easyMorning Run5.2 km✓', 'Rest', 'Rest', 'Swimming30–45 min', 'Rest', '14 km Long Run', '19 km', '5.2 km']);
     expect(row(element, 1).getAttribute('aria-current')).toBe('date');
     expect(row(element, 1).querySelector('.kind-long')!.textContent).toContain('14 km Long Run');
     // The Goal Race itself stands apart from the rest of its week, which has not begun.
