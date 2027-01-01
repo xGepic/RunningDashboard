@@ -86,33 +86,24 @@
   }
 }
 
-/* The latest activities: a Ride or a Swim stands out from the Runs, with its sport in its colour and a bar at the row's edge. */
+/* The latest activities: a Run stands out from the Rides and Swims, with its sport in the Theme's colour and a bar at the row's edge. */
 .activities {
   .sport {
     color: var(--text-muted);
     font-size: 12.5px;
   }
 
-  .ride {
-    --sport: var(--chart-ride);
-  }
-
-  .swim {
-    --sport: var(--chart-swim);
-  }
-
-  .ride,
-  .swim {
+  .run {
     td:first-child {
-      box-shadow: inset 3px 0 var(--sport);
+      box-shadow: inset 3px 0 var(--chart-series);
     }
 
     .sport {
       display: inline-flex;
       padding: 2px 9px;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--sport) 16%, transparent);
-      color: var(--sport);
+      background: color-mix(in srgb, var(--chart-series) 16%, transparent);
+      color: var(--chart-series);
       font-weight: 600;
     }
   }

@@ -4,7 +4,6 @@ export interface RecordDistance {
   name: string;
   distance: number;
   /** 1k, 5k, 10k, half marathon and marathon; the others are shown when the Athlete picks them. */
-  shownByDefault: boolean;
   /** Each Best Effort that improved the Personal Best, oldest first. */
   progression: PersonalBest[];
   /** The current Personal Best: the last step of the progression. */
