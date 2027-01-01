@@ -136,7 +136,7 @@ _Avoid_: Plan, cycle, build
 ### Planning
 
 **Training Plan**:
-What the Athlete intends to do during a Training Block: its Pace Zones and its Phases, each Phase a run of weeks with a Plan Day for every day. The plan's weeks are counted back from the Race Week, not tied to calendar dates, so moving the Goal Race moves the plan. A week's planned distance is the sum of its Plan Days' distances and is shown beside the distance actually run in that Training Week; single days are never matched with Runs. A Goal Race has at most one Training Plan and keeps it after race day, with what was run in its weeks; the Training Plan page shows the upcoming Goal Race's, or an earlier one's picked from the list of Goal Races. The Athlete types a plan in or imports it from a file.
+What the Athlete intends to do during a Training Block: its Pace Zones and its Phases, each Phase a run of weeks with a Plan Day for every day. The plan's weeks are counted back from the Race Week, not tied to calendar dates, so moving the Goal Race moves the plan. A week's planned distance is the sum of its Plan Days' distances and is shown beside the distance actually run in that Training Week; a single day is only marked done or not. A Goal Race has at most one Training Plan and keeps it after race day, with what was run in its weeks; the Training Plan page shows the upcoming Goal Race's, or an earlier one's picked from the list of Goal Races. The Athlete types a plan in or imports it from a file.
 _Avoid_: Schedule, program, block (on its own)
 
 **Phase**:
@@ -144,7 +144,7 @@ Consecutive weeks of a Training Plan with one purpose, named and described by th
 _Avoid_: Cycle, mesocycle, stage
 
 **Plan Day**:
-What a Training Plan intends for one day of one of its weeks: a Day Kind, and optionally a title (e.g. "9 km Tempo"), a note (e.g. "2 km warm-up, 3×8 min, 2 km cool-down") and a distance. It only says what was intended: Runs are never given a Day Kind, and the Long Run of a week is still its longest Run, whichever day was planned as Long.
+What a Training Plan intends for one day of one of its weeks: a Day Kind, and optionally a title (e.g. "9 km Tempo"), a note (e.g. "2 km warm-up, 3×8 min, 2 km cool-down") and a distance. A Plan Day with a Run planned is done once a Run was on its day, whatever that Run was; a Rest or Swimming day is never done. Beyond that it only says what was intended: Runs are never given a Day Kind, and the Long Run of a week is still its longest Run, whichever day was planned as Long.
 _Avoid_: Workout, session, Running Day
 
 **Day Kind**:

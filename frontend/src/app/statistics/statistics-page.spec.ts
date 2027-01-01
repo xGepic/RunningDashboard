@@ -21,7 +21,7 @@ const overview: Overview = {
   thisWeek: { start: '2026-10-05', runs: 3600, rides: 7200, swims: 0 },
   onThisDay: null,
   current: { week: year, month: year, year },
-  recentRuns: [],
+  recentActivities: [],
 };
 
 interface ChartOptions {

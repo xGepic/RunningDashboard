@@ -23,9 +23,11 @@ const overview: Overview = {
     month: { runs: 2, distance: 22000, movingTime: 7800, elevationGain: 0 },
     year: { runs: 3, distance: 30000, movingTime: 10800, elevationGain: 0 },
   },
-  recentRuns: [
-    { id: 3, name: 'Tempo by the river', startLocal: '2026-10-06T18:00:00', distance: 10000, movingTime: 3600 },
-    { id: 2, name: 'Easy loop', startLocal: '2026-10-02T07:00:00', distance: 12000, movingTime: 4200 },
+  recentActivities: [
+    { sport: 'run', id: 3, name: 'Tempo by the river', startLocal: '2026-10-06T18:00:00', distance: 10000, movingTime: 3600 },
+    { sport: 'ride', id: 7, name: 'Gravel loop', startLocal: '2026-10-04T09:30:00', distance: 42000, movingTime: 5400 },
+    { sport: 'swim', id: 8, name: 'Lunch Swim', startLocal: '2026-10-03T12:00:00', distance: 1500, movingTime: 1800 },
+    { sport: 'run', id: 2, name: 'Easy loop', startLocal: '2026-10-02T07:00:00', distance: 12000, movingTime: 4200 },
   ],
 };
 
@@ -46,7 +48,7 @@ const plan: TrainingPlan = {
       {
         number: 1, start: '2026-10-05', end: '2026-10-11', status: 'current', plannedDistance: 40000, actualDistance: 10000,
         days: [
-          rest, { kind: 'quality', title: '10 km Tempo', note: null, distance: 10000 }, rest, { kind: 'easy', title: '8 km easy', note: null, distance: 8000 },
+          rest, { kind: 'quality', title: '10 km Tempo', note: null, distance: 10000, done: true }, rest, { kind: 'easy', title: '8 km easy', note: null, distance: 8000 },
           { kind: 'easy', title: '6 km easy', note: '+ 4 strides', distance: 6000 }, { kind: 'swim', title: null, note: '30 min', distance: null },
           { kind: 'long', title: '16 km Long Run', note: null, distance: 16000 },
         ],
@@ -115,7 +117,7 @@ describe('OverviewPage', () => {
     expect(card.querySelector('.today')!.classList).toContain('kind-easy');
     expect(text('app-plan-today-card .side p')).toEqual(['Week 1 of 2 · Taper', '10.0 km of 40 km planned', 'Second marathon · 9 days until race day · Target Time 4:30:00']);
     expect(card.querySelector<HTMLElement>('.track span')!.style.width).toBe('25%');
-    expect(text('app-plan-today-card .week li')).toEqual(['MonRest', 'Tue10 km Tempo', 'WedRest', 'Thu8 km easy', 'Fri6 km easy', 'SatSwimming', 'Sun16 km Long Run']);
+    expect(text('app-plan-today-card .week li')).toEqual(['MonRest', 'Tue10 km Tempo✓', 'WedRest', 'Thu8 km easy', 'Fri6 km easy', 'SatSwimming', 'Sun16 km Long Run']);
     expect([...card.querySelectorAll('.week li')].map((day) => day.getAttribute('aria-current'))).toEqual([null, null, null, null, 'date', null, null]);
     expect(element.querySelector('h1')!.textContent).toBe('Friday 9 October 2026');
   });
@@ -142,7 +144,7 @@ describe('OverviewPage', () => {
     expect(past.element.querySelector('app-plan-today-card')).toBeNull();
   });
 
-  it('shows this week, month and year and the latest Runs', async () => {
+  it('shows this week, month and year and the latest Runs, Rides and Swims', async () => {
     const { element, text } = await render();
 
     expect(text('.number-card')).toEqual([
@@ -150,8 +152,12 @@ describe('OverviewPage', () => {
       'This monthOctober22.0kmRuns2Moving Time2h 10m',
       'This year202630.0kmRuns3Moving Time3h 00m',
     ]);
-    expect(text('.runs tbody tr:first-child td')).toEqual(['Tue 6 Oct', 'Tempo by the river', '10.0 km', '6:00 /km', '1:00:00']);
-    expect([...element.querySelectorAll('.runs a')].map((a) => a.getAttribute('href'))).toEqual(['/runs/3', '/runs/2']);
+    expect(text('.activities tbody tr:first-child td')).toEqual(['Tue 6 Oct', 'Run', 'Tempo by the river', '10.0 km', '6:00 /km', '1:00:00']);
+    // A Ride has its Avg Speed, a Swim is in metres with its Swim Pace; their rows are marked as theirs.
+    expect(text('.activities tbody tr:nth-child(2) td')).toEqual(['Sun 4 Oct', 'Ride', 'Gravel loop', '42.0 km', '28.0 km/h', '1:30:00']);
+    expect(text('.activities tbody tr:nth-child(3) td')).toEqual(['Sat 3 Oct', 'Swim', 'Lunch Swim', '1,500 m', '2:00 /100m', '30:00']);
+    expect([...element.querySelectorAll('.activities tbody tr')].map((row) => row.className)).toEqual(['run', 'ride', 'swim', 'run']);
+    expect([...element.querySelectorAll('.activities a')].map((a) => a.getAttribute('href'))).toEqual(['/runs/3', '/rides/7', '/swims/8', '/runs/2']);
   });
 
   it('shows both goals with the Streak', async () => {

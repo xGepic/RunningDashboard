@@ -8,7 +8,7 @@ import { AthleteSettings } from '../shared/athlete-settings';
 import { Breaks } from '../shared/breaks';
 import { shortWeekLabel } from '../shared/charts';
 import { addDays, isoDate, localDate, mondayOf, today } from '../shared/dates';
-import { formatDuration, formatHoursMinutes, formatOneDecimal } from '../shared/format';
+import { formatDuration, formatHoursMinutes, formatOneDecimal, formatSwimPace, formatWhole } from '../shared/format';
 import { LocalDate, Translate, formatDay, t } from '../shared/language';
 import { Units } from '../shared/units';
 import { reloadOnSync } from '../sync/reload-on-sync';
@@ -21,7 +21,7 @@ import { YearlyGoalCard } from './yearly-goal-card';
 
 /**
  * Where the Athlete stands now: today in the Training Plan, the goals and the Streak, what was run this week, month
- * and year, and the latest Runs. Everything about earlier weeks and years is on the Statistics page.
+ * and year, and the latest activities. Everything about earlier weeks and years is on the Statistics page.
  */
 @Component({
   selector: 'app-overview-page',
@@ -90,6 +90,22 @@ export class OverviewPage {
     ];
   });
 
+  /**
+   * The latest Runs, Rides and Swims as their table shows them, each named by its sport: a Run with its Pace, a Ride
+   * with its Avg Speed, and a Swim in metres with its Swim Pace.
+   */
+  protected readonly latest = computed(() =>
+    (this.overview.hasValue() ? this.overview.value().recentActivities : []).map(({ sport, id, name, startLocal, distance, movingTime }) => {
+      const perKm = distance > 0 ? movingTime / (distance / 1000) : null;
+      const shown = {
+        run: { route: ['/runs', id], label: t('Run'), distance: this.units.distance(distance, 1), rate: this.units.pace(perKm) },
+        ride: { route: ['/rides', id], label: t('Ride'), distance: this.units.distance(distance, 1), rate: this.units.speed(perKm === null ? null : 3600 / perKm) },
+        swim: { route: ['/swims', id], label: t('Swim'), distance: `${formatWhole(distance)} m`, rate: formatSwimPace(perKm === null ? null : perKm / 10) },
+      }[sport];
+      return { sport, name, startLocal, movingTime, ...shown };
+    }),
+  );
+
   constructor() {
     reloadOnSync(() => {
       this.overview.reload();
@@ -99,11 +115,6 @@ export class OverviewPage {
     const root = inject(DOCUMENT).documentElement;
     root.classList.add('no-scrollbar');
     inject(DestroyRef).onDestroy(() => root.classList.remove('no-scrollbar'));
-  }
-
-  /** A Run's Pace in the Distance Unit. */
-  protected pace(run: { distance: number; movingTime: number }): string {
-    return this.units.pace(run.distance > 0 ? run.movingTime / (run.distance / 1000) : null);
   }
 
   /** The Yearly Goal or the Weekly Time Goal was set, changed or removed. */

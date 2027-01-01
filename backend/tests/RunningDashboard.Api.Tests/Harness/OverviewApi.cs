@@ -15,7 +15,7 @@ public sealed record OverviewResponse(
     TrainingTimeWeekResponse? ThisWeek,
     OnThisDayResponse? OnThisDay,
     CurrentResponse Current,
-    List<OverviewRunResponse> RecentRuns);
+    List<OverviewActivityResponse> RecentActivities);
 
 public sealed record CurrentResponse(TotalsResponse Week, TotalsResponse Month, TotalsResponse Year);
 
@@ -49,6 +49,9 @@ public sealed record TrainingTimeWeekResponse(DateOnly Start, int Runs, int Ride
 public sealed record OnThisDayResponse(DateOnly Day, List<OverviewRunResponse> Runs);
 
 public sealed record OverviewRunResponse(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime);
+
+/// <param name="Sport">"run", "ride" or "swim".</param>
+public sealed record OverviewActivityResponse(string Sport, long Id, string Name, DateTime StartLocal, double Distance, int MovingTime);
 
 public static class OverviewApi
 {

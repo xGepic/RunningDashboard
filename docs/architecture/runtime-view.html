@@ -470,7 +470,7 @@
       steps: [
         ['msg', 'page', 'api', 'GET /api/overview', 'http'],
         ['msg', 'api', 'db', 'every Run\'s date, distance, Moving Time, elevation;\nRides\' and Swims\' Moving Time; the Yearly and Weekly Time Goal'],
-        ['msg', 'api', 'api', 'totals, years, Training Weeks, the current week, month and year,\nStreak and its start, this week\'s Training Time, the latest Runs'],
+        ['msg', 'api', 'api', 'totals, years, Training Weeks, the current week, month and year,\nStreak and its start, this week\'s Training Time, the latest Runs, Rides and Swims'],
         ['msg', 'api', 'page', 'JSON', 'reply'],
         ['group', 'loop', 'every 2 seconds, while the last status says a sync runs'],
         ['msg', 'syncstate', 'api', 'GET /api/sync', 'http'],

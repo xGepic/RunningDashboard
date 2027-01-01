@@ -95,6 +95,7 @@
   list-style: none;
 
   li {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -124,6 +125,15 @@
 
   .is-past {
     opacity: 0.55;
+  }
+
+  /* A Run was on the day. */
+  .done {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    color: var(--met);
+    font-size: 12px;
   }
 }
 

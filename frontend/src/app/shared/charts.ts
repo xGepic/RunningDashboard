@@ -261,12 +261,14 @@ export interface PlanWeekDistance {
   total: number;
   longRun: number;
   race: number;
+  /** What was run in it; null for a week still to come. */
+  actual: number | null;
 }
 
 /**
  * Stacked columns of a Training Plan's distance per week, in kilometres or miles: the week's Long Run at the bottom,
  * darker, its other Runs above, and the Goal Race itself on top in the Theme's second colour. Each column has its
- * total above it.
+ * total above it. A line over the columns is the distance run, up to the current week.
  */
 export function trainingPlanChart(weeks: PlanWeekDistance[], unit: DistanceUnit, colors: ChartColors): EChartsCoreOption {
   const base = baseChartOptions(colors);
@@ -286,36 +288,55 @@ export function trainingPlanChart(weeks: PlanWeekDistance[], unit: DistanceUnit,
         const week = weeks[params[0]?.dataIndex];
         if (!week) return '';
         const long = week.longRun > 0 ? `${t('Long Run')} ${formatFixed(distanceIn(week.longRun, unit), 0)} ${unit}` : '';
-        return tooltipHtml(colors, escapeHtml(week.title), formatFixed(distanceIn(week.total - week.race, unit), 0), unit, long);
+        const actual = week.actual === null ? '' : `${t('Actual')} ${formatFixed(distanceIn(week.actual, unit), 1)} ${unit}`;
+        return tooltipHtml(colors, escapeHtml(week.title), formatFixed(distanceIn(week.total - week.race, unit), 0), unit, [long, actual].filter(Boolean).join(' · '));
       },
     },
     xAxis: categoryAxis(weeks.map((w) => w.label), colors),
     yAxis: valueAxis(colors, (value) => `${formatDecimal(value)} ${unit}`, true),
-    series: parts.map((part, index) => ({
-      type: 'bar',
-      name: part.name,
-      stack: 'plan',
-      data: weeks.map((w) => chartDistance(part.metres(w), unit)),
-      ...weekColumns(weeks.length),
-      itemStyle: { color: part.color, borderColor: colors.surface, borderWidth: 1 },
-      // The last part sits on top of the column even when it is nothing, so it carries the week's total.
-      label:
-        index === parts.length - 1
-          ? {
-              show: true,
-              position: 'top',
-              color: colors.text,
-              // The Goal Race apart from the rest of its week, as in the table: "15 + 42.2".
-              formatter: (point: { dataIndex: number }) => {
-                const week = weeks[point.dataIndex];
-                const rest = formatFixed(distanceIn(week.total - week.race, unit), 0);
-                return week.race ? `${rest} + ${formatFixed(distanceIn(week.race, unit), 1)}` : rest;
-              },
-            }
-          : undefined,
-      animationDuration: 700,
-      animationEasing: 'cubicOut',
-    })),
+    series: [
+      ...parts.map((part, index) => ({
+        type: 'bar',
+        name: part.name,
+        stack: 'plan',
+        data: weeks.map((w) => chartDistance(part.metres(w), unit)),
+        ...weekColumns(weeks.length),
+        itemStyle: { color: part.color, borderColor: colors.surface, borderWidth: 1 },
+        // The last part sits on top of the column even when it is nothing, so it carries the week's total.
+        label:
+          index === parts.length - 1
+            ? {
+                show: true,
+                position: 'top',
+                color: colors.text,
+                // The Goal Race apart from the rest of its week, as in the table: "15 + 42.2".
+                formatter: (point: { dataIndex: number }) => {
+                  const week = weeks[point.dataIndex];
+                  const rest = formatFixed(distanceIn(week.total - week.race, unit), 0);
+                  return week.race ? `${rest} + ${formatFixed(distanceIn(week.race, unit), 1)}` : rest;
+                },
+              }
+            : undefined,
+        animationDuration: 700,
+        animationEasing: 'cubicOut',
+      })),
+      ...(weeks.some((w) => w.actual !== null)
+        ? [
+            {
+              type: 'line',
+              name: t('Actual'),
+              data: weeks.map((w) => (w.actual === null ? null : chartDistance(w.actual, unit))),
+              symbol: 'circle',
+              symbolSize: 6,
+              lineStyle: { color: colors.text, width: 1.5 },
+              itemStyle: { color: colors.text },
+              silent: true,
+              z: 3,
+              animationDuration: 700,
+            },
+          ]
+        : []),
+    ],
   };
 }
 

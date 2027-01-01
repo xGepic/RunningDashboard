@@ -29,15 +29,27 @@ public static class OverviewEndpoints
             var recentRuns = await db.Runs
                 .OrderByDescending(r => r.StartLocal)
                 .Take(5)
-                .Select(r => new OverviewRunResponse(r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime))
+                .Select(r => new OverviewActivityResponse("run", r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime))
                 .ToListAsync(cancellationToken);
+            var recentListed = await db.ListedActivities
+                .OrderByDescending(a => a.StartLocal)
+                .Take(5)
+                .Select(a => new { a.SportType, a.Id, a.Name, a.StartLocal, a.Distance, a.MovingTime })
+                .ToListAsync(cancellationToken);
+            // The newest five of them together; the sort is stable, so a Run wins a tie.
+            var recentActivities = recentRuns
+                .Concat(recentListed.Select(a => new OverviewActivityResponse(
+                    Sports.Swims.Contains(a.SportType) ? "swim" : "ride", a.Id, a.Name, a.StartLocal, a.Distance, a.MovingTime)))
+                .OrderByDescending(a => a.StartLocal)
+                .Take(5)
+                .ToList();
             return OverviewResponse.From(
                 runs,
                 listed,
                 goal is null ? null : YearlyGoalResponse.From(goal),
                 weeklyGoal is null ? null : WeeklyTimeGoalResponse.From(weeklyGoal),
                 runsYearAgo.Count == 0 ? null : new OnThisDayResponse(yearAgo, runsYearAgo),
-                recentRuns,
+                recentActivities,
                 today);
         });
     }
