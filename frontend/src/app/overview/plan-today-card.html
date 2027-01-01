@@ -44,7 +44,7 @@
         <li [class]="'kind-' + d.day.kind" [class.is-today]="d.today" [class.is-past]="d.past" [attr.aria-current]="d.today ? 'date' : null">
           <abbr [title]="d.name">{{ shortDay(d.name) }}</abbr>
           <b>{{ dayTitle(d.day) }}</b>
-          @if (d.day.runId) {
+          @if (d.day.done) {
             <span class="done" role="img" [attr.aria-label]="'Done' | t" [title]="'Done' | t">✓</span>
           }
         </li>

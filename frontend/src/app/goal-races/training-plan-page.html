@@ -94,6 +94,8 @@
                       </button>
                       @if (day.runId) {
                         <a class="done" [routerLink]="['/runs', day.runId]" [attr.aria-label]="'Done: show the Run' | t" [title]="'Done: show the Run' | t">✓</a>
+                      } @else if (day.done) {
+                        <span class="done" role="img" [attr.aria-label]="'Done' | t">✓</span>
                       }
                     </td>
                   }

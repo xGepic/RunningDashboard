@@ -99,7 +99,13 @@ internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PhaseR
 {
     /// <param name="runDistances">The metres of each Run in the plan's Training Block, by its Training Week.</param>
     /// <param name="runOfDay">The longest Run of each day of the Training Block that has one, by local time.</param>
-    public static TrainingPlanResponse From(GoalRace race, ILookup<TrainingWeek, double> runDistances, IReadOnlyDictionary<DateOnly, long> runOfDay, DateOnly today)
+    /// <param name="activeDays">The days of the Training Block with a Run, a Ride or a Swim, by local time.</param>
+    public static TrainingPlanResponse From(
+        GoalRace race,
+        ILookup<TrainingWeek, double> runDistances,
+        IReadOnlyDictionary<DateOnly, long> runOfDay,
+        IReadOnlySet<DateOnly> activeDays,
+        DateOnly today)
     {
         var plan = race.TrainingPlan!;
         var thisWeek = TrainingWeek.Of(today);
@@ -120,12 +126,14 @@ internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PhaseR
                     ApiNames.Of(status),
                     planned.Days.Sum(d => d.Distance ?? 0),
                     status == WeekStatus.Future ? null : runDistances[week].Sum(),
-                    [.. planned.Days.Select((d, i) => new PlanDayResponse(
-                        ApiNames.Of(d.Kind),
-                        d.Title,
-                        d.Note,
-                        d.Distance,
-                        d.Kind is not (DayKind.Rest or DayKind.Swim) && runOfDay.TryGetValue(monday.AddDays(i), out var run) ? run : null))]));
+                    [.. planned.Days.Select((d, i) =>
+                    {
+                        var date = monday.AddDays(i);
+                        long? run = d.Kind is not (DayKind.Rest or DayKind.Swim) && runOfDay.TryGetValue(date, out var id) ? id : null;
+                        // A rest day only counts once it is over: until then an Activity can still come.
+                        var rested = d.Kind == DayKind.Rest && date < today && !activeDays.Contains(date);
+                        return new PlanDayResponse(ApiNames.Of(d.Kind), d.Title, d.Note, d.Distance, run, run is not null || rested);
+                    })]));
                 week = week.Next;
             }
 
@@ -158,4 +166,5 @@ internal sealed record PlanWeekResponse(
 /// <param name="Kind">"rest", "easy", "quality", "long", "swim" or "race".</param>
 /// <param name="Distance">Metres to run, or none.</param>
 /// <param name="RunId">The longest Run of the day, whatever its distance, which makes the day done; never for "rest" and "swim".</param>
-internal sealed record PlanDayResponse(string Kind, string? Title, string? Note, double? Distance, long? RunId);
+/// <param name="Done">Whether the day went as planned: a Run was on it, or, for "rest", it is over without a Run, a Ride or a Swim. Never for "swim".</param>
+internal sealed record PlanDayResponse(string Kind, string? Title, string? Note, double? Distance, long? RunId, bool Done);

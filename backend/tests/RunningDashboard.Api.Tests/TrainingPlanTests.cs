@@ -71,6 +71,26 @@ public sealed class TrainingPlanTests
     }
 
     [Test]
+    public async Task A_rest_day_is_done_once_it_is_over_without_a_run_a_ride_or_a_swim()
+    {
+        var browser = await _app.ConnectWithActivitiesAsync(
+            Run(1, "On Wednesday's rest day", new DateTime(2027, 5, 5, 18, 0, 0), 5000),
+            Run(2, "A Ride on Thursday's", new DateTime(2027, 5, 6, 18, 0, 0), 20000) with { SportType = "Ride" });
+        var race = await browser.CreateGoalRaceAsync(SecondMarathon);
+        _browser = browser;
+        await PutPlanAsync(race, BaseAndTaper);
+        // Sun 9 May, the last day of the plan's first week.
+        _app.Clock.SetUtcNow(new DateTimeOffset(2027, 5, 9, 12, 0, 0, TimeSpan.Zero));
+
+        var weeks = Weeks(await GetPlanAsync(race));
+
+        // Monday and Saturday were rested; Tuesday's Run and Sunday's Long Run were not run, and Friday's swim is never done.
+        weeks[0].Days.Select(d => d.Done).ShouldBe([true, false, false, false, false, true, false]);
+        // No rest day to come is done yet.
+        weeks[1].Days.ShouldAllBe(d => !d.Done);
+    }
+
+    [Test]
     public async Task A_day_with_a_run_planned_is_done_once_a_run_was_on_it_and_has_its_longest_run()
     {
         var browser = await _app.ConnectWithActivitiesAsync(
@@ -84,8 +104,9 @@ public sealed class TrainingPlanTests
 
         var weeks = Weeks(await GetPlanAsync(race));
 
-        // Tuesday's 5 km easy is done, by the longer of its two Runs; Sunday's Long Run had no Run, and rest and swimming days are never done.
+        // Tuesday's 5 km easy is done, by the longer of its two Runs; Sunday's Long Run had no Run, and a Run on a rest or swimming day is not its Run.
         weeks[0].Days.Select(d => d.RunId).ShouldBe([null, 4, null, null, null, null, null]);
+        weeks[0].Days[1].Done.ShouldBeTrue();
         weeks[1].Days.ShouldAllBe(d => d.RunId == null);
     }
 
@@ -250,7 +271,8 @@ public sealed class TrainingPlanTests
 
     /// <param name="Distance">Metres.</param>
     /// <param name="RunId">Only in what is read.</param>
-    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance, long? RunId = null);
+    /// <param name="Done">Only in what is read.</param>
+    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance, long? RunId = null, bool Done = false);
 
     private sealed record PlanResponse(int GoalRaceId, List<PhaseResponse> Phases);
 
