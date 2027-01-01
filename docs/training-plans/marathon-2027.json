@@ -1,0 +1,280 @@
+{
+ "paceZones": [
+  {
+   "name": "Locker",
+   "pace": "6:50–7:30 /km",
+   "feel": "Ganze Sätze sprechen geht problemlos"
+  },
+  {
+   "name": "Long Run",
+   "pace": "7:00–7:30 /km",
+   "feel": "Bewusst gebremst, am Ende noch Reserve"
+  },
+  {
+   "name": "Marathontempo (MT)",
+   "pace": "6:20–6:25 /km",
+   "feel": "Kontrolliert, gleichmäßig"
+  },
+  {
+   "name": "Tempo",
+   "pace": "5:40–5:50 /km",
+   "feel": "Angenehm hart, nur kurze Sätze"
+  },
+  {
+   "name": "Intervalle (1 km)",
+   "pace": "5:10–5:25 /km",
+   "feel": "Hart, aber der letzte so schnell wie der erste"
+  },
+  {
+   "name": "Steigerungen",
+   "pace": "80–100 m",
+   "feel": "Locker bis flott beschleunigen, zurückgehen"
+  }
+ ],
+ "phases": [
+  {
+   "name": "Grundlage",
+   "note": "4 Läufe pro Woche. Umfang behutsam aufbauen, fast alles locker.",
+   "weeks": [
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "rest", "title": "frei", "note": null, "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "4 km locker", "note": "+ 4 Steigerungen", "distance": 4000 },
+      { "kind": "long", "title": "9 km Long Run", "note": null, "distance": 9000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "easy", "title": "6 km locker", "note": "+ 4 Steigerungen", "distance": 6000 },
+      { "kind": "rest", "title": "frei", "note": null, "distance": null },
+      { "kind": "easy", "title": "6 km locker", "note": null, "distance": 6000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "long", "title": "12 km Long Run", "note": null, "distance": 12000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "7 km Fahrtspiel", "note": "2 km ein, 6×1 min zügig (2 min Trab), 2 km aus", "distance": 7000 },
+      { "kind": "rest", "title": "frei", "note": null, "distance": null },
+      { "kind": "easy", "title": "7 km locker", "note": null, "distance": 7000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "long", "title": "14 km Long Run", "note": null, "distance": 14000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "easy", "title": "6 km locker", "note": "+ 4 Steigerungen", "distance": 6000 },
+      { "kind": "rest", "title": "frei", "note": null, "distance": null },
+      { "kind": "easy", "title": "6 km locker", "note": null, "distance": 6000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "long", "title": "11 km Long Run", "note": "Entlastungswoche", "distance": 11000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "7 km Tempo", "note": "2 km ein, 3×5 min (2 min Trabpause), 2 km aus", "distance": 7000 },
+      { "kind": "rest", "title": "frei", "note": null, "distance": null },
+      { "kind": "easy", "title": "8 km locker", "note": null, "distance": 8000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "long", "title": "16 km Long Run", "note": null, "distance": 16000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "8 km Tempo", "note": "2 km ein, 2×10 min (3 min Trabpause), 2 km aus", "distance": 8000 },
+      { "kind": "rest", "title": "frei", "note": null, "distance": null },
+      { "kind": "easy", "title": "9 km locker", "note": null, "distance": 9000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "long", "title": "18 km Long Run", "note": null, "distance": 18000 }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Aufbau",
+   "note": "5 Läufe pro Woche. Tempo und Intervalle kommen dazu, Long Run bis 26 km.",
+   "weeks": [
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "9 km Intervalle", "note": "2 km ein, 4×1 km (2 min Trabpause), 2 km aus", "distance": 9000 },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "easy", "title": "8 km locker", "note": null, "distance": 8000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "long", "title": "19 km Long Run", "note": null, "distance": 19000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "easy", "title": "7 km locker", "note": "+ 4 Steigerungen", "distance": 7000 },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "easy", "title": "6 km locker", "note": "darin 3×2 min zügig", "distance": 6000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "3 km locker", "note": "+ 3 Steigerungen", "distance": 3000 },
+      { "kind": "race", "title": "10-km-Test", "note": "2 km ein, 10 km voll, 2 km aus", "distance": 14000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "9 km Tempo", "note": "2 km ein, 3×8 min (2 min Trabpause), 2 km aus", "distance": 9000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "easy", "title": "9 km locker", "note": null, "distance": 9000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "long", "title": "22 km Long Run", "note": null, "distance": 22000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "10 km Intervalle", "note": "2 km ein, 5×1 km (2 min Trabpause), 2 km aus", "distance": 10000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "quality", "title": "10 km mit MT", "note": "3 km locker, 4 km MT, 3 km locker", "distance": 10000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "long", "title": "24 km Long Run", "note": null, "distance": 24000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "10 km Tempo", "note": "2 km ein, 2×15 min (3 min Trabpause), 2 km aus", "distance": 10000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "quality", "title": "11 km mit MT", "note": "3 km locker, 5 km MT, 3 km locker", "distance": 11000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "long", "title": "26 km Long Run", "note": null, "distance": 26000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "7 km Fahrtspiel", "note": "2 km ein, 10×1 min zügig (1 min Trab), 2 km aus", "distance": 7000 },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "easy", "title": "8 km locker", "note": null, "distance": 8000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "long", "title": "18 km Long Run", "note": "Entlastungswoche", "distance": 18000 }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Marathonspezifisch",
+   "note": "Höchste Umfänge, Marathontempo am Donnerstag und im Long Run.",
+   "weeks": [
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "11 km Tempo", "note": "2 km ein, 3×2 km (3 min Trabpause), 2 km aus", "distance": 11000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "quality", "title": "11 km mit MT", "note": "3 km locker, 6 km MT, 2 km locker", "distance": 11000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "long", "title": "28 km Long Run", "note": null, "distance": 28000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "10 km Intervalle", "note": "2 km ein, 5×1 km (2 min Trabpause), 2 km aus", "distance": 10000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "easy", "title": "8 km locker", "note": null, "distance": 8000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "4 km locker", "note": "+ 4 Steigerungen", "distance": 4000 },
+      { "kind": "race", "title": "Halbmarathon-Test", "note": "2 km ein, 21,1 km, 1 km aus – oder 22 km, letzte 10 im MT", "distance": 24100 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "easy", "title": "8 km locker", "note": "Erholung, + 4 Steigerungen", "distance": 8000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "quality", "title": "12 km mit MT", "note": "2 km locker, 8 km MT, 2 km locker", "distance": 12000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "long", "title": "30 km Long Run", "note": "max. 3:30 h", "distance": 30000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "11 km Tempo", "note": "2 km ein, 3×12 min (3 min Trabpause), 2 km aus", "distance": 11000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "easy", "title": "12 km locker", "note": null, "distance": 12000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "long", "title": "24 km Long Run", "note": "letzte 10 km im MT", "distance": 24000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "11 km Intervalle", "note": "2 km ein, 6×1 km (2 min Trabpause), 2 km aus", "distance": 11000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "quality", "title": "12 km mit MT", "note": "2 km locker, 8 km MT, 2 km locker", "distance": 12000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "long", "title": "30 km Long Run", "note": "max. 3:30 h, Gels testen", "distance": 30000 }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Tapering",
+   "note": "Umfang runter, Tempo bleibt. Frisch an den Start.",
+   "weeks": [
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "8 km Tempo", "note": "2 km ein, 2×10 min (3 min Trabpause), 2 km aus", "distance": 8000 },
+      { "kind": "easy", "title": "5 km locker", "note": null, "distance": 5000 },
+      { "kind": "quality", "title": "10 km mit MT", "note": "2 km locker, 6 km MT, 2 km locker", "distance": 10000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "long", "title": "20 km Long Run", "note": null, "distance": 20000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "9 km Intervalle", "note": "2 km ein, 4×1 km (2 min Trabpause), 2 km aus", "distance": 9000 },
+      { "kind": "easy", "title": "4 km locker", "note": null, "distance": 4000 },
+      { "kind": "quality", "title": "8 km mit MT", "note": "2 km locker, 4 km MT, 2 km locker", "distance": 8000 },
+      { "kind": "swim", "title": null, "note": "30–45 min", "distance": null },
+      { "kind": "easy", "title": "4 km locker", "note": "+ 4 Steigerungen", "distance": 4000 },
+      { "kind": "long", "title": "14 km Long Run", "note": null, "distance": 14000 }
+     ]
+    },
+    {
+     "days": [
+      { "kind": "rest", "title": null, "note": null, "distance": null },
+      { "kind": "quality", "title": "7 km mit MT", "note": "2 km locker, 3 km MT, 2 km locker", "distance": 7000 },
+      { "kind": "rest", "title": "frei", "note": null, "distance": null },
+      { "kind": "easy", "title": "5 km locker", "note": "+ 4 Steigerungen", "distance": 5000 },
+      { "kind": "rest", "title": "frei", "note": "Beine hoch", "distance": null },
+      { "kind": "easy", "title": "3 km locker", "note": "+ 3 Steigerungen", "distance": 3000 },
+      { "kind": "race", "title": "MARATHON", "note": "Ziel 4:30 h · 6:24 /km", "distance": 42195 }
+     ]
+    }
+   ]
+  }
+ ]
+}

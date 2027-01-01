@@ -53,7 +53,8 @@ internal sealed record GoalRaceRequest(string? Name, DateOnly? Date, double? Dis
         race.Date = Date!.Value;
         race.Distance = Distance!.Value;
         race.TargetTime = TargetTime;
-        race.TrainingBlockWeeks = TrainingBlockWeeks!.Value;
+        // A Training Plan sets the block's length; it is not changed apart from the plan.
+        race.TrainingBlockWeeks = race.TrainingPlan?.Length ?? TrainingBlockWeeks!.Value;
     }
 }
 

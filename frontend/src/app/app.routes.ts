@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { calendarRoutes } from './calendar/calendar-routes';
-import { RaceCalculatorPage } from './calculator/race-calculator-page';
 import { TrainingPlanPage } from './goal-races/training-plan-page';
 import { FitnessPage } from './fitness/fitness-page';
 import { OverviewPage } from './overview/overview-page';
@@ -9,13 +8,13 @@ import { RidesPage } from './rides/rides-page';
 import { RunsPage } from './runs/runs-page';
 import { SettingsPage } from './settings/settings-page';
 import { ShoesPage } from './shoes/shoes-page';
-import { TrainingPage } from './training/training-page';
 
 export const routes: Routes = [
   { path: '', component: OverviewPage, title: 'Overview · Running Dashboard' },
-  // Goal Races live on the Training page now; old links still lead there.
+  // Goal Races live on the Training Plan's page, and so does every plan; old links still lead there.
   { path: 'goal-races', redirectTo: 'training' },
-  { path: 'goal-races/:id/training-plan', redirectTo: 'training/plan/:id' },
+  { path: 'goal-races/:id/training-plan', redirectTo: 'training' },
+  { path: 'training/plan/:id', redirectTo: 'training' },
   { path: 'records', component: RecordsPage, title: 'Records · Running Dashboard' },
   { path: 'fitness', component: FitnessPage, title: 'Fitness · Running Dashboard' },
   { path: 'runs', component: RunsPage, title: 'Runs · Running Dashboard' },
@@ -32,8 +31,7 @@ export const routes: Routes = [
   { path: 'swims/:id', loadComponent: () => import('./swims/swim-detail-page').then((m) => m.SwimDetailPage), title: 'Swim · Running Dashboard' },
   ...calendarRoutes,
   { path: 'shoes', component: ShoesPage, title: 'Shoes · Running Dashboard' },
-  { path: 'calculator', component: RaceCalculatorPage, title: 'Race Calculator · Running Dashboard' },
+  { path: 'statistics', loadComponent: () => import('./statistics/statistics-page').then((m) => m.StatisticsPage), title: 'Statistics · Running Dashboard' },
   { path: 'settings', component: SettingsPage, title: 'Settings · Running Dashboard' },
-  { path: 'training', component: TrainingPage, title: 'Training · Running Dashboard' },
-  { path: 'training/plan/:id', component: TrainingPlanPage, title: 'Training Plan · Running Dashboard' },
+  { path: 'training', component: TrainingPlanPage, title: 'Training Plan · Running Dashboard' },
 ];

@@ -3,8 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { DistanceUnit, formatDuration, parseDuration, unitName } from '../shared/format';
+import { DistanceUnit, formatDifference, formatDuration, parseDuration, unitName } from '../shared/format';
 import { Units } from '../shared/units';
 import { daysBetween, localDate, today } from '../shared/dates';
 import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
@@ -18,10 +17,10 @@ const custom = 'custom';
 /** For "Enter the distance in miles, e.g. 10." */
 const customDistanceExamples: Record<DistanceUnit, string> = { km: '15.5', mi: '10' };
 
-/** The next Goal Race with its countdown and Training Block, the form to add a Goal Race, and a modal to edit one. */
+/** The next Goal Race with its countdown and Training Block, the list of every Goal Race, the form to add one, and a modal to edit one. */
 @Component({
   selector: 'app-goal-race-panel',
-  imports: [LocalDate, NgTemplateOutlet, ReactiveFormsModule, RouterLink, Translate],
+  imports: [LocalDate, NgTemplateOutlet, ReactiveFormsModule, Translate],
   templateUrl: './goal-race-panel.html',
   styleUrl: './goal-race-panel.scss',
 })
@@ -35,6 +34,12 @@ export class GoalRacePanel {
   /** Whether to show the next Goal Race; off where the page already shows that race. */
   readonly showNext = input(true);
 
+  /** The id of the Goal Race whose Training Plan the page shows, so the list does not offer to show that one. */
+  readonly shownPlanOf = input<number | null>(null);
+
+  /** The Athlete asked for the Training Plan of this Goal Race. */
+  readonly planPicked = output<GoalRace>();
+
   /** A Goal Race was added, changed or deleted, so whatever shows Goal Races needs to load them again. */
   readonly changed = output<void>();
 
@@ -42,6 +47,7 @@ export class GoalRacePanel {
   protected readonly custom = custom;
   protected readonly formError = formError;
   protected readonly formatDuration = formatDuration;
+  protected readonly formatDifference = formatDifference;
   /** Distance and Target Pace are shown, and a custom distance typed, in the Distance Unit. */
   protected readonly units = inject(Units);
 
@@ -110,8 +116,10 @@ export class GoalRacePanel {
       distance: preset ? String(preset.distance) : custom,
       customDistance: preset ? '' : this.units.inputValue(race.distance),
       targetTime: race.targetTime === null ? '' : formatDuration(race.targetTime),
-      trainingBlockWeeks: race.trainingBlockWeeks,
+      trainingBlockWeeks: race.trainingPlanLength ?? race.trainingBlockWeeks,
     });
+    // A Training Plan sets the block's length, so it is not typed here while the race has one.
+    this.form.controls.trainingBlockWeeks[race.trainingPlanLength ? 'disable' : 'enable']();
     this.errors.set({});
     this.editing.set(race);
     // Opened once the form is in it, so its first field gets the focus.
@@ -120,6 +128,7 @@ export class GoalRacePanel {
 
   protected cancel(): void {
     this.form.reset();
+    this.form.controls.trainingBlockWeeks.enable();
     this.errors.set({});
     this.editing.set(null);
     this.editDialog().nativeElement.close();

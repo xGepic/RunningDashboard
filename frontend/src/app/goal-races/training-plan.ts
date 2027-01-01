@@ -1,79 +1,82 @@
 import { t } from '../shared/language';
 
-export type PhaseType = 'build' | 'peak' | 'taper';
+/** What a Plan Day is for. */
+export type DayKind = 'rest' | 'easy' | 'quality' | 'long' | 'swim' | 'race';
 
-/** A Goal Race's Training Plan as returned by GET and PUT /api/goal-races/{id}/training-plan. */
+/** The Day Kinds, in the order the day's form offers them, each named in the Language. */
+export const dayKinds: { kind: DayKind; readonly name: string }[] = [
+  { kind: 'rest', get name() { return t('Rest'); } },
+  { kind: 'easy', get name() { return t('Easy'); } },
+  { kind: 'quality', get name() { return t('Quality'); } },
+  { kind: 'long', get name() { return t('Long Run'); } },
+  { kind: 'swim', get name() { return t('Swimming'); } },
+  { kind: 'race', get name() { return t('Test / Race'); } },
+];
+
+/** Whether a day of this kind has a Run, and so can have a distance. */
+export function hasRun(kind: DayKind): boolean {
+  return kind !== 'rest' && kind !== 'swim';
+}
+
+/** What a Training Plan has for one day. */
+export interface PlanDay {
+  kind: DayKind;
+  /** E.g. "7 km Tempo"; null for a day that only has its kind. */
+  title: string | null;
+  /** E.g. the warm-up and the repeats. */
+  note: string | null;
+  /** Metres to run; null for a day without a Run. */
+  distance: number | null;
+}
+
+/** A pace the plan's days refer to, as the Athlete wrote it. */
+export interface PaceZone {
+  name: string;
+  pace: string | null;
+  feel: string | null;
+}
+
+/** A Goal Race's Training Plan as GET and PUT /api/goal-races/{id}/training-plan return it. */
 export interface TrainingPlan {
   goalRaceId: number;
-  /** Training Weeks, including the Race Week; it is the Training Block's length. */
-  length: number;
-  /** First to last. */
+  paceZones: PaceZone[];
+  /** First to last; the last week of the last Phase is the Race Week. */
   phases: Phase[];
-  /** First week to Race Week. */
-  weeks: TrainingPlanWeek[];
 }
 
-/** 4 consecutive Training Weeks with one purpose. */
+/** Consecutive Training Weeks of a plan with one purpose, named by the Athlete. */
 export interface Phase {
-  type: PhaseType;
-  firstWeeksToRace: number;
-  lastWeeksToRace: number;
+  name: string;
+  note: string | null;
+  weeks: PlanWeek[];
 }
 
-export interface TrainingPlanWeek {
-  /** 0 for the Race Week, −1 for the week before, and so on. */
-  weeksToRace: number;
+export interface PlanWeek {
+  /** 1 for the plan's first week. */
+  number: number;
   /** The Monday, yyyy-MM-dd. */
   start: string;
   /** The Sunday, yyyy-MM-dd. */
   end: string;
-  /** The type of the Phase the week is in. */
-  phase: PhaseType;
-  /** Metres; null until planned. */
-  plannedDistance: number | null;
-  /** Metres; null until planned. */
-  plannedLongRun: number | null;
-  /** Monday first; the days left out are rest days. */
-  runningDays: RunningDay[];
-  recoveryWeek: boolean;
+  status: 'past' | 'current' | 'future';
+  /** Metres: the distances of its days together. */
+  plannedDistance: number;
+  /** Metres run in it, so far in the current week; null for a future week. */
+  actualDistance: number | null;
+  /** Monday to Sunday. */
+  days: PlanDay[];
 }
 
-/** A day of a plan week the Athlete plans to run on, and what for. */
-export interface RunningDay {
-  day: Weekday;
-  runType: RunType;
-}
-
-/** What a Running Day is planned for. */
-export type RunType = 'easy' | 'long' | 'tempo' | 'intervals';
-
-/** What a day of a plan week is planned for: a Run Type, or rest. */
-export type DayPlan = RunType | 'rest';
-
-/** The Run Types, in the order the editor offers them; `short` fits a day of the editor's table. */
-export const runTypes: { type: RunType; readonly name: string; readonly short: string }[] = [
-  { type: 'easy', get name() { return t('Easy'); }, get short() { return t('Easy'); } },
-  { type: 'tempo', get name() { return t('Tempo'); }, get short() { return t('Tempo'); } },
-  { type: 'intervals', get name() { return t('Intervals'); }, get short() { return t('Int.'); } },
-  { type: 'long', get name() { return t('Long'); }, get short() { return t('Long'); } },
-];
-
-/** What PUT /api/goal-races/{id}/training-plan takes. */
+/** What PUT /api/goal-races/{id}/training-plan takes: the whole plan, a week being only its days. */
 export interface TrainingPlanRequest {
-  length: number;
-  phases: PhaseType[];
+  paceZones: PaceZone[];
+  phases: { name: string; note: string | null; weeks: { days: PlanDay[] }[] }[];
 }
 
-/** What PUT /api/goal-races/{id}/training-plan/weeks takes: the weeks to plan, each at most once. */
-export interface TrainingPlanWeeksRequest {
-  weeks: TrainingPlanWeekRequest[];
+/** A week of rest days, as a new week of a plan starts. */
+export function emptyWeek(): { days: PlanDay[] } {
+  return { days: Array.from({ length: 7 }, (): PlanDay => ({ kind: 'rest', title: null, note: null, distance: null })) };
 }
-
-/** One week to plan: what PUT .../weeks takes for it. */
-export type TrainingPlanWeekRequest = Pick<
-  TrainingPlanWeek,
-  'weeksToRace' | 'plannedDistance' | 'plannedLongRun' | 'runningDays' | 'recoveryWeek'
->;
 
 /** A day of a Training Week, as the API names it. */
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
@@ -92,15 +95,4 @@ export const weekdays = [
   weekday('friday', () => t('Friday')),
   weekday('saturday', () => t('Saturday')),
   weekday('sunday', () => t('Sunday')),
-];
-
-export const planLengths = [12, 16, 20] as const;
-
-export const phaseWeeks = 4;
-
-/** Each named in the Language. */
-export const phaseTypes: { type: PhaseType; readonly name: string }[] = [
-  { type: 'build', get name() { return t('Build'); } },
-  { type: 'peak', get name() { return t('Peak'); } },
-  { type: 'taper', get name() { return t('Taper'); } },
 ];

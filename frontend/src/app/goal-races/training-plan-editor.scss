@@ -1,0 +1,82 @@
+:host {
+  display: contents;
+}
+
+.plan-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+
+  .wide,
+  .rows,
+  .error,
+  .actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 6px;
+
+  .delete {
+    margin-left: auto;
+  }
+}
+
+/* A file input's label as a button; the input itself only takes the focus. */
+.import:focus-within {
+  border-color: var(--accent);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+
+  legend {
+    padding: 0 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+
+  .add {
+    align-self: flex-start;
+  }
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+
+  .field {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .grow {
+    flex-grow: 3;
+  }
+
+  .narrow {
+    flex: 0 0 84px;
+  }
+
+  input {
+    width: 100%;
+  }
+
+  .link {
+    height: 38px;
+  }
+}

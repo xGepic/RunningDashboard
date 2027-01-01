@@ -15,7 +15,7 @@ describe('App', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter(['', 'training', 'runs', 'calendar', 'calendar/:year', 'records', 'fitness', 'shoes', 'calculator', 'settings', 'heatmap'].map((path) => ({ path, component: Blank }))),
+        provideRouter(['', 'training', 'runs', 'calendar', 'calendar/:year', 'records', 'fitness', 'shoes', 'statistics', 'settings', 'heatmap'].map((path) => ({ path, component: Blank }))),
       ],
     });
   });
@@ -31,7 +31,10 @@ describe('App', () => {
     const { element } = await render();
 
     const links = [...element.querySelectorAll('.sidebar nav[aria-label="Pages"] a')].map((a) => [a.querySelector('.label')!.textContent, a.querySelector('kbd')!.textContent]);
-    expect(links).toEqual([['Overview', '1'], ['Training', '2'], ['Activities', '3'], ['Calendar', '4'], ['Records', '5'], ['Fitness', '6'], ['Shoes', '7'], ['Calculator', '8']]);
+    expect(links).toEqual([['Overview', '1'], ['Training Plan', '2'], ['Activities', '3'], ['Calendar', '4'], ['Records', '5'], ['Fitness', '6'], ['Statistics', '7'], ['Shoes', '8']]);
+    // The pages stand in groups by what they are for.
+    expect([...element.querySelectorAll('.sidebar nav[aria-label="Pages"] .group')].map((group) => [group.getAttribute('aria-label'), group.querySelectorAll('a').length])).toEqual(
+      [['Now', 2], ['History', 2], ['Analysis', 3], ['Gear', 1]]);
 
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve));

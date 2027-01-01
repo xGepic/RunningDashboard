@@ -45,8 +45,57 @@
     </div>
 
     <div class="hero-actions">
-      <a class="btn btn-primary" [routerLink]="['/training/plan', next.race.id]">{{ 'Training Plan' | t }}</a>
       <button type="button" class="btn" (click)="edit(next.race)">{{ 'Edit race' | t }}</button>
+    </div>
+  </section>
+}
+
+@if (races().length) {
+  <section class="card flush">
+    <div class="card-header">
+      <h2 class="card-title">{{ 'Goal Races' | t }}</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table races">
+        <thead>
+          <tr>
+            <th>{{ 'Name' | t }}</th>
+            <th>{{ 'Date' | t }}</th>
+            <th>{{ 'Distance' | t }}</th>
+            <th>{{ 'Target Time' | t }}</th>
+            <th>{{ 'Race Result' | t }}</th>
+            <th>{{ 'Training Block' | t }}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (race of races(); track race.id) {
+            <tr>
+              <td>{{ race.name }}</td>
+              <td>{{ race.date | date: 'd MMM y' }}</td>
+              <td>{{ distanceLabel(race.distance) }}</td>
+              <td class="mono">{{ race.targetTime === null ? '–' : formatDuration(race.targetTime) }}</td>
+              <td class="mono">
+                @if (race.raceResult?.elapsedTime; as time) {
+                  {{ formatDuration(time) }}
+                  @if (race.raceResult!.differenceFromTarget; as difference) {
+                    <span [class.met]="difference < 0" [class.missed]="difference > 0">({{ formatDifference(difference) }})</span>
+                  }
+                } @else {
+                  –
+                }
+              </td>
+              <td>{{ '{count} weeks' | t: { count: race.trainingPlanLength ?? race.trainingBlockWeeks } }}{{ race.trainingPlanLength ? ', ' + ('Training Plan' | t) : '' }}</td>
+              <td class="row-action">
+                @if (race.trainingPlanLength && race.id !== shownPlanOf()) {
+                  <button type="button" class="link" (click)="planPicked.emit(race)">{{ 'Show plan' | t }}</button>
+                }
+                <button type="button" class="link" (click)="edit(race)">{{ 'Edit' | t }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
   </section>
 }
@@ -128,8 +177,8 @@
         {{ 'Training Block (weeks)' | t }}
         <input type="number" min="1" step="1" formControlName="trainingBlockWeeks" required
                [attr.aria-invalid]="!!errors()['trainingBlockWeeks']" />
-        @if (editing()?.trainingPlanLength; as planWeeks) {
-          <span class="hint">{{ "While the race has its Training Plan, the plan's {count} weeks count instead." | t: { count: planWeeks } }}</span>
+        @if (editing()?.trainingPlanLength) {
+          <span class="hint">{{ 'Set by the Training Plan while the race has one.' | t }}</span>
         }
         @for (error of errors()['trainingBlockWeeks']; track error) {
           <span class="field-error">{{ error }}</span>

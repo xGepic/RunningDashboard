@@ -1,0 +1,79 @@
+<section class="card plan-today" [attr.aria-label]="'Training Plan' | t">
+  @if (view(); as view) {
+    <div class="top">
+      <div [class]="'today kind-' + (view.today?.kind ?? 'rest')">
+        @if (view.today; as day) {
+          <span class="eyebrow">{{ 'Today' | t }} · {{ now | date: 'EEE d MMM' }}</span>
+          <h2>{{ title(day) }}</h2>
+          @if (day.note) {
+            <p class="note">{{ day.note }}</p>
+          }
+          @if (view.tomorrow; as next) {
+            <p class="tomorrow">
+              <span class="label">{{ 'Tomorrow' | t }}</span> {{ title(next) }}
+              @if (next.note) {
+                <span class="muted">· {{ next.note }}</span>
+              }
+            </p>
+          }
+        } @else {
+          <span class="eyebrow">{{ 'Training Plan' | t }}</span>
+          <h2>{{ view.daysToStart === 1 ? ('Starts tomorrow' | t) : ('Starts in {count} days' | t: { count: view.daysToStart }) }}</h2>
+          <p class="note">{{ view.week.start | date: 'EEEE d MMMM y' }}</p>
+        }
+      </div>
+
+      <div class="side">
+        <p class="week-of"><b>{{ 'Week {week} of {count}' | t: { week: view.week.number, count: view.weekCount } }}</b> · {{ view.phase }}</p>
+        <p class="distance">
+          @if (view.week.actualDistance !== null) {
+            <span class="value">{{ units.distance(view.week.actualDistance, 1) }}</span>&ngsp;
+            <span class="muted">{{ 'of {distance} planned' | t: { distance: units.distance(view.week.plannedDistance, 0) } }}</span>
+          } @else {
+            <span class="value">{{ units.distance(view.week.plannedDistance, 0) }}</span>&ngsp;
+            <span class="muted">{{ 'Planned' | t }}</span>
+          }
+        </p>
+        <div class="track" aria-hidden="true"><span [style.width.%]="view.progress"></span></div>
+        <ng-container *ngTemplateOutlet="countdown" />
+      </div>
+    </div>
+
+    <ol class="week">
+      @for (d of view.days; track $index) {
+        <li [class]="'kind-' + d.day.kind" [class.is-today]="d.today" [class.is-past]="d.past" [attr.aria-current]="d.today ? 'date' : null">
+          <abbr [title]="d.name">{{ shortDay(d.name) }}</abbr>
+          <b>{{ title(d.day) }}</b>
+        </li>
+      }
+    </ol>
+
+    <a class="link more" routerLink="/training">{{ 'Whole Training Plan' | t }} →</a>
+  } @else {
+    <div class="top">
+      <div class="today kind-rest">
+        <span class="eyebrow">{{ 'Next Goal Race' | t }}</span>
+        <h2>{{ race().name }}</h2>
+        <p class="note">{{ '{race} has no Training Plan yet.' | t: { race: race().name } }}</p>
+      </div>
+      <div class="side">
+        <ng-container *ngTemplateOutlet="countdown" />
+        <a class="btn" routerLink="/training">{{ 'Create Training Plan' | t }}</a>
+      </div>
+    </div>
+  }
+</section>
+
+<ng-template #countdown>
+  <p class="race">
+    <a routerLink="/training">{{ race().name }}</a>
+    @if (daysToRace() === 0) {
+      · {{ 'Race day' | t }}
+    } @else {
+      · <span class="mono">{{ daysToRace() }}</span> {{ daysToRace() === 1 ? ('day until race day' | t) : ('days until race day' | t) }}
+    }
+    @if (race().targetTime; as targetTime) {
+      <span class="muted">· {{ 'Target Time' | t }} {{ formatDuration(targetTime) }}</span>
+    }
+  </p>
+</ng-template>

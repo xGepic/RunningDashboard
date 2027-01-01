@@ -58,7 +58,7 @@ Kilometres or miles, chosen by the Athlete in Settings: the unit for distances, 
 _Avoid_: Units (on its own), measurement system
 
 **Theme**:
-The dashboard's colours, picked by the Athlete in Settings: Blue (unless the Athlete picks another), Teal, Green, Orange, Red, Pink or Purple. It colours buttons, links, bars and charts, and tints the dark background, surfaces and text towards its accent; Phases, and met or missed targets, keep their own colours.
+The dashboard's colours, picked by the Athlete in Settings: Blue (unless the Athlete picks another), Teal, Green, Orange, Red, Pink or Purple. It colours buttons, links, bars and charts, and tints the dark background, surfaces and text towards its accent; the Training Plan's Day Kinds, and met or missed targets, keep their own colours.
 _Avoid_: Skin, colour scheme, dark/light mode (the dashboard is always dark)
 
 **Shoe**:
@@ -102,8 +102,8 @@ The longest Streak across all Runs, from the Monday of its first Training Week t
 _Avoid_: Best streak, record streak
 
 **Break**:
-Days the Athlete marked as off, or as easier, for a reason: an Injury, Illness, Holiday or Other, with an optional note (e.g. "Calf strain"). A Break only explains: it is shown on the Calendar, in the Overview's weekly charts, on the Fitness charts, in a Training Block's weeks and in the Streak's weeks, but totals, Training Weeks, the Streak, Records and goals count as they would without it. Two Breaks never overlap, and one is at most 366 days long.
-_Avoid_: Pause, time off, rest period, Recovery Week (that is planned lower load)
+Days the Athlete marked as off, or as easier, for a reason: an Injury, Illness, Holiday or Other, with an optional note (e.g. "Calf strain"). A Break only explains: it is shown on the Calendar, in the weekly charts of the Overview and the Statistics, on the Fitness charts and in the Streak's weeks, but totals, Training Weeks, the Streak, Records and goals count as they would without it. Two Breaks never overlap, and one is at most 366 days long.
+_Avoid_: Pause, time off, rest period, rest day (that is a planned Plan Day)
 
 **Relative Effort**:
 Strava's heart-rate-based score for how hard a Run was. Summing it over a week gives the week's training load.
@@ -114,7 +114,7 @@ The Moving Time of a Training Week's Runs, Rides and Swims, each sport on its ow
 _Avoid_: Cross-training load, total time (on its own)
 
 **Goal Race**:
-A race the Athlete is training for, with a name, a date, a distance and an optional Target Time. Only one Goal Race is upcoming (race day today or later) at a time; past Goal Races are kept for Race Results and comparisons.
+A race the Athlete is training for, with a name, a date, a distance and an optional Target Time. Only one Goal Race is upcoming (race day today or later) at a time; past Goal Races are kept for their Race Results and Training Plans.
 _Avoid_: Event, target race
 
 **Target Time**:
@@ -122,58 +122,38 @@ The finish time the Athlete wants to beat in a Goal Race.
 _Avoid_: Goal time, target pace
 
 **Race Week**:
-The Training Week in which a Goal Race takes place (Weeks to Race = 0). It is never a Recovery Week.
+The Training Week in which a Goal Race takes place: the last week of its Training Block.
 _Avoid_: Taper week
 
 **Race Result**:
 The Best Effort over the Goal Race's distance from the longest Run on race day. If that distance has no Best Effort, the Run's elapsed time is used. With no Run on race day, there is no Race Result.
 _Avoid_: Finish time, official time
 
-**Pacing Plan**:
-How to run a race distance in a finish time: the Calculator's Splits (per km, or per mile when the Distance Unit is miles) with each one's Pace, time and clock time, and the Checkpoints among them. It follows a Pacing Strategy. It is never stored, and is not tied to a Goal Race.
-_Avoid_: Race plan, pace band, splits (on their own)
-
-**Pacing Strategy**:
-How a Pacing Plan spreads the Pace over the race: Even (the same Pace throughout), Negative Split (steadily faster from start to finish, so the second half takes a chosen 1–10% less time than the first) or Positive Split (steadily slower, so it takes that much more). The finish time is the same in each.
-_Avoid_: Pacing (on its own), split strategy
-
-**Checkpoint**:
-A point of a Pacing Plan where race timing mats usually are: every 5 km, half-way (in races of 15 km and longer) and the finish, whatever the Distance Unit.
-_Avoid_: Timing mat, waypoint
-
 **Training Block**:
-The Training Weeks that lead up to a Goal Race and end with its Race Week. With a Training Plan, it is 12, 16 or 20 weeks long. Without one, it can be any length (e.g. 14 weeks).
+The Training Weeks that lead up to a Goal Race and end with its Race Week. The Athlete sets its length with the Goal Race (e.g. 14 weeks); saving a Training Plan for the race makes it as long as the plan, and it stays that long if the plan is deleted. The Training Blocks of two Goal Races never overlap.
 _Avoid_: Plan, cycle, build
-
-**Weeks to Race**:
-How many Training Weeks a week is from its Goal Race: the race week is 0, the week before is −1, and so on. Training Blocks are compared week by week using this number.
-_Avoid_: Block week, week number
 
 ### Planning
 
 **Training Plan**:
-What the Athlete intends to do during a Training Block: its Phases, plus a Weekly Target and Running Days for each Training Week. Plan weeks are tied to Weeks to Race, not to calendar dates. A Training Block may have no Training Plan. A Goal Race has at most one Training Plan, so the upcoming Goal Race's plan is the only active one.
+What the Athlete intends to do during a Training Block: its Pace Zones and its Phases, each Phase a run of weeks with a Plan Day for every day. The plan's weeks are counted back from the Race Week, not tied to calendar dates, so moving the Goal Race moves the plan. A week's planned distance is the sum of its Plan Days' distances and is shown beside the distance actually run in that Training Week; single days are never matched with Runs. A Goal Race has at most one Training Plan and keeps it after race day, with what was run in its weeks; the Training Plan page shows the upcoming Goal Race's, or an earlier one's picked from the list of Goal Races. The Athlete types a plan in or imports it from a file.
 _Avoid_: Schedule, program, block (on its own)
 
 **Phase**:
-A stretch of 4 consecutive Training Weeks in a Training Plan with one purpose: Build, Peak or Taper. The last Phase of every Training Plan is a Taper.
+Consecutive weeks of a Training Plan with one purpose, named and described by the Athlete (e.g. "Base", "Taper"). A plan has one or more Phases, each at least one week long; together they are the plan's length.
 _Avoid_: Cycle, mesocycle, stage
 
-**Recovery Week**:
-A Training Week within a Phase with deliberately lower load, marked as such by the Athlete in the Training Plan. When a plan's length divides into 4-week stretches, every 4th week from the plan's first starts out marked, except the Race Week; the Athlete can change that.
-_Avoid_: Rest week, deload, cutback week
+**Plan Day**:
+What a Training Plan intends for one day of one of its weeks: a Day Kind, and optionally a title (e.g. "9 km Tempo"), a note (e.g. "2 km warm-up, 3×8 min, 2 km cool-down") and a distance. It only says what was intended: Runs are never given a Day Kind, and the Long Run of a week is still its longest Run, whichever day was planned as Long.
+_Avoid_: Workout, session, Running Day
 
-**Weekly Target**:
-The planned distance and planned Long Run for one Training Week.
-_Avoid_: Goal (for weeks), quota
+**Day Kind**:
+What a Plan Day is for: Rest, Easy, Quality (tempo, intervals, race pace), Long, Swimming or Test / Race. The list is fixed, and each has its own colour. Rest and Swimming days have no distance.
+_Avoid_: Run Type, workout type
 
-**Running Days**:
-The days of a Training Week on which the Training Plan schedules Runs. Each Running Day has a Run Type; a day without one is a rest day.
-_Avoid_: Training days, run days
-
-**Run Type**:
-What a Running Day is planned for: Easy, Tempo, Intervals or Long. The list is fixed. It only says what was intended: actual Runs are never given a Run Type, and the Long Run of a week is still its longest Run, whichever day was planned as Long.
-_Avoid_: Workout, session, workout type
+**Pace Zone**:
+One line of a Training Plan's legend for how fast to run: a name (e.g. "Easy"), a Pace range and how it should feel, all as the Athlete worded them. Pace Zones only inform; nothing is calculated from them.
+_Avoid_: Heart-rate zone, intensity level
 
 **Yearly Goal**:
 The distance the Athlete wants to run in a calendar year, set for the current one. Once its year is over it no longer counts, but it is kept. Progress is measured against the goal spread evenly over the days of the year. The Overview shows it unless the Athlete hides it in Settings, which keeps it.
@@ -181,7 +161,7 @@ _Avoid_: Annual target, mileage goal
 
 **Weekly Time Goal**:
 The Training Time the Athlete wants in every Training Week, in hours: Runs, Rides and Swims together. There is at most one, the same for every week. Progress is this week's Training Time against it, and a week meets it once its Training Time reaches it. The Overview shows it unless the Athlete hides it in Settings, which keeps it.
-_Avoid_: Hour goal, Weekly Target (that is a Training Plan's planned distance), weekly goal (on its own)
+_Avoid_: Hour goal, weekly goal (on its own)
 
 **Heatmap**:
 Every outdoor Run's route drawn on one map, of all years or one, thin and see-through, so the roads the Athlete runs most often add up and glow. It uses each Run's simplified route from Strava's summary; treadmill and virtual Runs, and Runs without GPS, are left out. Rides and Swims are never on it.
@@ -191,7 +171,7 @@ _Avoid_: Route map, Strava heatmap (that is everyone's)
 
 **Fitness Run**:
 A Run that counts toward the fitness trends: any Run except treadmill and virtual Runs (their Pace is unreliable) and Runs on a Goal Race's race day.
-_Avoid_: Easy Run (Easy is a Run Type), qualifying Run
+_Avoid_: Easy Run (Easy is a Day Kind), qualifying Run
 
 **Aerobic Efficiency**:
 How far a Fitness Run carried the Athlete per heartbeat: its grade-adjusted distance per minute divided by its average heart rate, in metres per beat. Higher is better.

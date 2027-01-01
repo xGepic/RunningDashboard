@@ -1,85 +1,123 @@
-.shape {
+.header-actions {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 22px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
-  .card-header {
-    margin-bottom: 0;
+.chart {
+  height: 240px;
+}
+
+.weeks {
+  min-width: 1080px;
+  table-layout: fixed;
+
+  th,
+  td {
+    padding: 4px;
+    vertical-align: top;
+  }
+
+  thead th {
+    padding: 10px 8px;
+  }
+
+  .week {
+    width: 92px;
+    padding: 10px 8px 10px 20px;
+    color: var(--text);
+    font-size: 13.5px;
+    letter-spacing: 0;
+    text-transform: none;
+    border-top: 1px solid var(--divider);
+  }
+
+  .number {
+    width: 104px;
+    padding: 12px 20px 12px 8px;
+  }
+
+  abbr {
+    text-decoration: none;
   }
 }
 
-.shape-grid {
-  display: grid;
-  grid-template-columns: 160px 1fr;
-  gap: 16px 24px;
-  align-items: start;
-}
+.dates {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: normal;
 
-/* Length and Phases: a legend over boxes of a label and a select. */
-.boxes {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-
-  legend {
-    margin-bottom: 6px;
-    padding: 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-  }
-
-  .field {
-    padding: 10px;
-    border: 1px solid var(--divider);
-    border-left-width: 3px;
-    border-radius: 10px;
-    background: var(--inset);
-  }
-
-  .field[class*='phase-'] {
-    border-left-color: var(--phase);
-  }
-
-  select {
-    background: var(--surface);
-  }
-
-  .field-error {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Wide enough that no label wraps, so every box in a row is as tall and the selects line up. */
-.phases {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-
-  .field > span {
+  /* Longer dates, as the German ones, break after the dash, not within a date. */
+  span {
     white-space: nowrap;
   }
 }
 
-.actions {
+/* A day fills its cell and is the button that edits it. */
+.day button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--kind) 13%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--kind);
+    outline: none;
+  }
+
+  span {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+}
+
+/* The week today is in. */
+tr.current .week {
+  box-shadow: inset 3px 0 var(--met);
+  color: var(--met);
+}
+
+.zones td:first-child {
+  font-weight: 600;
+}
+
+.legend {
   display: flex;
   flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.swatch {
+  background: color-mix(in srgb, var(--kind) 55%, transparent);
+}
+
+.empty-card {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px 12px;
-
-  .delete {
-    margin-left: auto;
-  }
-}
-
-.saved {
-  color: var(--met);
-  font-size: 12.5px;
-}
-
-@media (width < 700px) {
-  .shape-grid {
-    grid-template-columns: 1fr;
-  }
+  gap: 16px;
 }

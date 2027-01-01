@@ -2,10 +2,15 @@
   <header class="page-header">
     <div class="titles">
       <span class="eyebrow">{{ 'Overview' | t }}</span>
-      <h1>{{ 'All-time performance' | t }}</h1>
-      <p class="subtitle">{{ 'Every Run synced from Strava.' | t }}</p>
+      <h1>{{ now | date: 'EEEE d MMMM y' }}</h1>
     </div>
   </header>
+
+  @if (race(); as race) {
+    @if (!planLoading()) {
+      <app-plan-today-card [race]="race" [plan]="plan()" />
+    }
+  }
 
   @if (overview.error()) {
     <p class="error" role="alert">{{ 'The overview could not be loaded.' | t }}</p>
@@ -29,106 +34,43 @@
         }
       </div>
 
-      <section class="kpis" [attr.aria-label]="'All-time totals' | t">
-        @for (kpi of kpis(); track kpi.label) {
-          <div class="card kpi">
-            <div class="kpi-label">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="kpi.icon" /></svg>
-              <span>{{ kpi.label }}</span>
-            </div>
-            <div class="kpi-main">
-              <div class="kpi-value"><span class="value">{{ kpi.value }}</span><span class="unit">{{ kpi.unit }}</span></div>
-              <div class="mini" aria-hidden="true">
-                @for (year of kpi.years; track year.year) {
-                  <span [class.current]="year.current" [style.height.%]="year.height" [title]="year.year + ': ' + year.value"></span>
-                }
-              </div>
-            </div>
-            <div class="kpi-years">
-              @for (year of kpi.years; track year.year) {
-                <div><span class="year">{{ year.year }}</span><span class="v">{{ year.value }}</span></div>
-              }
+      <section class="numbers" [attr.aria-label]="'Current totals' | t">
+        @for (n of numbers(); track n.label) {
+          <div class="card number-card">
+            <div class="number-label"><span>{{ n.label }}</span><span class="when">{{ n.when }}</span></div>
+            <div class="number-value"><span class="value">{{ n.distance }}</span><span class="unit">{{ units.unit() }}</span></div>
+            <div class="stats">
+              <div class="stat"><span class="label">{{ 'Runs' | t }}</span><span class="value">{{ n.runs }}</span></div>
+              <div class="stat"><span class="label">{{ 'Moving Time' | t }}</span><span class="value">{{ n.movingTime }}</span></div>
             </div>
           </div>
         }
-      </section>
-
-      <section class="card flush">
-        <div class="card-header">
-          <h2 class="card-title">{{ 'By year' | t }}</h2>
-          <span class="card-sub">{{ 'Bar shows distance' | t }}</span>
-        </div>
-        <div class="table-scroll">
-          <table class="data-table years">
-            <thead>
-              <tr>
-                <th>{{ 'Year' | t }}</th>
-                <th class="bar-col"><span class="visually-hidden">{{ 'Share of distance' | t }}</span></th>
-                <th class="number">{{ 'Runs' | t }}</th>
-                <th class="number">{{ 'Distance' | t }}</th>
-                <th class="number">{{ 'Moving Time' | t }}</th>
-                <th class="number">{{ 'Elevation gain' | t }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (year of yearRows(); track year.year) {
-                <tr>
-                  <td class="year">
-                    {{ year.year }}
-                    @if (year.year === thisYear) {
-                      <span class="ytd">{{ 'Year to date' | t }}</span>
-                    }
-                  </td>
-                  <td class="bar-col">
-                    <div class="track" [class.past]="year.year !== thisYear"><span [style.width.%]="year.share"></span></div>
-                  </td>
-                  <td class="number">{{ year.runs | number }}</td>
-                  <td class="number">{{ formatWhole(units.fromMetres(year.distance)) }} <span class="unit">{{ units.unit() }}</span></td>
-                  <td class="number">{{ formatWhole(year.movingTime / 3600) }} <span class="unit">h</span></td>
-                  <td class="number">{{ year.elevationGain | number: '1.0-0' }} <span class="unit">m</span></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
       </section>
 
       <section class="card">
         <div class="card-header">
           <div class="titles">
             <h2 class="card-title">{{ 'Distance per Training Week' | t }}</h2>
-            <p class="card-sub">{{ 'Monday – Sunday weeks · click one for its Runs' | t }}</p>
+            <p class="card-sub">{{ 'The last 12 Training Weeks · click one for its Runs · the dashed outline is what the Training Plan planned' | t }}</p>
           </div>
-          <div class="header-aside">
-            @if (weekStats(); as stats) {
-              <div class="stats">
-                <div class="stat">
-                  <span class="label">{{ 'Peak week' | t }}</span>
-                  <span class="value">{{ units.distance(stats.peak.distance, 1) }} <span class="unit">· {{ stats.peakLabel }}</span></span>
-                </div>
-                <div class="stat"><span class="label">{{ 'Avg / week' | t }}</span><span class="value">{{ units.distance(stats.average, 1) }}</span></div>
-              </div>
-            }
-            <div class="segmented mono" role="group" [attr.aria-label]="'Year' | t">
-              @for (y of distanceYear.years(); track y) {
-                <button type="button" [attr.aria-pressed]="y === distanceYear.selected()" (click)="distanceYear.selected.set(y)">{{ y }}</button>
-              }
-            </div>
-          </div>
+          <a class="link" routerLink="/statistics">{{ 'All years' | t }} →</a>
         </div>
         @if (weeklyDistance(); as options) {
           <div class="chart" echarts [options]="options" [autoResize]="true" role="img" (chartClick)="openWeek($event.dataIndex)"
-               [attr.aria-label]="'Column chart of distance per Training Week in {year}; the table below has the same numbers and links to the Runs of each week' | t: { year: distanceYear.selected() }"></div>
+               [attr.aria-label]="'Column chart of distance per Training Week over the last 12 weeks; the table below has the same numbers and links to the Runs of each week' | t"></div>
         }
         <details class="as-table">
           <summary>{{ 'Show as table' | t }}</summary>
           <div class="table-box">
             <table class="data-table">
-              <thead><tr><th>{{ 'Week starting' | t }}</th><th class="number">{{ 'Distance' | t }}</th></tr></thead>
+              <thead><tr><th>{{ 'Week starting' | t }}</th><th class="number">{{ 'Planned' | t }}</th><th class="number">{{ 'Distance' | t }}</th></tr></thead>
               <tbody>
-                @for (week of distanceYear.weeks(); track week.start) {
-                  <tr><td class="muted"><a routerLink="/runs" [queryParams]="{ week: week.start }">{{ weekLabel(week.start) }}</a></td><td class="number">{{ units.distance(week.distance) }}</td></tr>
+                @for (week of weekRows(); track week.start) {
+                  <tr>
+                    <td class="muted"><a routerLink="/runs" [queryParams]="{ week: week.start }">{{ weekLabel(week.start) }}</a></td>
+                    <td class="number">{{ week.planned === null ? '–' : units.distance(week.planned, 0) }}</td>
+                    <td class="number">{{ units.distance(week.distance) }}</td>
+                  </tr>
                 }
               </tbody>
             </table>
@@ -136,72 +78,53 @@
         </details>
       </section>
 
-      @if (overview.trainingTime.length) {
-        <section class="card">
+      <div class="latest" [class.with-form]="form()">
+        <section class="card flush">
           <div class="card-header">
-            <div class="titles">
-              <h2 class="card-title">{{ 'Training Time per Training Week' | t }}</h2>
-              <p class="card-sub">{{ 'Moving Time of Runs, Rides and Swims · only here, never in the running figures' | t }}</p>
-            </div>
-            <div class="header-aside">
-              @if (trainingTimeStats(); as stats) {
-                <div class="stats">
-                  <div class="stat">
-                    <span class="label">{{ 'Peak week' | t }}</span>
-                    <span class="value">{{ trainingTimeLabel(stats.peak) }} <span class="unit">· {{ stats.peakLabel }}</span></span>
-                  </div>
-                  <div class="stat"><span class="label">{{ 'Avg / week' | t }}</span><span class="value">{{ trainingTimeLabel(stats.average) }}</span></div>
-                  <div class="stat"><span class="label">{{ 'Rides & Swims' | t }}</span><span class="value">{{ stats.crossTrainingShare }} <span class="unit">%</span></span></div>
-                  @if (stats.goalMet; as met) {
-                    <div class="stat"><span class="label">{{ 'Weekly goal met' | t }}</span><span class="value">{{ met.weeks }} <span class="unit">{{ 'of {count} weeks' | t: { count: met.of } }}</span></span></div>
-                  }
-                </div>
-              }
-              <div class="segmented mono" role="group" [attr.aria-label]="'Year' | t">
-                @for (y of trainingTimeYear.years(); track y) {
-                  <button type="button" [attr.aria-pressed]="y === trainingTimeYear.selected()" (click)="trainingTimeYear.selected.set(y)">{{ y }}</button>
-                }
-              </div>
-            </div>
+            <h2 class="card-title">{{ 'Latest Runs' | t }}</h2>
+            <a class="link" routerLink="/runs">{{ 'All Runs' | t }} →</a>
           </div>
-          <p class="sport-legend">
-            @for (sport of trainingTimeSports(); track sport.label) {
-              <span><span class="swatch" [style.background]="sport.color"></span>{{ sport.label }}</span>
-            }
-          </p>
-          @if (trainingTime(); as options) {
-            <div class="chart" echarts [options]="options" [autoResize]="true" role="img"
-                 [attr.aria-label]="'Stacked column chart of Training Time per Training Week in {year}, Runs, Rides and Swims; the table below has the same numbers' | t: { year: trainingTimeYear.selected() }"></div>
-          }
-          <details class="as-table">
-            <summary>{{ 'Show as table' | t }}</summary>
-            <div class="table-box">
-              <table class="data-table">
-                <thead>
+          <div class="table-scroll">
+            <table class="data-table runs">
+              <thead>
+                <tr>
+                  <th>{{ 'Date' | t }}</th>
+                  <th>{{ 'Name' | t }}</th>
+                  <th class="number">{{ 'Distance' | t }}</th>
+                  <th class="number">{{ 'Pace' | t }}</th>
+                  <th class="number">{{ 'Moving Time' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (run of overview.recentRuns; track run.id) {
                   <tr>
-                    <th>{{ 'Week starting' | t }}</th>
-                    <th class="number">{{ 'Runs' | t }}</th>
-                    <th class="number">{{ 'Rides' | t }}</th>
-                    <th class="number">{{ 'Swims' | t }}</th>
-                    <th class="number">{{ 'Total' | t }}</th>
+                    <td class="muted">{{ run.startLocal | date: 'EEE d MMM' }}</td>
+                    <td><a [routerLink]="['/runs', run.id]">{{ run.name }}</a></td>
+                    <td class="number">{{ units.distance(run.distance, 1) }}</td>
+                    <td class="number">{{ pace(run) }}</td>
+                    <td class="number">{{ formatDuration(run.movingTime) }}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  @for (week of trainingTimeYear.weeks(); track week.start) {
-                    <tr>
-                      <td class="muted">{{ weekLabel(week.start) }}</td>
-                      <td class="number">{{ trainingTimeLabel(week.runs) }}</td>
-                      <td class="number">{{ trainingTimeLabel(week.rides) }}</td>
-                      <td class="number">{{ trainingTimeLabel(week.swims) }}</td>
-                      <td class="number">{{ trainingTimeLabel(trainingTimeOf(week)) }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </details>
+                }
+              </tbody>
+            </table>
+          </div>
         </section>
-      }
+
+        @if (form(); as form) {
+          <section class="card form-today" aria-labelledby="form-today-title">
+            <div class="card-header">
+              <h2 id="form-today-title" class="card-title">{{ 'Form today' | t }}</h2>
+              <a class="link" routerLink="/fitness">{{ 'Fitness' | t }} →</a>
+            </div>
+            <p class="phase">{{ form.phase }}</p>
+            <div class="stats">
+              <div class="stat"><span class="label">{{ 'Fitness' | t }}</span><span class="value">{{ form.fitness }}</span></div>
+              <div class="stat"><span class="label">{{ 'Fatigue' | t }}</span><span class="value">{{ form.fatigue }}</span></div>
+              <div class="stat" [title]="'Fitness minus Fatigue' | t"><span class="label">{{ 'Form' | t }}</span><span class="value">{{ form.form }}</span></div>
+            </div>
+          </section>
+        }
+      </div>
     }
   }
 </div>

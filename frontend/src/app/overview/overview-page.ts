@@ -3,50 +3,35 @@ import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgxEchartsDirective } from 'ngx-echarts';
+import { Freshness, formatLoad, freshnessPhase } from '../fitness/freshness';
+import { GoalRace } from '../goal-races/goal-race';
+import { TrainingPlan } from '../goal-races/training-plan';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { Breaks } from '../shared/breaks';
 import { ChartTheme } from '../shared/chart-theme';
-import {
-  shortWeekLabel,
-  trainingTimeChart,
-  trainingTimeLabel,
-  trainingTimeOf,
-  trainingTimeSports,
-  weekLabel,
-  weeklyDistanceChart,
-} from '../shared/charts';
-import { isoDate, mondayOf, today } from '../shared/dates';
-import { formatWhole } from '../shared/format';
+import { shortWeekLabel, weekLabel, weeklyDistanceChart } from '../shared/charts';
+import { addDays, isoDate, localDate, mondayOf, today } from '../shared/dates';
+import { formatDuration, formatHoursMinutes, formatOneDecimal } from '../shared/format';
+import { LocalDate, Translate, formatDay, t } from '../shared/language';
 import { Units } from '../shared/units';
 import { reloadOnSync } from '../sync/reload-on-sync';
 import { OnThisDayCard } from './on-this-day-card';
-import { Overview, Totals, YearTotals } from './overview';
+import { Overview, Totals } from './overview';
+import { PlanTodayCard } from './plan-today-card';
 import { StreakCard } from './streak-card';
 import { WeeklyTimeGoalCard } from './weekly-time-goal-card';
 import { YearlyGoalCard } from './yearly-goal-card';
-import { LocalNumber, Translate, t } from '../shared/language';
-import { weeksByYear } from './weeks-by-year';
 
-/** One all-time total, with the same figure per year for its mini bars. */
-interface Kpi {
-  label: string;
-  value: string;
-  unit: string;
-  icon: string;
-  years: { year: number; value: string; height: number; current: boolean }[];
-}
+/** How many Training Weeks the weekly chart goes back, the current one included. */
+const chartWeeks = 12;
 
-/** `unit` and `scale` null: in the Distance Unit. */
-const kpiDefinitions: { readonly label: string; unit: string | null; icon: string; of: (t: Totals) => number; scale: number | null }[] = [
-  { get label() { return t('Runs'); }, unit: '', icon: 'M3 12h4l3-7 4 14 3-7h4', of: (t) => t.runs, scale: 1 },
-  { get label() { return t('Distance'); }, unit: null, icon: 'M4 19l5-14 4 9 3-5 4 10', of: (t) => t.distance, scale: null },
-  { get label() { return t('Moving Time'); }, unit: 'h', icon: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', of: (t) => t.movingTime, scale: 3600 },
-  { get label() { return t('Elevation gain'); }, unit: 'm', icon: 'M3 19l6-9 4 5 3-4 5 8z', of: (t) => t.elevationGain, scale: 1 },
-];
-
+/**
+ * Where the Athlete stands now: today in the Training Plan, the goals and the Streak, what was run this week, month
+ * and year, the last weeks, the latest Runs and today's Form. Everything about earlier years is on the Statistics page.
+ */
 @Component({
   selector: 'app-overview-page',
-  imports: [LocalNumber, NgxEchartsDirective, OnThisDayCard, RouterLink, StreakCard, WeeklyTimeGoalCard, YearlyGoalCard, Translate],
+  imports: [LocalDate, NgxEchartsDirective, OnThisDayCard, PlanTodayCard, RouterLink, StreakCard, Translate, WeeklyTimeGoalCard, YearlyGoalCard],
   templateUrl: './overview-page.html',
   styleUrl: './overview-page.scss',
 })
@@ -54,88 +39,36 @@ export class OverviewPage {
   private readonly theme = inject(ChartTheme);
   /** Which goals to show. */
   protected readonly settings = inject(AthleteSettings);
-  /** Shaded in the weekly charts and named in the Streak's weeks. */
+  /** Shaded in the weekly chart and named in the Streak's weeks. */
   protected readonly breaks = inject(Breaks);
   private readonly router = inject(Router);
+  /** Distances and Pace in the Distance Unit. */
+  protected readonly units = inject(Units);
+
+  protected readonly now = today();
+  protected readonly weekLabel = weekLabel;
+  protected readonly formatDuration = formatDuration;
 
   protected readonly overview = httpResource<Overview>(() => '/api/overview');
-  /** Distances in the Distance Unit; elevation stays in metres. */
-  protected readonly units = inject(Units);
-  protected readonly weekLabel = weekLabel;
-  protected readonly formatWhole = formatWhole;
-  protected readonly thisYear = new Date().getFullYear();
+  private readonly goalRaces = httpResource<GoalRace[]>(() => '/api/goal-races');
+  private readonly freshness = httpResource<Freshness>(() => '/api/fitness/freshness');
 
-  /** The years, oldest first. */
-  private readonly years = computed<YearTotals[]>(() =>
-    this.overview.hasValue() ? [...this.overview.value().years].sort((a, b) => a.year - b.year) : [],
-  );
+  /** The upcoming Goal Race; none without one, or while the races could not be loaded. */
+  protected readonly race = computed(() => (this.goalRaces.hasValue() ? (this.goalRaces.value().find((r) => localDate(r.date) >= this.now) ?? null) : null));
 
-  protected readonly kpis = computed<Kpi[]>(() => {
-    if (!this.overview.hasValue()) return [];
-    const { totals } = this.overview.value();
-    const years = this.years();
-    const metresPerUnit = this.units.toMetres(1);
-    return kpiDefinitions.map((kpi) => {
-      const max = Math.max(1, ...years.map(kpi.of));
-      const scale = kpi.scale ?? metresPerUnit;
-      return {
-        label: kpi.label,
-        unit: kpi.unit ?? this.units.unit(),
-        icon: kpi.icon,
-        value: formatWhole(kpi.of(totals) / scale),
-        years: years.map((y) => ({
-          year: y.year,
-          value: formatWhole(kpi.of(y) / scale),
-          height: Math.max(4, (kpi.of(y) / max) * 100),
-          current: y.year === this.thisYear,
-        })),
-      };
-    });
+  /** Its plan; an error (404) while it has none. */
+  private readonly planResource = httpResource<TrainingPlan>(() => {
+    const race = this.race();
+    return race ? `/api/goal-races/${race.id}/training-plan` : undefined;
   });
 
-  /** Metres run so far this year. */
-  protected readonly thisYearsDistance = computed(() => this.years().find((y) => y.year === this.thisYear)?.distance ?? 0);
+  protected readonly plan = computed(() => (this.planResource.hasValue() ? this.planResource.value() : null));
 
-  /** The years, newest first, each with its share of the longest year's distance. */
-  protected readonly yearRows = computed(() => {
-    const years = this.years();
-    const max = Math.max(1, ...years.map((y) => y.distance));
-    return [...years].reverse().map((y) => ({ ...y, share: (y.distance / max) * 100 }));
-  });
+  /** Whether the plan is still being asked for the first time, so it is not yet known whether the race has one. */
+  protected readonly planLoading = computed(() => this.planResource.isLoading() && !this.planResource.hasValue());
 
-  /** The weekly distance chart's year. */
-  protected readonly distanceYear = weeksByYear(() => (this.overview.hasValue() ? this.overview.value().weeks : []));
-
-  /** The selected year's longest week and its average week. */
-  protected readonly weekStats = computed(() => {
-    const weeks = this.distanceYear.weeks();
-    if (!weeks.length) return null;
-    const peak = weeks.reduce((a, b) => (b.distance > a.distance ? b : a));
-    const total = weeks.reduce((sum, w) => sum + w.distance, 0);
-    return { peak, peakLabel: shortWeekLabel(peak.start), average: total / weeks.length };
-  });
-
-  protected readonly weeklyDistance = computed(() => {
-    const weeks = this.distanceYear.weeks();
-    return weeks.length ? weeklyDistanceChart(weeks, this.units.unit(), this.theme.colors(), this.breaks.list()) : null;
-  });
-
-  protected readonly trainingTimeLabel = trainingTimeLabel;
-  protected readonly trainingTimeOf = trainingTimeOf;
-
-  /** The legend's swatches, in the Theme's colours. */
-  protected readonly trainingTimeSports = computed(() => {
-    const colors = this.theme.colors();
-    return trainingTimeSports.map((s) => ({ label: s.label(), color: s.color(colors) }));
-  });
-
-  /** The Training Time chart's year, chosen apart from the distance chart's. */
-  protected readonly trainingTimeYear = weeksByYear(() => (this.overview.hasValue() ? this.overview.value().trainingTime : []));
-
-  /** Seconds; none without a Weekly Time Goal, or while Settings hide it. */
-  private readonly weeklyTimeGoal = computed(() =>
-    this.settings.showWeeklyTimeGoal() && this.overview.hasValue() ? (this.overview.value().weeklyTimeGoal?.time ?? null) : null,
-  );
+  /** Metres run so far this year, for the Yearly Goal. */
+  protected readonly thisYearsDistance = computed(() => (this.overview.hasValue() ? this.overview.value().current.year.distance : 0));
 
   /** How many cards the goal row has, for its layout: the goals shown, the Streak, and On this day when it has Runs. */
   protected readonly goalRowCards = computed(() => {
@@ -148,51 +81,73 @@ export class OverviewPage {
     ].filter(Boolean).length;
   });
 
-  /**
-   * The selected year's longest week, its average week, the share of its Training Time spent on Rides and Swims, and
-   * in how many of its weeks the Weekly Time Goal was met: the current week counts once it is.
-   */
-  protected readonly trainingTimeStats = computed(() => {
-    const weeks = this.trainingTimeYear.weeks();
-    const total = weeks.reduce((sum, w) => sum + trainingTimeOf(w), 0);
-    if (total === 0) return null;
-    const peak = weeks.reduce((a, b) => (trainingTimeOf(b) > trainingTimeOf(a) ? b : a));
-    const crossTraining = weeks.reduce((sum, w) => sum + w.rides + w.swims, 0);
-    const goal = this.weeklyTimeGoal();
-    const met = goal === null ? 0 : weeks.filter((w) => trainingTimeOf(w) >= goal).length;
-    const thisWeek = isoDate(mondayOf(today()));
-    const unfinished = goal !== null && weeks.some((w) => w.start === thisWeek && trainingTimeOf(w) < goal) ? 1 : 0;
-    return {
-      peak: trainingTimeOf(peak),
-      peakLabel: shortWeekLabel(peak.start),
-      average: total / weeks.length,
-      crossTrainingShare: Math.round((crossTraining / total) * 100),
-      goalMet: goal === null ? null : { weeks: met, of: weeks.length - unfinished },
-    };
+  /** What was run in the current Training Week, month and year. */
+  protected readonly numbers = computed(() => {
+    if (!this.overview.hasValue()) return [];
+    const { week, month, year } = this.overview.value().current;
+    const monday = mondayOf(this.now);
+    const of = (label: string, when: string, totals: Totals) => ({
+      label,
+      when,
+      distance: formatOneDecimal(this.units.fromMetres(totals.distance)),
+      runs: totals.runs,
+      movingTime: formatHoursMinutes(totals.movingTime),
+    });
+    return [
+      of(t('This week'), `${shortWeekLabel(isoDate(monday))} – ${shortWeekLabel(isoDate(addDays(monday, 6)))}`, week),
+      of(t('This month'), formatDay(this.now, 'MMMM'), month),
+      of(t('This year'), String(this.now.getFullYear()), year),
+    ];
   });
 
-  protected readonly trainingTime = computed(() => {
-    const weeks = this.trainingTimeYear.weeks();
-    return weeks.length ? trainingTimeChart(weeks, this.theme.colors(), this.breaks.list(), this.weeklyTimeGoal()) : null;
+  /** The last Training Weeks up to the current one, oldest first. */
+  protected readonly recentWeeks = computed(() => (this.overview.hasValue() ? this.overview.value().weeks.slice(-chartWeeks) : []));
+
+  /** Metres the Training Plan planned, by the Monday of each of its weeks. */
+  private readonly planned = computed(() => new Map(this.plan()?.phases.flatMap((phase) => phase.weeks.map((week) => [week.start, week.plannedDistance] as const)) ?? []));
+
+  /** The weeks as the table under the chart has them: what the plan planned beside what was run. */
+  protected readonly weekRows = computed(() => this.recentWeeks().map((week) => ({ ...week, planned: this.planned().get(week.start) ?? null })));
+
+  protected readonly weeklyDistance = computed(() => {
+    const weeks = this.recentWeeks();
+    return weeks.length ? weeklyDistanceChart(weeks, this.units.unit(), this.theme.colors(), this.breaks.list(), this.planned()) : null;
+  });
+
+  /** Where the Athlete is in their training today, with today's figures; none without Runs. */
+  protected readonly form = computed(() => {
+    if (!this.freshness.hasValue()) return null;
+    const { days, races } = this.freshness.value();
+    const last = days.at(-1);
+    const phase = freshnessPhase(days, races);
+    return last && phase ? { phase, fitness: formatLoad(last.fitness), fatigue: formatLoad(last.fatigue), form: formatLoad(last.form, true) } : null;
   });
 
   constructor() {
-    reloadOnSync(() => this.overview.reload());
+    reloadOnSync(() => {
+      this.overview.reload();
+      this.planResource.reload();
+      this.freshness.reload();
+    });
     // The Overview scrolls without a visible scrollbar.
     const root = inject(DOCUMENT).documentElement;
     root.classList.add('no-scrollbar');
     inject(DestroyRef).onDestroy(() => root.classList.remove('no-scrollbar'));
   }
 
+  /** A Run's Pace in the Distance Unit. */
+  protected pace(run: { distance: number; movingTime: number }): string {
+    return this.units.pace(run.distance > 0 ? run.movingTime / (run.distance / 1000) : null);
+  }
+
   /** A column opens its Training Week's Runs. */
   protected openWeek(index: number): void {
-    const week = this.distanceYear.weeks()[index];
+    const week = this.recentWeeks()[index];
     if (week) this.router.navigate(['/runs'], { queryParams: { week: week.start } });
   }
 
-  /** The Yearly Goal was set, changed or removed. */
+  /** The Yearly Goal or the Weekly Time Goal was set, changed or removed. */
   protected goalChanged(): void {
     this.overview.reload();
   }
 }
-

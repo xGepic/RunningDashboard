@@ -471,9 +471,9 @@
       steps: [
         ['msg', 'page', 'api', 'GET /api/overview', 'http'],
         ['msg', 'api', 'db', 'every Run\'s date, distance, Moving Time, elevation;\nRides\' and Swims\' Moving Time; the Yearly and Weekly Time Goal'],
-        ['msg', 'api', 'api', 'totals, years, Training Weeks, months,\nStreak and its start, this week\'s Training Time'],
+        ['msg', 'api', 'api', 'totals, years, Training Weeks, the current week, month and year,\nStreak and its start, this week\'s Training Time, the latest Runs'],
         ['msg', 'api', 'page', 'JSON', 'reply'],
-        ['msg', 'page', 'echarts', 'weekly distance and Training Time charts'],
+        ['msg', 'page', 'echarts', 'weekly distance chart of the last 12 weeks'],
         ['group', 'loop', 'every 2 seconds, while the last status says a sync runs'],
         ['msg', 'syncstate', 'api', 'GET /api/sync', 'http'],
         ['msg', 'api', 'db', 'how many Runs, detailed Runs, Rides and Swims; the sync state'],
@@ -486,7 +486,7 @@
       ],
       notes: [
         'When the tab comes back into view more than 15 minutes after the last sync, SyncState first asks for the status, then starts a sync with POST /api/sync unless one runs or Strava waits to be reconnected; the page reloads as above.',
-        'The Overview also needs the Breaks (GET /api/breaks) and the Settings (GET /api/settings), which shared services load once for all pages; the Settings say whether each goal is shown.',
+        'The Overview also needs the Breaks (GET /api/breaks) and the Settings (GET /api/settings), which shared services load once for all pages; the Settings say whether each goal is shown. For today in the Training Plan it asks for the Goal Races and the upcoming one\'s plan, and for the Form of today for Fitness & Freshness (GET /api/fitness/freshness). The Statistics page shows the years and whole-year charts from the same GET /api/overview.',
         'The sidebar\'s newest activity and Shoe badge reload the same way. A Run\'s page also loads Leaflet, and its map loads tiles straight from the tile servers. The first time a Run\'s page is opened, it asks for the Temperature apart from the Run (GET /api/runs/{id}/temperature), and the backend looks it up on Open-Meteo and keeps it.',
       ],
     },

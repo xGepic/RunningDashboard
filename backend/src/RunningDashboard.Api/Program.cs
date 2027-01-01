@@ -16,7 +16,6 @@ using RunningDashboard.Api.Shoes;
 using RunningDashboard.Api.Strava;
 using RunningDashboard.Api.Swims;
 using RunningDashboard.Api.Sync;
-using RunningDashboard.Api.Training;
 using RunningDashboard.Api.Weather;
 
 // The packaged app (see publish.ps1) brings the built frontend along in wwwroot and keeps its database next to the exe,
@@ -78,7 +77,6 @@ app.MapReviewEndpoints();
 app.MapHeatmapEndpoints();
 app.MapGoalRaceEndpoints();
 app.MapTrainingPlanEndpoints();
-app.MapTrainingEndpoints();
 
 if (packaged)
 {

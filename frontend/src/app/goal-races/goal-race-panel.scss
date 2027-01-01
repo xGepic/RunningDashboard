@@ -172,31 +172,6 @@
   gap: 8px 14px;
 }
 
-.form-card {
-  padding: 22px;
-  scroll-margin-top: 80px;
-}
-
-/* The modal the form opens in to edit a race: the card itself, over the dimmed page. */
-.edit-dialog {
-  width: min(760px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
-  padding: 0;
-  overflow: auto;
-  border: none;
-  background: transparent;
-  color: var(--text);
-
-  &::backdrop {
-    background: rgb(var(--backdrop-rgb) / 70%);
-    backdrop-filter: blur(3px);
-  }
-
-  .form-card {
-    box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
-  }
-}
-
 .race-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
@@ -209,6 +184,29 @@
 
   .actions {
     margin-top: 6px;
+  }
+}
+
+.races {
+  td:first-child {
+    font-weight: 600;
+  }
+
+  .row-action {
+    text-align: right;
+    white-space: nowrap;
+
+    button + button {
+      margin-left: 16px;
+    }
+  }
+
+  .met {
+    color: var(--met);
+  }
+
+  .missed {
+    color: var(--error);
   }
 }
 

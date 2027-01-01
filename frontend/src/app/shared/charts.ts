@@ -114,9 +114,16 @@ export function breakTooltip(start: string, breaks: readonly Break[], colors: Ch
 
 /**
  * Column chart of distance per Training Week, in kilometres or miles; a column can be clicked. The weeks of a Break are
- * shaded and named.
+ * shaded and named. A week a Training Plan planned (`planned`: metres by the week's Monday) has that as a dashed
+ * outline behind its column.
  */
-export function weeklyDistanceChart(weeks: WeekDistance[], unit: DistanceUnit, colors: ChartColors, breaks: readonly Break[] = []): EChartsCoreOption {
+export function weeklyDistanceChart(
+  weeks: WeekDistance[],
+  unit: DistanceUnit,
+  colors: ChartColors,
+  breaks: readonly Break[] = [],
+  planned: ReadonlyMap<string, number> = new Map(),
+): EChartsCoreOption {
   const base = baseChartOptions(colors);
   return {
     ...base,
@@ -126,7 +133,9 @@ export function weeklyDistanceChart(weeks: WeekDistance[], unit: DistanceUnit, c
       formatter: (params: { dataIndex: number }[]) => {
         const week = weeks[params[0]?.dataIndex];
         if (!week) return '';
-        return tooltipHtml(colors, t('Week of {date}', { date: weekLabel(week.start) }), formatFixed(distanceIn(week.distance, unit), 1), unit) + breakTooltip(week.start, breaks, colors);
+        const plan = planned.get(week.start);
+        const note = plan === undefined ? '' : `${t('Planned')} ${formatFixed(distanceIn(plan, unit), 0)} ${unit}`;
+        return tooltipHtml(colors, t('Week of {date}', { date: weekLabel(week.start) }), formatFixed(distanceIn(week.distance, unit), 1), unit, note) + breakTooltip(week.start, breaks, colors);
       },
     },
     xAxis: categoryAxis(weeks.map((w) => shortWeekLabel(w.start)), colors),
@@ -141,8 +150,23 @@ export function weeklyDistanceChart(weeks: WeekDistance[], unit: DistanceUnit, c
         cursor: 'pointer',
         animationDuration: 700,
         animationEasing: 'cubicOut',
+        z: 2,
         ...breakBands(weeks, breaks, colors),
       },
+      // Drawn in the same place as the week's column, behind it.
+      ...(planned.size
+        ? [
+            {
+              type: 'bar',
+              data: weeks.map((w) => (planned.has(w.start) ? chartDistance(planned.get(w.start)!, unit) : null)),
+              ...weekColumns(weeks.length),
+              barGap: '-100%',
+              silent: true,
+              itemStyle: { color: 'transparent', borderColor: colors.muted, borderType: 'dashed', borderWidth: 1, borderRadius: [3, 3, 1, 1] },
+              animation: false,
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -243,6 +267,73 @@ function goalLine(goal: number | null, colors: ChartColors) {
       label: { position: 'insideEndTop', color: colors.muted, fontSize: 10.5, formatter: t('goal {time}', { time: goalTimeLabel(goal) }) },
       data: [{ yAxis: Math.round((goal / 3600) * 100) / 100 }],
     },
+  };
+}
+
+/** A week of a Training Plan as its chart shows it, in metres: all of it, and of that its Long Run and the Goal Race itself. */
+export interface PlanWeekDistance {
+  /** "W7". */
+  label: string;
+  /** Its dates and Phase, for the tooltip. */
+  title: string;
+  total: number;
+  longRun: number;
+  race: number;
+}
+
+/**
+ * Stacked columns of a Training Plan's distance per week, in kilometres or miles: the week's Long Run at the bottom,
+ * darker, its other Runs above, and the Goal Race itself on top in the Theme's second colour. Each column has its
+ * total above it.
+ */
+export function trainingPlanChart(weeks: PlanWeekDistance[], unit: DistanceUnit, colors: ChartColors): EChartsCoreOption {
+  const base = baseChartOptions(colors);
+  const parts = [
+    { name: t('Long Run'), color: colors.seriesDeep, metres: (w: PlanWeekDistance) => w.longRun },
+    { name: t('Other Runs'), color: colors.series, metres: (w: PlanWeekDistance) => w.total - w.longRun - w.race },
+    { name: t('Goal Race'), color: colors.fatigue, metres: (w: PlanWeekDistance) => w.race },
+  ];
+  return {
+    ...base,
+    // Room for the total on the tallest column.
+    grid: { ...base.grid, top: 22 },
+    tooltip: {
+      ...base.tooltip,
+      axisPointer: columnPointer(colors),
+      formatter: (params: { dataIndex: number }[]) => {
+        const week = weeks[params[0]?.dataIndex];
+        if (!week) return '';
+        const long = week.longRun > 0 ? `${t('Long Run')} ${formatFixed(distanceIn(week.longRun, unit), 0)} ${unit}` : '';
+        return tooltipHtml(colors, escapeHtml(week.title), formatFixed(distanceIn(week.total - week.race, unit), 0), unit, long);
+      },
+    },
+    xAxis: categoryAxis(weeks.map((w) => w.label), colors),
+    yAxis: valueAxis(colors, (value) => `${formatDecimal(value)} ${unit}`, true),
+    series: parts.map((part, index) => ({
+      type: 'bar',
+      name: part.name,
+      stack: 'plan',
+      data: weeks.map((w) => chartDistance(part.metres(w), unit)),
+      ...weekColumns(weeks.length),
+      itemStyle: { color: part.color, borderColor: colors.surface, borderWidth: 1 },
+      // The last part sits on top of the column even when it is nothing, so it carries the week's total.
+      label:
+        index === parts.length - 1
+          ? {
+              show: true,
+              position: 'top',
+              color: colors.text,
+              // The Goal Race apart from the rest of its week, as in the table: "15 + 42.2".
+              formatter: (point: { dataIndex: number }) => {
+                const week = weeks[point.dataIndex];
+                const rest = formatFixed(distanceIn(week.total - week.race, unit), 0);
+                return week.race ? `${rest} + ${formatFixed(distanceIn(week.race, unit), 1)}` : rest;
+              },
+            }
+          : undefined,
+      animationDuration: 700,
+      animationEasing: 'cubicOut',
+    })),
   };
 }
 

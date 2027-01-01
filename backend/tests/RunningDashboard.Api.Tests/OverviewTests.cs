@@ -30,6 +30,28 @@ public sealed class OverviewTests
     }
 
     [Test]
+    public async Task The_current_week_month_and_year_have_their_totals_and_the_latest_five_runs_are_listed()
+    {
+        var browser = await _app.ConnectWithActivitiesAsync(
+            new TestActivity(1, "Last year", new DateTime(2025, 12, 31, 15, 0, 0), 5000, 1800),
+            new TestActivity(2, "In spring", new DateTime(2026, 3, 10, 18, 0, 0), 8000, 3000),
+            new TestActivity(3, "Last month", new DateTime(2026, 9, 30, 18, 0, 0), 9000, 3300),
+            new TestActivity(4, "Last week, this month", new DateTime(2026, 10, 2, 18, 0, 0), 6000, 2200),
+            new TestActivity(5, "Monday", new DateTime(2026, 10, 5, 7, 0, 0), 7000, 2500, ElevationGain: 40),
+            new TestActivity(6, "Thursday", new DateTime(2026, 10, 8, 7, 0, 0), 4000, 1500),
+            new TestActivity(7, "A ride this week", new DateTime(2026, 10, 7, 9, 0, 0), 40000, 5400, "Ride"));
+
+        var overview = await browser.GetOverviewAsync();
+
+        overview.Current.ShouldBe(new CurrentResponse(
+            new TotalsResponse(2, 11000, 4000, 40),
+            new TotalsResponse(3, 17000, 6200, 40),
+            new TotalsResponse(5, 34000, 12500, 40)));
+        overview.RecentRuns.Select(r => r.Id).ShouldBe([6, 5, 4, 3, 2]);
+        overview.RecentRuns[0].ShouldBe(new OverviewRunResponse(6, "Thursday", new DateTime(2026, 10, 8, 7, 0, 0), 4000, 1500));
+    }
+
+    [Test]
     public async Task A_run_late_on_sunday_counts_in_the_week_that_started_on_monday()
     {
         var browser = await _app.ConnectWithActivitiesAsync(
@@ -262,8 +284,8 @@ public sealed class OverviewTests
         onThisDay.Day.ShouldBe(new DateOnly(2025, 10, 9));
         onThisDay.Runs.ShouldBe(
             [
-                new OnThisDayRunResponse(3, "Last year abroad", new DateTime(2025, 10, 9, 22, 30, 0), 10000, 3500),
-                new OnThisDayRunResponse(2, "Last year's morning", new DateTime(2025, 10, 9, 7, 0, 0), 6000, 2200),
+                new OverviewRunResponse(3, "Last year abroad", new DateTime(2025, 10, 9, 22, 30, 0), 10000, 3500),
+                new OverviewRunResponse(2, "Last year's morning", new DateTime(2025, 10, 9, 7, 0, 0), 6000, 2200),
             ]);
     }
 
