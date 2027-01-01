@@ -107,6 +107,7 @@ public sealed class TrainingPlanTests
         // Tuesday's 5 km easy is done, by the longer of its two Runs; Sunday's Long Run had no Run, and a Run on a rest or swimming day is not its Run.
         weeks[0].Days.Select(d => d.RunId).ShouldBe([null, 4, null, null, null, null, null]);
         weeks[0].Days[1].Done.ShouldBeTrue();
+        (weeks[0].Days[1].RunName, weeks[0].Days[1].RunDistance).ShouldBe(("Tuesday evening, longer", 6000));
         weeks[1].Days.ShouldAllBe(d => d.RunId == null);
     }
 
@@ -272,7 +273,7 @@ public sealed class TrainingPlanTests
     /// <param name="Distance">Metres.</param>
     /// <param name="RunId">Only in what is read.</param>
     /// <param name="Done">Only in what is read.</param>
-    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance, long? RunId = null, bool Done = false);
+    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance, long? RunId = null, string? RunName = null, double? RunDistance = null, bool Done = false);
 
     private sealed record PlanResponse(int GoalRaceId, List<PhaseResponse> Phases);
 

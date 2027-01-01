@@ -136,7 +136,7 @@ _Avoid_: Plan, cycle, build
 ### Planning
 
 **Training Plan**:
-What the Athlete intends to do during a Training Block: its Phases, each a run of weeks with a Plan Day for every day. The plan's weeks are counted back from the Race Week, not tied to calendar dates, so moving the Goal Race moves the plan. A week's planned distance is the sum of its Plan Days' distances and is shown beside the distance actually run in that Training Week; a single day is only marked done or not. The page also tells how much of the whole plan and of each Phase was run and done. A Goal Race has at most one Training Plan and keeps it after race day, with what was run in its weeks; the Training Plan page shows the upcoming Goal Race's, or an earlier one's picked from the list of Goal Races. The Athlete types a plan in or imports it from a file.
+What the Athlete intends to do during a Training Block: its Phases, each a run of weeks with a Plan Day for every day. The plan's weeks are counted back from the Race Week, not tied to calendar dates, so moving the Goal Race moves the plan. A week's planned distance is the sum of its Plan Days' distances and is shown beside the distance actually run in that Training Week; a single day is only marked done or not. The page also tells how much of the whole plan and of each Phase was run and done. A Goal Race has at most one Training Plan and keeps it after race day, with what was run in its weeks; the Training Plan page shows the upcoming Goal Race's, or an earlier one's picked from the list of Goal Races. A plan comes from a plan file the Athlete imports; on the page its Phases can be renamed, lengthened and shortened, and its days swapped, but a day is not typed in.
 _Avoid_: Schedule, program, block (on its own)
 
 **Phase**:
@@ -144,7 +144,7 @@ Consecutive weeks of a Training Plan with one purpose, named and described by th
 _Avoid_: Cycle, mesocycle, stage
 
 **Plan Day**:
-What a Training Plan intends for one day of one of its weeks: a Day Kind, and optionally a title (e.g. "9 km Tempo"), a note (e.g. "2 km warm-up, 3×8 min, 2 km cool-down") and a distance. A Plan Day with a Run planned is done once a Run was on its day, whatever that Run was, and its tick leads to the longest Run of that day; a Rest day is done once it is over without a Run, a Ride or a Swim, and a Swimming day is never done. Two Plan Days change places when one is dragged onto the other, also from one week to another, and each week's planned distance follows. Beyond that it only says what was intended: Runs are never given a Day Kind, and the Long Run of a week is still its longest Run, whichever day was planned as Long.
+What a Training Plan intends for one day of one of its weeks: a Day Kind, and optionally a title (e.g. "9 km Tempo"), a note (e.g. "2 km warm-up, 3×8 min, 2 km cool-down") and a distance. A Plan Day with a Run planned is done once a Run was on its day, whatever that Run was, and then shows the name and distance of the longest Run of that day and leads to it; a Rest day is done once it is over without a Run, a Ride or a Swim, and a Swimming day is never done. Two Plan Days change places when one is dragged onto the other, also from one week to another, and each week's planned distance follows. Beyond that it only says what was intended: Runs are never given a Day Kind, and the Long Run of a week is still its longest Run, whichever day was planned as Long.
 _Avoid_: Workout, session, Running Day
 
 **Day Kind**:

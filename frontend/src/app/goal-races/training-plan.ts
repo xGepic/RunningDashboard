@@ -3,7 +3,7 @@ import { t } from '../shared/language';
 /** What a Plan Day is for. */
 export type DayKind = 'rest' | 'easy' | 'quality' | 'long' | 'swim' | 'race';
 
-/** The Day Kinds, in the order the day's form offers them, each named in the Language. */
+/** The Day Kinds, in the order the page's legend has them, each named in the Language. */
 export const dayKinds: { kind: DayKind; readonly name: string }[] = [
   { kind: 'rest', get name() { return t('Rest'); } },
   { kind: 'easy', get name() { return t('Easy'); } },
@@ -34,6 +34,9 @@ export interface PlanDay {
   distance: number | null;
   /** The longest Run of the day, as the API tells it, which makes the day done; never for a rest or swimming day. */
   runId?: number | null;
+  /** That Run's name on Strava, and its metres. */
+  runName?: string | null;
+  runDistance?: number | null;
   /** Whether the day went as planned, as the API tells it: a Run was on it, or a rest day is over without an Activity. */
   done?: boolean;
 }
