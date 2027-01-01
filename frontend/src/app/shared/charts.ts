@@ -463,55 +463,6 @@ export function weekdayDistanceChart(days: WeekdayDistance[], unit: DistanceUnit
   };
 }
 
-/** A column of a comparison: what it stands for, its value, and that value as its label shows it. */
-export interface ComparisonColumn {
-  name: string;
-  value: number;
-  text: string;
-  color: string;
-}
-
-/** A name over lines of about 12 characters, broken at its spaces, to fit under a column: "ASICS⏎Novablast 4". */
-export function wrapName(name: string): string {
-  return name.replace(/(.{1,12})( |$)/g, '$1\n').trim();
-}
-
-/**
- * Column chart comparing a few things on one measure: each column in its own colour, its value on top and its name
- * below. The values stand on the columns, so the value axis has no labels.
- */
-export function comparisonChart(columns: ComparisonColumn[], unit: string, colors: ChartColors): EChartsCoreOption {
-  const base = baseChartOptions(colors);
-  return {
-    ...base,
-    // Room for the value on the tallest column.
-    grid: { ...base.grid, top: 22 },
-    tooltip: {
-      ...base.tooltip,
-      axisPointer: columnPointer(colors),
-      formatter: (params: { dataIndex: number }[]) => {
-        const column = columns[params[0]?.dataIndex];
-        return column ? tooltipHtml(colors, escapeHtml(column.name), column.text, unit) : '';
-      },
-    },
-    xAxis: categoryAxis(columns.map((c) => wrapName(c.name)), colors),
-    yAxis: { ...valueAxis(colors, String, true), axisLabel: { show: false } },
-    series: [
-      {
-        type: 'bar',
-        data: columns.map((c) => ({ value: c.value, itemStyle: { color: c.color } })),
-        barMaxWidth: 56,
-        barCategoryGap: '28%',
-        itemStyle: { borderRadius: [3, 3, 1, 1] },
-        label: { show: true, position: 'top', color: colors.text, formatter: (point: { dataIndex: number }) => columns[point.dataIndex].text },
-        labelLayout: { hideOverlap: true },
-        animationDuration: 700,
-        animationEasing: 'cubicOut',
-      },
-    ],
-  };
-}
-
 /** Pace as "4:58", per km or mile, without the unit: for axis labels and tooltips that show the unit apart. */
 export function paceLabel(secondsPerKm: number, unit: DistanceUnit): string {
   return formatPace(secondsPerKm, unit).replace(` /${unit}`, '');

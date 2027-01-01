@@ -1,10 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { NgxEchartsDirective } from 'ngx-echarts';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { ChartTheme } from '../shared/chart-theme';
-import { comparisonChart } from '../shared/charts';
 import { addDays, monthName, today } from '../shared/dates';
 import { formatOneDecimal } from '../shared/format';
 import { openUnlessLink } from '../shared/open-unless-link';
@@ -16,7 +14,7 @@ import { LocalDate, Translate, t } from '../shared/language';
 
 @Component({
   selector: 'app-shoes-page',
-  imports: [LocalDate, NgxEchartsDirective, RouterLink, Translate],
+  imports: [LocalDate, RouterLink, Translate],
   templateUrl: './shoes-page.html',
   styleUrl: './shoes-page.scss',
 })
@@ -43,23 +41,6 @@ export class ShoesPage {
       color: shoeColors[i % shoeColors.length],
       wear: shoe.retired ? null : this.wear(shoe),
     }));
-  });
-
-  /** A column chart per measure, once there are two Shoes to compare. */
-  protected readonly comparison = computed(() => {
-    const cards = this.cards();
-    if (cards.length < 2) return [];
-    const unit = this.units.unit();
-    const metric = (label: string, unit: string, of: (s: Shoe) => number, format: (v: number) => string) => ({
-      label,
-      unit,
-      options: comparisonChart(cards.map((c) => ({ name: c.shoe.name, value: of(c.shoe), text: format(of(c.shoe)), color: c.color })), unit, this.theme.colors()),
-    });
-    return [
-      metric(t('Distance'), unit, (s) => this.units.fromMetres(s.distance), formatOneDecimal),
-      metric(t('Runs'), '', (s) => s.runs, String),
-      metric(t('Avg per Run'), unit, (s) => (s.runs ? this.units.fromMetres(s.distance / s.runs) : 0), formatOneDecimal),
-    ];
   });
 
   constructor() {
