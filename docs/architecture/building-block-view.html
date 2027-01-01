@@ -359,14 +359,14 @@
     <!-- Frontend -->
     <div class="block frontend" style="left: 112px; top: 384px; width: 352px; height: 144px">
       <h3>App shell</h3>
-      <p>The sidebar with the pages on keys 1 to 7, the newest activity and the badge for worn Shoes; routing.</p>
+      <p>The sidebar with the pages in groups, on keys 1 to 8, the newest activity and the badge for worn Shoes; routing.</p>
       <div class="code">app.ts, app.routes.ts</div>
     </div>
     <div class="block frontend" style="left: 112px; top: 548px; width: 352px; height: 184px">
       <h3>Pages</h3>
-      <p>Overview · Training, Goal Races and Training Plans · Runs, Rides, Swims and the Heatmap · Calendar and Year in Review ·
+      <p>Overview · Statistics · the Training Plan with the Goal Races · Runs, Rides, Swims and the Heatmap · Calendar and Year in Review ·
         Records · Fitness · Shoes · Settings. Each loads its data with httpResource.</p>
-      <div class="code">overview/, training/, goal-races/, runs/, …</div>
+      <div class="code">overview/, statistics/, goal-races/, runs/, …</div>
     </div>
     <div class="block frontend" style="left: 112px; top: 752px; width: 352px; height: 184px">
       <h3>Sync and connection</h3>
@@ -388,7 +388,7 @@
     <div class="block backend wide" style="left: 624px; top: 384px; width: 944px; height: 160px">
       <h3>HTTP API</h3>
       <p>Minimal API endpoints, one folder per feature: Runs · Rides · Swims · Overview, Yearly Goal and Weekly Time Goal ·
-        Heatmap · Breaks · Review · Records · Fitness · Training · Goal Races and Training Plans · Shoes · Settings · Backup · Connection · Sync.
+        Heatmap · Breaks · Review · Records · Fitness · Goal Races and Training Plans · Shoes · Settings · Backup · Connection · Sync.
         They validate the request, query the database and shape the JSON. A Run's Temperature, asked for apart from the Run,
         comes from WeatherClient.</p>
       <div class="code">*/*Endpoints.cs, Weather/, Program.cs</div>

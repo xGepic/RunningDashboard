@@ -8,13 +8,13 @@ public static class TrainingPlanEndpoints
 {
     public static void MapTrainingPlanEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/goal-races/{id:int}/training-plan", async (int id, AppDbContext db, CancellationToken cancellationToken) =>
+        app.MapGet("/api/goal-races/{id:int}/training-plan", async (int id, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
             await db.GoalRaces.FindAsync([id], cancellationToken) is { TrainingPlan: not null } race
-                ? Results.Ok(TrainingPlanResponse.From(race))
+                ? Results.Ok(await ResponseAsync(race, db, clock, cancellationToken))
                 : Results.NotFound());
 
-        // Creates the Goal Race's Training Plan, or reshapes the one it has.
-        app.MapPut("/api/goal-races/{id:int}/training-plan", async (int id, TrainingPlanRequest request, AppDbContext db, CancellationToken cancellationToken) =>
+        // Creates the Goal Race's Training Plan, or replaces the one it has: every change to a plan saves it whole.
+        app.MapPut("/api/goal-races/{id:int}/training-plan", async (int id, TrainingPlanRequest request, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
         {
             var race = await db.GoalRaces.FindAsync([id], cancellationToken);
             if (race is null)
@@ -24,35 +24,20 @@ public static class TrainingPlanEndpoints
             if (errors.Count > 0)
                 return Results.ValidationProblem(errors);
 
-            var block = TrainingBlock.Ending(race.Date, request.Length!.Value);
+            var plan = request.ToPlan();
+            var block = TrainingBlock.Ending(race.Date, plan.Length);
             var otherRaces = await db.GoalRaces.Where(r => r.Id != id).ToListAsync(cancellationToken);
             if (PlanningRules.OverlapError(block, otherRaces) is { } overlap)
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["length"] = [overlap] });
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["phases"] = [overlap] });
 
-            race.TrainingPlan ??= new TrainingPlan();
-            race.TrainingPlan.Shape(request.Length.Value, request.PhaseTypes()!);
+            race.TrainingPlan = plan;
+            // The plan's length is the Training Block's from now on, also once the plan is deleted.
+            race.TrainingBlockWeeks = plan.Length;
             await db.SaveChangesAsync(cancellationToken);
-            return Results.Ok(TrainingPlanResponse.From(race));
+            return Results.Ok(await ResponseAsync(race, db, clock, cancellationToken));
         });
 
-        // Plans the weeks in the request; the plan's other weeks keep what they had.
-        app.MapPut("/api/goal-races/{id:int}/training-plan/weeks", async (int id, TrainingPlanWeeksRequest request, AppDbContext db, CancellationToken cancellationToken) =>
-        {
-            var race = await db.GoalRaces.FindAsync([id], cancellationToken);
-            if (race?.TrainingPlan is not { } plan)
-                return Results.NotFound();
-
-            var errors = request.Validate(plan);
-            if (errors.Count > 0)
-                return Results.ValidationProblem(errors);
-
-            foreach (var week in request.Weeks ?? [])
-                week.ApplyTo(plan.Weeks.Single(w => w.WeeksToRace == week.WeeksToRace));
-            await db.SaveChangesAsync(cancellationToken);
-            return Results.Ok(TrainingPlanResponse.From(race));
-        });
-
-        // Deletes the plan with all its weeks; the race's own Training Block length counts again.
+        // Deletes the plan; the race keeps the Training Block the plan gave it.
         app.MapDelete("/api/goal-races/{id:int}/training-plan", async (int id, AppDbContext db, CancellationToken cancellationToken) =>
         {
             var race = await db.GoalRaces.FindAsync([id], cancellationToken);
@@ -63,5 +48,18 @@ public static class TrainingPlanEndpoints
             await db.SaveChangesAsync(cancellationToken);
             return Results.NoContent();
         });
+    }
+
+    /// <summary>The plan of <paramref name="race"/> with the distance run in each of its weeks.</summary>
+    private static async Task<TrainingPlanResponse> ResponseAsync(GoalRace race, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        var block = race.TrainingBlock;
+        var from = block.Start.ToDateTime(TimeOnly.MinValue);
+        var until = block.End.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var runs = await db.Runs
+            .Where(r => r.StartLocal >= from && r.StartLocal < until)
+            .Select(r => new { r.StartLocal, r.Distance })
+            .ToListAsync(cancellationToken);
+        return TrainingPlanResponse.From(race, runs.ToLookup(r => TrainingWeek.Of(r.StartLocal), r => r.Distance), clock.Today());
     }
 }

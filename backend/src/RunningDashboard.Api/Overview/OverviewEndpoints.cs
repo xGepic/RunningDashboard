@@ -24,7 +24,12 @@ public static class OverviewEndpoints
             var runsYearAgo = await db.Runs
                 .Where(r => r.StartLocal >= yearAgoStart && r.StartLocal < yearAgoStart.AddDays(1))
                 .OrderByDescending(r => r.StartLocal)
-                .Select(r => new OnThisDayRunResponse(r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime))
+                .Select(r => new OverviewRunResponse(r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime))
+                .ToListAsync(cancellationToken);
+            var recentRuns = await db.Runs
+                .OrderByDescending(r => r.StartLocal)
+                .Take(5)
+                .Select(r => new OverviewRunResponse(r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime))
                 .ToListAsync(cancellationToken);
             return OverviewResponse.From(
                 runs,
@@ -32,6 +37,7 @@ public static class OverviewEndpoints
                 goal is null ? null : YearlyGoalResponse.From(goal),
                 weeklyGoal is null ? null : WeeklyTimeGoalResponse.From(weeklyGoal),
                 runsYearAgo.Count == 0 ? null : new OnThisDayResponse(yearAgo, runsYearAgo),
+                recentRuns,
                 today);
         });
     }

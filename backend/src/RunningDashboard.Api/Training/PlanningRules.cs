@@ -26,26 +26,4 @@ public static class PlanningRules
         date >= today && otherRaces.Where(r => r.Date >= today).MinBy(r => r.Date) is { } upcoming
             ? $"{upcoming.Name} on {upcoming.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)} is still to come, and only one Goal Race can be upcoming at a time."
             : null;
-
-    /// <summary>
-    /// What is wrong with a Training Plan's shape, keyed "length" or "phases": it is 12, 16 or 20 weeks long, made of
-    /// 4-week Phases, and the last Phase is a Taper. Empty if nothing is.
-    /// </summary>
-    public static Dictionary<string, string[]> TrainingPlanErrors(int? length, IReadOnlyList<PhaseType>? phases)
-    {
-        var lengths = TrainingPlan.Lengths;
-        if (length is not { } weeks || !lengths.Contains(weeks))
-            return new() { ["length"] = [$"A Training Plan is {string.Join(", ", lengths.SkipLast(1))} or {lengths[^1]} weeks long."] };
-        if (phases is null || phases.Count != weeks / TrainingPlan.PhaseWeeks)
-            return new() { ["phases"] = [$"A {weeks}-week plan has {weeks / TrainingPlan.PhaseWeeks} Phases of {TrainingPlan.PhaseWeeks} weeks."] };
-        if (phases.Any(p => !Enum.IsDefined(p)))
-            return new() { ["phases"] = ["Each Phase is a Build, Peak or Taper."] };
-        if (phases[^1] != PhaseType.Taper)
-            return new() { ["phases"] = ["The last Phase must be a Taper."] };
-        return [];
-    }
-
-    /// <summary>Why the week <paramref name="weeksToRace"/> cannot be a Recovery Week, if it cannot: the Race Week stays its own thing.</summary>
-    public static string? RecoveryWeekError(int weeksToRace, bool recoveryWeek) =>
-        recoveryWeek && weeksToRace == 0 ? "The Race Week can't be a Recovery Week." : null;
 }

@@ -20,11 +20,12 @@ public sealed class GoalRace
     public int? TargetTime { get; set; }
 
     /// <summary>
-    /// Length of the Training Block in Training Weeks, including the Race Week, as long as the race has no Training
-    /// Plan; with one, the plan's length counts.
+    /// Length of the Training Block in Training Weeks, including the Race Week. Saving a Training Plan sets it to the
+    /// plan's length.
     /// </summary>
     public int TrainingBlockWeeks { get; set; }
 
+    /// <summary>Replaced whole when it changes; never changed in place.</summary>
     public TrainingPlan? TrainingPlan { get; set; }
 
     public TrainingBlock TrainingBlock => TrainingBlock.Ending(Date, TrainingPlan?.Length ?? TrainingBlockWeeks);

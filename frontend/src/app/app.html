@@ -3,19 +3,23 @@
     <img class="logo" src="favicon.svg" alt="" width="26" height="26">
     Running Dashboard
   </a>
-  <div class="group-label">{{ 'Workspace' | t }}</div>
   <nav [attr.aria-label]="'Pages' | t">
-    @for (item of nav; track item.path; let i = $index) {
-      <a [routerLink]="item.path" [class.active]="item === breadcrumb().section"
-         [attr.aria-current]="item === breadcrumb().section ? 'page' : null">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
-        <span class="label">{{ item.label }}</span>
-        @if (item.path === shoesPath && shoeBadge(); as badge) {
-          <span class="badge" [class]="badge.color" [title]="badge.title" [attr.aria-label]="badge.title">{{ badge.count }}</span>
+    @for (group of navGroups; track group.label) {
+      <div class="group" role="group" [attr.aria-label]="group.label">
+        <div class="group-label" aria-hidden="true">{{ group.label }}</div>
+        @for (item of group.items; track item.path) {
+          <a [routerLink]="item.path" [class.active]="item === breadcrumb().section"
+             [attr.aria-current]="item === breadcrumb().section ? 'page' : null">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+            <span class="label">{{ item.label }}</span>
+            @if (item.path === shoesPath && shoeBadge(); as badge) {
+              <span class="badge" [class]="badge.color" [title]="badge.title" [attr.aria-label]="badge.title">{{ badge.count }}</span>
+            }
+            <kbd>{{ keyOf(item) }}</kbd>
+          </a>
         }
-        <kbd>{{ i + 1 }}</kbd>
-      </a>
+      </div>
     }
   </nav>
   @if (lastActivity(); as activity) {

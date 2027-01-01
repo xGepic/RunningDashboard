@@ -21,6 +21,10 @@ export interface Overview {
   thisWeek: TrainingTimeWeek | null;
   /** Today's date a year ago; none without Runs on it. */
   onThisDay: OnThisDay | null;
+  /** What was run in the current Training Week, calendar month and calendar year. */
+  current: { week: Totals; month: Totals; year: Totals };
+  /** The latest Runs, newest first; at most five. */
+  recentRuns: OverviewRun[];
 }
 
 /** Today's date a year ago, by local time; on 29 February, 28 February a year ago. */
@@ -28,10 +32,10 @@ export interface OnThisDay {
   /** yyyy-MM-dd. */
   day: string;
   /** At least one, newest first. */
-  runs: OnThisDayRun[];
+  runs: OverviewRun[];
 }
 
-export interface OnThisDayRun {
+export interface OverviewRun {
   id: number;
   name: string;
   /** Local start, e.g. "2025-11-02T07:30:00". */

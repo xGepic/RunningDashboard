@@ -44,11 +44,19 @@
   text-transform: uppercase;
 }
 
-.sidebar nav {
+.sidebar nav,
+.sidebar nav .group {
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
 
+/* The pages' groups, apart from each other. */
+.sidebar nav .group + .group {
+  margin-top: 16px;
+}
+
+.sidebar nav {
   a {
     display: flex;
     align-items: center;

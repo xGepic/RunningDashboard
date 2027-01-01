@@ -9,11 +9,6 @@
   --met: #3dd68c;
   --strava: #fc4c02;
 
-  /* Phase colours, the same wherever a Training Plan's Phases show, whatever the Theme. */
-  --phase-build: #4a9eff;
-  --phase-peak: #f2706b;
-  --phase-taper: #3dd68c;
-
   /* Break colours, by kind, the same wherever Breaks show, whatever the Theme. */
   --break-injury: #e8857a;
   --break-illness: #f2c46d;
@@ -483,26 +478,12 @@ select {
   outline-offset: 2px;
 }
 
-/* Sets --phase for a Phase's element and everything in it. */
-.phase-build {
-  --phase: var(--phase-build);
-}
-
-.phase-peak {
-  --phase: var(--phase-peak);
-}
-
-.phase-taper {
-  --phase: var(--phase-taper);
-}
-
-/* A Phase's colour as a small square, e.g. in a legend. */
+/* A colour as a small square, e.g. in a legend; whatever shows it gives it the colour. */
 .swatch {
   display: inline-block;
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  background: var(--phase);
 }
 
 /* Which colour is which sport, e.g. in Training Time or the Calendar; the text stays in text colours. */
@@ -791,6 +772,31 @@ select {
   border-top: 0;
 }
 
+/* A Day Kind's colour, the same in every Theme. */
+.kind-easy {
+  --kind: var(--met);
+}
+
+.kind-quality {
+  --kind: var(--amber);
+}
+
+.kind-long {
+  --kind: #4a9eff;
+}
+
+.kind-swim {
+  --kind: var(--teal);
+}
+
+.kind-race {
+  --kind: var(--error);
+}
+
+.kind-rest {
+  --kind: var(--text-faint);
+}
+
 /* Bars inside tables and cards. */
 .track {
   height: 6px;
@@ -1050,6 +1056,32 @@ input[type='number'] {
   filter: invert(0.6);
 }
 
+/* A form in a card of its own, e.g. a Goal Race's. */
+.form-card {
+  padding: 22px;
+  scroll-margin-top: 80px;
+}
+
+/* The modal such a form opens in: the card itself, over the dimmed page. */
+.edit-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  overflow: auto;
+  border: none;
+  background: transparent;
+  color: var(--text);
+
+  &::backdrop {
+    background: rgb(var(--backdrop-rgb) / 70%);
+    backdrop-filter: blur(3px);
+  }
+
+  .form-card {
+    box-shadow: 0 24px 60px rgb(0 0 0 / 50%);
+  }
+}
+
 .field-error {
   color: var(--error);
   font-size: 12px;
@@ -1185,47 +1217,6 @@ details.as-table {
     padding-bottom: 8px;
     font-family: var(--mono);
     font-size: 13px;
-  }
-}
-
-/* A countdown clock: days, hours, minutes and seconds in boxes. */
-
-.clock-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.clock-note {
-  color: var(--text-faint);
-  font-size: 11.5px;
-}
-
-.clock {
-  display: flex;
-  gap: 6px;
-
-  div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    min-width: 52px;
-    padding: 8px 0;
-    border: 1px solid var(--divider);
-    border-radius: 9px;
-    background: var(--inset);
-  }
-
-  .v {
-    font-size: 18px;
-  }
-
-  .u {
-    color: var(--text-faint);
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 }
 

@@ -138,7 +138,7 @@ public static class RunEndpoints
         var (weekStart, weekEnd) = (week.Start.ToDateTime(TimeOnly.MinValue), week.Next.Start.ToDateTime(TimeOnly.MinValue));
         var weekRuns = await db.Runs
             .Where(r => r.StartLocal >= weekStart && r.StartLocal < weekEnd)
-            .Select(r => new RunSummary(r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime, null))
+            .Select(r => new RunSummary(r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime))
             .ToListAsync(cancellationToken);
         var isLongRun = TrainingCalendar.LongRunOf(weekRuns)?.Id == run.Id;
 

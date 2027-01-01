@@ -19,6 +19,8 @@ internal sealed record ListedFigures(DateTime StartLocal, int MovingTime, string
 /// </param>
 /// <param name="ThisWeek">The current Training Week's Training Time, for the Weekly Time Goal; none without Runs.</param>
 /// <param name="OnThisDay">Today's date a year ago; none without Runs on it.</param>
+/// <param name="Current">The totals of the current Training Week, calendar month and calendar year.</param>
+/// <param name="RecentRuns">The latest Runs, newest first; at most five.</param>
 internal sealed record OverviewResponse(
     TotalsResponse Totals,
     IReadOnlyList<YearResponse> Years,
@@ -28,7 +30,9 @@ internal sealed record OverviewResponse(
     StreakResponse? Streak,
     IReadOnlyList<TrainingTimeWeekResponse> TrainingTime,
     TrainingTimeWeekResponse? ThisWeek,
-    OnThisDayResponse? OnThisDay)
+    OnThisDayResponse? OnThisDay,
+    CurrentResponse Current,
+    IReadOnlyList<OverviewRunResponse> RecentRuns)
 {
     public static OverviewResponse From(
         IReadOnlyList<RunFigures> runs,
@@ -36,11 +40,13 @@ internal sealed record OverviewResponse(
         YearlyGoalResponse? yearlyGoal,
         WeeklyTimeGoalResponse? weeklyTimeGoal,
         OnThisDayResponse? onThisDay,
+        IReadOnlyList<OverviewRunResponse> recentRuns,
         DateOnly today)
     {
         var totals = TotalsResponse.Of(runs);
+        var current = CurrentResponse.Of(runs, today);
         if (runs.Count == 0)
-            return new OverviewResponse(totals, [], [], yearlyGoal, weeklyTimeGoal, null, [], null, onThisDay);
+            return new OverviewResponse(totals, [], [], yearlyGoal, weeklyTimeGoal, null, [], null, onThisDay, current, recentRuns);
 
         var years = runs
             .GroupBy(r => r.StartLocal.Year)
@@ -66,7 +72,22 @@ internal sealed record OverviewResponse(
             streak,
             TrainingTimeWeekResponse.Of(runs, listed, thisWeek),
             TrainingTimeWeekResponse.For(thisWeek, runs, listed),
-            onThisDay);
+            onThisDay,
+            current,
+            recentRuns);
+    }
+}
+
+/// <summary>What the Athlete ran in the current Training Week, calendar month and calendar year, by local time.</summary>
+internal sealed record CurrentResponse(TotalsResponse Week, TotalsResponse Month, TotalsResponse Year)
+{
+    public static CurrentResponse Of(IReadOnlyList<RunFigures> runs, DateOnly today)
+    {
+        var thisWeek = TrainingWeek.Of(today);
+        return new CurrentResponse(
+            TotalsResponse.Of([.. runs.Where(r => TrainingWeek.Of(r.StartLocal) == thisWeek)]),
+            TotalsResponse.Of([.. runs.Where(r => r.StartLocal.Year == today.Year && r.StartLocal.Month == today.Month)]),
+            TotalsResponse.Of([.. runs.Where(r => r.StartLocal.Year == today.Year)]));
     }
 }
 
@@ -123,11 +144,11 @@ internal sealed record WeekResponse(DateOnly Start, double Distance);
 
 /// <summary>Today's date a year ago, by local time; on 29 February, 28 February a year ago.</summary>
 /// <param name="Runs">At least one, newest first.</param>
-internal sealed record OnThisDayResponse(DateOnly Day, IReadOnlyList<OnThisDayRunResponse> Runs);
+internal sealed record OnThisDayResponse(DateOnly Day, IReadOnlyList<OverviewRunResponse> Runs);
 
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>
-internal sealed record OnThisDayRunResponse(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime);
+internal sealed record OverviewRunResponse(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime);
 
 /// <summary>
 /// The Streak: consecutive Training Weeks with at least one Run. The current week adds to it once it has a Run and

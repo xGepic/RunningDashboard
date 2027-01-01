@@ -328,12 +328,7 @@
       ['PK', 'Id', 'TEXT'], ['', 'Name', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'Retired', 'INTEGER'], ['', 'RawJson', 'TEXT']] },
     { id: 'GoalRaces', kind: 'you', at: [776, 216, 272], columns: [
       ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'Date', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'TargetTime', 'INTEGER?'],
-      ['', 'TrainingBlockWeeks', 'INTEGER']] },
-    { id: 'TrainingPlans', kind: 'you', at: [1144, 216, 264], columns: [
-      ['PK FK', 'GoalRaceId', 'INTEGER'], ['', 'Length', 'INTEGER'], ['', 'Phases', 'TEXT (JSON)']] },
-    { id: 'TrainingPlanWeeks', kind: 'you', at: [1144, 400, 264], columns: [
-      ['PK FK', 'GoalRaceId', 'INTEGER'], ['PK', 'WeeksToRace', 'INTEGER'], ['', 'PlannedDistance', 'REAL?'], ['', 'PlannedLongRun', 'REAL?'],
-      ['', 'RecoveryWeek', 'INTEGER'], ['', 'RunningDays', 'TEXT (JSON)']] },
+      ['', 'TrainingBlockWeeks', 'INTEGER'], ['', 'TrainingPlan', 'TEXT? (JSON)']] },
   ];
 
   // One entry per column; an array stacks its tables.
@@ -372,7 +367,6 @@
     ['Split.RunId', 'right', 'Runs.Id', 'left', 'fk', null, 'n', null, 320],
     ['Runs.ShoeId', 'right', 'Shoes.Id', 'left', 'code', 'gear id', null, null, 728],
     ['GoalRaces.Date', 'left', 'Runs.StartLocal', 'right', 'code', 'race day', null, null, 700],
-    ['TrainingPlans.GoalRaceId', 'left', 'GoalRaces.Id', 'right', 'fk', null, '0..1', '1', null],
   ];
 
   const board = document.getElementById('board');
@@ -446,14 +440,6 @@
     if (targetEnd) text(t.x - into * 14, t.y - 8, targetEnd, into > 0 ? 'end' : 'start');
     if (label) text((s.x + midX) / 2, s.y - 8, label, 'middle', 'link');
   }
-
-  // TrainingPlanWeeks hangs below TrainingPlans: up from its top edge to the plan's bottom edge.
-  const weeks = document.getElementById('TrainingPlanWeeks.GoalRaceId').closest('.table').getBoundingClientRect();
-  const plans = document.getElementById('TrainingPlans.GoalRaceId').closest('.table').getBoundingClientRect();
-  const x = plans.left + plans.width / 2 - origin.left;
-  path(`M${x} ${weeks.top - origin.top}V${plans.bottom - origin.top + 4}`, 'fk');
-  text(x + 10, weeks.top - origin.top - 8, 'n', 'start');
-  text(x + 10, plans.bottom - origin.top + 20, '1', 'start');
   </script>
 </body>
 

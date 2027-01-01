@@ -1,11 +1,14 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace RunningDashboard.Api.Persistence;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    /// <summary>Day Kinds by name, so the stored plans survive a reordering of the enum.</summary>
+    private static readonly JsonSerializerOptions TrainingPlanJson = new() { Converters = { new JsonStringEnumConverter() } };
+
     public DbSet<StravaConnection> StravaConnections => Set<StravaConnection>();
 
     public DbSet<StravaApp> StravaApps => Set<StravaApp>();
@@ -136,27 +139,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             race.Property(r => r.Name).HasMaxLength(200);
             race.Ignore(r => r.TrainingBlock);
             race.Ignore(r => r.TargetPace);
-            // Owned, so a Goal Race always comes with its plan, and its Training Block with the plan's length.
-            race.OwnsOne(r => r.TrainingPlan, plan =>
-            {
-                plan.ToTable("TrainingPlans");
-                plan.WithOwner().HasForeignKey("GoalRaceId");
-                plan.OwnsMany(p => p.Weeks, week =>
-                {
-                    week.ToTable("TrainingPlanWeeks");
-                    week.WithOwner().HasForeignKey("GoalRaceId");
-                    week.HasKey("GoalRaceId", nameof(TrainingPlanWeek.WeeksToRace));
-                    week.Property(w => w.WeeksToRace).ValueGeneratedNever();
-                    // One JSON column, as when the Running Days were plain weekdays. EF can't map JSON inside an owned type with its own table.
-                    week.Property(w => w.RunningDays).HasConversion(
-                        days => JsonSerializer.Serialize(days, (JsonSerializerOptions?)null),
-                        json => JsonSerializer.Deserialize<List<RunningDay>>(json, (JsonSerializerOptions?)null)!,
-                        new ValueComparer<List<RunningDay>>(
-                            (a, b) => a!.SequenceEqual(b!),
-                            days => days.Aggregate(0, (hash, day) => HashCode.Combine(hash, day)),
-                            days => days.ToList()));
-                });
-            });
+            // One JSON column, so a Goal Race always comes with its plan, and its Training Block with the plan's length.
+            // The plan is immutable and replaced whole, which is how EF sees that it changed.
+            race.Property(r => r.TrainingPlan).HasConversion(
+                plan => JsonSerializer.Serialize(plan, TrainingPlanJson),
+                json => JsonSerializer.Deserialize<TrainingPlan>(json, TrainingPlanJson)!);
         });
     }
 }

@@ -13,7 +13,11 @@ public sealed record OverviewResponse(
     StreakResponse? Streak,
     List<TrainingTimeWeekResponse> TrainingTime,
     TrainingTimeWeekResponse? ThisWeek,
-    OnThisDayResponse? OnThisDay);
+    OnThisDayResponse? OnThisDay,
+    CurrentResponse Current,
+    List<OverviewRunResponse> RecentRuns);
+
+public sealed record CurrentResponse(TotalsResponse Week, TotalsResponse Month, TotalsResponse Year);
 
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>
@@ -42,9 +46,9 @@ public sealed record StreakWeekResponse(DateOnly Start, bool HasRun);
 /// <param name="Start">The Monday.</param>
 public sealed record TrainingTimeWeekResponse(DateOnly Start, int Runs, int Rides, int Swims);
 
-public sealed record OnThisDayResponse(DateOnly Day, List<OnThisDayRunResponse> Runs);
+public sealed record OnThisDayResponse(DateOnly Day, List<OverviewRunResponse> Runs);
 
-public sealed record OnThisDayRunResponse(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime);
+public sealed record OverviewRunResponse(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime);
 
 public static class OverviewApi
 {

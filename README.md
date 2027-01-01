@@ -7,7 +7,7 @@ A local dashboard for one athlete's Strava running history and marathon training
 - **Every run** with its splits, pace, cadence, shoe and temperature, synced from Strava every hour.
 - **Records**: best efforts and personal bests over the usual distances.
 - **Training**: weeks, streaks, training load, and fitness and freshness over time.
-- **Goal races and plans**: a target time with a pacing plan, a training plan with weekly targets, and a yearly goal.
+- **Goal races and plans**: a target time, a training plan day by day with the distance planned and run each week, and a yearly goal.
 - **Heatmap and calendar** of all runs, with plain lists of rides and swims on the side.
 
 ## Built with

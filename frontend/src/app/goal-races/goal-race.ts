@@ -8,7 +8,7 @@ export interface GoalRace {
   date: string;
   distance: number;
   targetTime: number | null;
-  /** Training Weeks in the block, including the Race Week, as long as the race has no Training Plan. */
+  /** Training Weeks in the block, including the Race Week; saving a Training Plan sets it to the plan's length. */
   trainingBlockWeeks: number;
   /** The Training Plan's length, which is then the block's; none without a plan. */
   trainingPlanLength: number | null;
