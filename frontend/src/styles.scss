@@ -933,6 +933,15 @@ a.link {
     font-weight: 600;
     text-align: center;
   }
+
+  /* A year between the arrows, as over the Statistics' charts and the Heatmap. */
+  .year {
+    min-width: 3.2rem;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+  }
 }
 
 .step {

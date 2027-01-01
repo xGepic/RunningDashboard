@@ -72,6 +72,9 @@ describe('StatisticsPage', () => {
 
     expect([...element.querySelectorAll('.kpi-label')].map((label) => label.textContent!.trim())).toEqual(['Runs', 'Distance', 'Moving Time', 'Elevation gain']);
     expect(element.querySelector('.years tbody tr')!.textContent).toContain('2026');
+    // Each chart's year stands between its arrows; with one year there is nowhere to step.
+    expect([...element.querySelectorAll('.period-nav .year')].map((year) => year.textContent)).toEqual(['2026', '2026']);
+    expect([...element.querySelectorAll<HTMLButtonElement>('.period-nav .step')].every((step) => step.disabled)).toBe(true);
     expect(trainingTimeChart().series[0].markLine!.data).toEqual([{ yAxis: 7 }]);
     expect(element.textContent).toContain('Weekly goal met');
     // The goals and the Streak are the Overview's.

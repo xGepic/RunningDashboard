@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -43,7 +43,7 @@ const kpiDefinitions: { readonly label: string; unit: string | null; icon: strin
 /** Every year at once: the all-time totals, each year's, and the distance and Training Time of a year's Training Weeks. */
 @Component({
   selector: 'app-statistics-page',
-  imports: [LocalNumber, NgxEchartsDirective, RouterLink, Translate],
+  imports: [LocalNumber, NgTemplateOutlet, NgxEchartsDirective, RouterLink, Translate],
   templateUrl: './statistics-page.html',
   styleUrl: './statistics-page.scss',
 })

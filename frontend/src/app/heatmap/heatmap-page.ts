@@ -33,6 +33,18 @@ export class HeatmapPage {
 
   protected readonly years = computed(() => heatmapYears(this.allRuns()));
 
+  /**
+   * The years the arrows step to from the one shown, undefined where there is none. From all years, back leads to the
+   * newest year; a year without Runs, from the address, leads nowhere, only "All" does.
+   */
+  protected readonly steps = computed((): { older?: number; newer?: number } => {
+    const years = this.years();
+    const selected = this.selectedYear();
+    if (selected === null) return { older: years[0] };
+    const index = years.indexOf(selected);
+    return index < 0 ? {} : { older: years[index + 1], newer: years[index - 1] };
+  });
+
   /** The Runs drawn: the year's, or all. */
   protected readonly runs = computed(() => runsIn(this.allRuns(), this.selectedYear()));
 

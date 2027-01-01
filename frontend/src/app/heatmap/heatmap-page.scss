@@ -13,3 +13,11 @@
   margin: 0;
   color: var(--text-muted);
 }
+
+/* "All" beside the arrows that step through the years. */
+.year-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
