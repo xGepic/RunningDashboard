@@ -142,9 +142,11 @@ describe('TrainingPlanPage', () => {
     // With the plan's length the race's Training Block may have changed.
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
-    http.expectOne('/api/goal-races').flush([race]);
-    await fixture.whenStable();
+    // As a real answer is: the same race in a new object. The plan just saved stays, and is not asked for again.
+    http.expectOne('/api/goal-races').flush([{ ...race }]);
+    await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
+    http.expectNone(planUrl);
     expect(element.querySelector('dialog[open]')).toBeNull();
     expect(cells(element, 1)[4]).toBe('8 km Tempo');
     expect(cells(element, 1)[8]).toBe('27 km');
