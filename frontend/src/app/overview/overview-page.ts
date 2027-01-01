@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Freshness, formatLoad, freshnessPhase } from '../fitness/freshness';
 import { GoalRace } from '../goal-races/goal-race';
 import { TrainingPlan } from '../goal-races/training-plan';
 import { AthleteSettings } from '../shared/athlete-settings';
@@ -22,7 +21,7 @@ import { YearlyGoalCard } from './yearly-goal-card';
 
 /**
  * Where the Athlete stands now: today in the Training Plan, the goals and the Streak, what was run this week, month
- * and year, the latest Runs and today's Form. Everything about earlier weeks and years is on the Statistics page.
+ * and year, and the latest Runs. Everything about earlier weeks and years is on the Statistics page.
  */
 @Component({
   selector: 'app-overview-page',
@@ -43,7 +42,6 @@ export class OverviewPage {
 
   protected readonly overview = httpResource<Overview>(() => '/api/overview');
   private readonly goalRaces = httpResource<GoalRace[]>(() => '/api/goal-races');
-  private readonly freshness = httpResource<Freshness>(() => '/api/fitness/freshness');
 
   /** The upcoming Goal Race; none without one, or while the races could not be loaded. */
   protected readonly race = computed(() => (this.goalRaces.hasValue() ? (this.goalRaces.value().find((r) => localDate(r.date) >= this.now) ?? null) : null));
@@ -92,20 +90,10 @@ export class OverviewPage {
     ];
   });
 
-  /** Where the Athlete is in their training today, with today's figures; none without Runs. */
-  protected readonly form = computed(() => {
-    if (!this.freshness.hasValue()) return null;
-    const { days, races } = this.freshness.value();
-    const last = days.at(-1);
-    const phase = freshnessPhase(days, races);
-    return last && phase ? { phase, fitness: formatLoad(last.fitness), fatigue: formatLoad(last.fatigue), form: formatLoad(last.form, true) } : null;
-  });
-
   constructor() {
     reloadOnSync(() => {
       this.overview.reload();
       this.planResource.reload();
-      this.freshness.reload();
     });
     // The Overview scrolls without a visible scrollbar.
     const root = inject(DOCUMENT).documentElement;
