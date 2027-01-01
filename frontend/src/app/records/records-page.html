@@ -76,43 +76,35 @@
         </div>
       </section>
 
-      <section class="progression">
-        <div class="titles">
-          <h2 class="section-title">{{ 'How each Personal Best improved' | t }}</h2>
-          <p class="card-sub">{{ 'Each step is a Best Effort strictly faster than every earlier one. Higher is faster.' | t }}</p>
-        </div>
-        <div class="chips" role="group" [attr.aria-label]="'Distances' | t">
-          @for (record of records; track record.distance) {
-            <button type="button" [attr.aria-pressed]="shown().has(record.distance)" (click)="toggle(record.distance)">
-              {{ record.name }}
-            </button>
-          }
-        </div>
-
-        <div class="charts">
-          @for (chart of charts(); track chart.record.distance) {
-            <figure class="card">
-              <figcaption>
-                <span class="name">{{ chart.record.name }}</span>
-                <span class="best">{{ formatDuration(chart.record.personalBest.elapsedTime) }}</span>
-              </figcaption>
-              <div class="chart" echarts [options]="chart.options" [autoResize]="true" role="img"
-                   (chartClick)="openRun(chart.record, $event.dataIndex)"
-                   [attr.aria-label]="'Step chart of the {distance} Personal Best over time; the table above has the current one' | t: { distance: chart.record.name }"></div>
-              <div class="chart-foot">
-                <span>{{ 'First' | t }} <span class="mono">{{ formatDuration(chart.first.elapsedTime) }} · {{ chart.first.date | date: 'MMM y' }}</span></span>
-                @if (chart.steps > 0) {
-                  <span class="gain mono">−{{ formatDuration(chart.gain) }} · {{ chart.steps === 1 ? ('1 step' | t) : ('{count} steps' | t: { count: chart.steps }) }}</span>
-                } @else {
-                  <span class="gain mono">{{ 'First effort' | t }}</span>
-                }
-              </div>
-            </figure>
-          } @empty {
-            <p class="empty">{{ 'Pick a distance to see how its Personal Best improved.' | t }}</p>
-          }
-        </div>
-      </section>
+      @if (charts().length) {
+        <section class="progression">
+          <div class="titles">
+            <h2 class="section-title">{{ 'How each Personal Best improved' | t }}</h2>
+            <p class="card-sub">{{ 'Each step is a Best Effort strictly faster than every earlier one. Higher is faster.' | t }}</p>
+          </div>
+          <div class="charts">
+            @for (chart of charts(); track chart.record.distance) {
+              <figure class="card">
+                <figcaption>
+                  <span class="name">{{ chart.record.name }}</span>
+                  <span class="best">{{ formatDuration(chart.record.personalBest.elapsedTime) }}</span>
+                </figcaption>
+                <div class="chart" echarts [options]="chart.options" [autoResize]="true" role="img"
+                     (chartClick)="openRun(chart.record, $event.dataIndex)"
+                     [attr.aria-label]="'Step chart of the {distance} Personal Best over time; the table above has the current one' | t: { distance: chart.record.name }"></div>
+                <div class="chart-foot">
+                  <span>{{ 'First' | t }} <span class="mono">{{ formatDuration(chart.first.elapsedTime) }} · {{ chart.first.date | date: 'MMM y' }}</span></span>
+                  @if (chart.steps > 0) {
+                    <span class="gain mono">−{{ formatDuration(chart.gain) }} · {{ chart.steps === 1 ? ('1 step' | t) : ('{count} steps' | t: { count: chart.steps }) }}</span>
+                  } @else {
+                    <span class="gain mono">{{ 'First effort' | t }}</span>
+                  }
+                </div>
+              </figure>
+            }
+          </div>
+        </section>
+      }
     }
   }
 </div>

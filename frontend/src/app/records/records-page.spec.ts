@@ -12,7 +12,6 @@ const records: RecordDistance[] = [
   {
     name: '5K',
     distance: 5000,
-    shownByDefault: true,
     progression: [
       { runId: 1, runName: 'First 5K', date: '2026-03-01T09:00:00', elapsedTime: 1500, timePerKm: 300 },
       { runId: 2, runName: 'Parkrun', date: '2026-09-12T09:00:00', elapsedTime: 1400, timePerKm: 280 },

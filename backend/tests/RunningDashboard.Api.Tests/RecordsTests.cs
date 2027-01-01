@@ -61,12 +61,11 @@ public sealed class RecordsTests
     }
 
     [Test]
-    public async Task Every_distance_strava_provides_is_listed_shortest_first_with_the_main_ones_shown_by_default()
+    public async Task Every_distance_strava_provides_is_listed_shortest_first()
     {
         var records = await GetRecordsAsync();
 
-        records.Select(r => (r.Name, r.ShownByDefault)).ShouldBe(
-            [("400m", false), ("1K", false), ("5K", true), ("10K", false), ("Half-Marathon", true)]);
+        records.Select(r => r.Name).ShouldBe(["400m", "1K", "5K", "10K", "Half-Marathon"]);
         records[^1].Distance.ShouldBe(HalfMarathon);
     }
 
@@ -111,7 +110,7 @@ public sealed class RecordsTests
     private async Task<RecordDistanceResponse> GetRecordAsync(string name) =>
         (await GetRecordsAsync()).Single(r => r.Name == name);
 
-    private sealed record RecordDistanceResponse(string Name, double Distance, bool ShownByDefault, List<PersonalBestResponse> Progression, PersonalBestResponse PersonalBest);
+    private sealed record RecordDistanceResponse(string Name, double Distance, List<PersonalBestResponse> Progression, PersonalBestResponse PersonalBest);
 
     private sealed record PersonalBestResponse(long RunId, string RunName, DateTime Date, int ElapsedTime, double TimePerKm);
 }

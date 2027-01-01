@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { EChartsCoreOption } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
@@ -12,7 +12,7 @@ import { PersonalBest, RecordDistance } from './record';
 import { LocalDate, Translate, formatDay } from '../shared/language';
 import { timeAxisLabel } from '../shared/charts';
 
-/** The distances that get a card of their own, as Strava names them. */
+/** The distances that get a card and a chart of their own, as Strava names them. */
 const featuredNames = ['5K', '10K', 'Half-Marathon', 'Marathon'];
 
 /** A Personal Best set this many days ago or less is new. */
@@ -34,15 +34,8 @@ export class RecordsPage {
   protected readonly units = inject(Units);
   protected readonly featuredNames = featuredNames;
 
-  /** Distances (metres) the Athlete picked; until they pick, the ones shown by default. */
-  private readonly picked = signal<ReadonlySet<number> | null>(null);
-
   /** None until they are in, or when they could not be loaded. */
   private readonly loaded = computed(() => (this.records.hasValue() ? this.records.value() : []));
-
-  protected readonly shown = computed<ReadonlySet<number>>(
-    () => this.picked() ?? new Set(this.loaded().filter((r) => r.shownByDefault).map((r) => r.distance)),
-  );
 
   protected readonly featured = computed(() => {
     const records = this.loaded();
@@ -67,23 +60,15 @@ export class RecordsPage {
   protected readonly charts = computed(() => {
     const colors = this.theme.colors();
     const now = new Date();
-    return this.loaded()
-      .filter((record) => this.shown().has(record.distance))
-      .map((record) => {
-        const first = record.progression[0];
-        const gain = first.elapsedTime - record.personalBest.elapsedTime;
-        return { record, first, gain, steps: record.progression.length - 1, options: progressionChart(record, this.units.unit(), colors, now) };
-      });
+    return this.featured().map(({ record }) => {
+      const first = record.progression[0];
+      const gain = first.elapsedTime - record.personalBest.elapsedTime;
+      return { record, first, gain, steps: record.progression.length - 1, options: progressionChart(record, this.units.unit(), colors, now) };
+    });
   });
 
   constructor() {
     reloadOnSync(() => this.records.reload());
-  }
-
-  protected toggle(distance: number): void {
-    const shown = new Set(this.shown());
-    if (!shown.delete(distance)) shown.add(distance);
-    this.picked.set(shown);
   }
 
   /** A dot opens the Run that set that Personal Best; the point carrying it on to today has none. */
