@@ -75,31 +75,6 @@
   }
 }
 
-.kpi-years {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--divider);
-  font-family: var(--mono);
-
-  div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .year {
-    color: var(--text-faint);
-    font-size: 10.5px;
-  }
-
-  .v {
-    color: var(--text-secondary);
-    font-size: 12.5px;
-  }
-}
-
 .years {
   min-width: 640px;
 
