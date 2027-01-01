@@ -11,13 +11,11 @@ internal sealed record ListedFigures(DateTime StartLocal, int MovingTime, string
 
 /// <param name="Weeks">Every Training Week from the first Run's up to the current one, empty weeks as zero.</param>
 /// <param name="YearlyGoal">The current year's; none without one.</param>
-/// <param name="WeeklyTimeGoal">None without one.</param>
 /// <param name="Streak">None without Runs.</param>
 /// <param name="TrainingTime">
 /// Every Training Week from the first Run's or Listed Activity's up to the current one, empty weeks as zero; empty
 /// without Runs or without Rides and Swims, as there is nothing to add to the running figures then.
 /// </param>
-/// <param name="ThisWeek">The current Training Week's Training Time, for the Weekly Time Goal; none without Runs.</param>
 /// <param name="OnThisDay">Today's date a year ago; none without Runs on it.</param>
 /// <param name="Current">The totals of the current Training Week, calendar month and calendar year.</param>
 /// <param name="RecentActivities">The latest Runs, Rides and Swims, newest first; at most five.</param>
@@ -26,10 +24,8 @@ internal sealed record OverviewResponse(
     IReadOnlyList<YearResponse> Years,
     IReadOnlyList<WeekResponse> Weeks,
     YearlyGoalResponse? YearlyGoal,
-    WeeklyTimeGoalResponse? WeeklyTimeGoal,
     StreakResponse? Streak,
     IReadOnlyList<TrainingTimeWeekResponse> TrainingTime,
-    TrainingTimeWeekResponse? ThisWeek,
     OnThisDayResponse? OnThisDay,
     CurrentResponse Current,
     IReadOnlyList<OverviewActivityResponse> RecentActivities)
@@ -38,7 +34,6 @@ internal sealed record OverviewResponse(
         IReadOnlyList<RunFigures> runs,
         IReadOnlyList<ListedFigures> listed,
         YearlyGoalResponse? yearlyGoal,
-        WeeklyTimeGoalResponse? weeklyTimeGoal,
         OnThisDayResponse? onThisDay,
         IReadOnlyList<OverviewActivityResponse> recentActivities,
         DateOnly today)
@@ -46,7 +41,7 @@ internal sealed record OverviewResponse(
         var totals = TotalsResponse.Of(runs);
         var current = CurrentResponse.Of(runs, today);
         if (runs.Count == 0)
-            return new OverviewResponse(totals, [], [], yearlyGoal, weeklyTimeGoal, null, [], null, onThisDay, current, recentActivities);
+            return new OverviewResponse(totals, [], [], yearlyGoal, null, [], onThisDay, current, recentActivities);
 
         var years = runs
             .GroupBy(r => r.StartLocal.Year)
@@ -68,10 +63,8 @@ internal sealed record OverviewResponse(
             years,
             weeks,
             yearlyGoal,
-            weeklyTimeGoal,
             streak,
             TrainingTimeWeekResponse.Of(runs, listed, thisWeek),
-            TrainingTimeWeekResponse.For(thisWeek, runs, listed),
             onThisDay,
             current,
             recentActivities);
@@ -109,17 +102,6 @@ internal sealed record TrainingTimeWeekResponse(DateOnly Start, int Runs, int Ri
         var rideTime = TrainingWeek.Totals(listed.Where(a => Sports.Rides.Contains(a.SportType)), a => a.StartLocal, a => a.MovingTime, first, last);
         var swimTime = TrainingWeek.Totals(listed.Where(a => Sports.Swims.Contains(a.SportType)), a => a.StartLocal, a => a.MovingTime, first, last);
         return [.. runTime.Zip(rideTime, swimTime).Select(w => new TrainingTimeWeekResponse(w.First.Week.Start, w.First.Total, w.Second.Total, w.Third.Total))];
-    }
-
-    /// <summary>The Training Time of <paramref name="week"/> alone, Rides and Swims or not.</summary>
-    public static TrainingTimeWeekResponse For(TrainingWeek week, IReadOnlyList<RunFigures> runs, IReadOnlyList<ListedFigures> listed)
-    {
-        var inWeek = listed.Where(a => TrainingWeek.Of(a.StartLocal) == week).ToList();
-        return new TrainingTimeWeekResponse(
-            week.Start,
-            runs.Where(r => TrainingWeek.Of(r.StartLocal) == week).Sum(r => r.MovingTime),
-            inWeek.Where(a => Sports.Rides.Contains(a.SportType)).Sum(a => a.MovingTime),
-            inWeek.Where(a => Sports.Swims.Contains(a.SportType)).Sum(a => a.MovingTime));
     }
 }
 

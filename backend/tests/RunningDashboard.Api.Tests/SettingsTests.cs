@@ -134,32 +134,30 @@ public sealed class SettingsTests
     }
 
     [Test]
-    public async Task Both_goals_are_shown_until_the_athlete_hides_one()
+    public async Task The_yearly_goal_is_shown_until_the_athlete_hides_it()
     {
-        (await GetGoalSettingsAsync()).ShouldBe(new GoalSettingsResponse(true, true));
+        (await GetGoalSettingsAsync()).ShouldBe(new GoalSettingsResponse(true));
     }
 
     [Test]
-    public async Task Each_goal_is_hidden_on_its_own_and_stays_hidden_after_a_restart()
+    public async Task The_yearly_goal_stays_hidden_after_a_restart()
     {
-        var response = await ChangeAsync(new { showWeeklyTimeGoal = false });
+        var response = await ChangeAsync(new { showYearlyGoal = false });
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<GoalSettingsResponse>()).ShouldBe(new GoalSettingsResponse(true, false));
-        await ChangeAsync(new { showYearlyGoal = false });
-        await ChangeAsync(new { showWeeklyTimeGoal = true });
+        (await response.Content.ReadFromJsonAsync<GoalSettingsResponse>()).ShouldBe(new GoalSettingsResponse(false));
         await using var restarted = new TestApp(_app.DatabasePath);
-        (await restarted.CreateBrowser().GetFromJsonAsync<GoalSettingsResponse>("/api/settings")).ShouldBe(new GoalSettingsResponse(false, true));
+        (await restarted.CreateBrowser().GetFromJsonAsync<GoalSettingsResponse>("/api/settings")).ShouldBe(new GoalSettingsResponse(false));
     }
 
     [Test]
     public async Task A_hidden_goal_is_kept()
     {
-        await _browser.PutAsJsonAsync("/api/weekly-time-goal", new { time = 7 * 3600 });
+        await _browser.PutAsJsonAsync("/api/yearly-goal", new { distance = 2_000_000 });
 
-        await ChangeAsync(new { showWeeklyTimeGoal = false });
+        await ChangeAsync(new { showYearlyGoal = false });
 
-        (await _browser.GetOverviewAsync()).WeeklyTimeGoal.ShouldNotBeNull();
+        (await _browser.GetOverviewAsync()).YearlyGoal.ShouldNotBeNull();
     }
 
     [Test]
@@ -204,5 +202,5 @@ public sealed class SettingsTests
     private async Task<GoalSettingsResponse> GetGoalSettingsAsync() =>
         (await _browser.GetFromJsonAsync<GoalSettingsResponse>("/api/settings"))!;
 
-    private sealed record GoalSettingsResponse(bool ShowYearlyGoal, bool ShowWeeklyTimeGoal);
+    private sealed record GoalSettingsResponse(bool ShowYearlyGoal);
 }

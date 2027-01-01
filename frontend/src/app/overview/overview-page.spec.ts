@@ -7,16 +7,14 @@ import { PlanDay, TrainingPlan } from '../goal-races/training-plan';
 import { Overview } from './overview';
 import { OverviewPage } from './overview-page';
 
-/** Friday 9 Oct 2026: a Run and a Ride this week, a 7-hour Weekly Time Goal and a Yearly Goal. */
+/** Friday 9 Oct 2026: a Run and a Ride this week, and a Yearly Goal. */
 const overview: Overview = {
   totals: { runs: 3, distance: 30000, movingTime: 10800, elevationGain: 0 },
   years: [{ year: 2026, runs: 3, distance: 30000, movingTime: 10800, elevationGain: 0 }],
   weeks: [{ start: '2026-09-28', distance: 12000 }, { start: '2026-10-05', distance: 10000 }],
   yearlyGoal: { year: 2026, distance: 2_000_000 },
-  weeklyTimeGoal: { time: 7 * 3600 },
   streak: { current: 1, start: '2026-10-05', thisWeekHasRun: true, longest: { weeks: 1, start: '2026-10-05', end: '2026-10-11' }, recentWeeks: [{ start: '2026-10-05', hasRun: true }] },
   trainingTime: [{ start: '2026-10-05', runs: 3600, rides: 7200, swims: 0 }],
-  thisWeek: { start: '2026-10-05', runs: 3600, rides: 7200, swims: 0 },
   onThisDay: null,
   current: {
     week: { runs: 1, distance: 10000, movingTime: 3600, elevationGain: 0 },
@@ -82,7 +80,7 @@ describe('OverviewPage', () => {
   /** The page with `races` as the Goal Races, and `answer` as the plan of an upcoming one; none for a race without a plan. */
   async function render(
     { settings = {}, changes = {}, races = [race], answer = plan }:
-    { settings?: { showYearlyGoal?: boolean; showWeeklyTimeGoal?: boolean }; changes?: Partial<Overview>; races?: GoalRace[]; answer?: TrainingPlan | null } = {},
+    { settings?: { showYearlyGoal?: boolean }; changes?: Partial<Overview>; races?: GoalRace[]; answer?: TrainingPlan | null } = {},
   ) {
     const fixture = TestBed.createComponent(OverviewPage);
     const http = TestBed.inject(HttpTestingController);
@@ -159,21 +157,19 @@ describe('OverviewPage', () => {
     expect([...element.querySelectorAll('.activities a')].map((a) => a.getAttribute('href'))).toEqual(['/runs/3', '/rides/7', '/swims/8', '/runs/2']);
   });
 
-  it('shows both goals with the Streak', async () => {
+  it('shows the Yearly Goal with the Streak', async () => {
     const { element } = await render();
 
     expect(element.querySelector('app-yearly-goal-card')).not.toBeNull();
-    expect(element.querySelector('app-weekly-time-goal-card')).not.toBeNull();
     expect(element.querySelector('app-streak-card')).not.toBeNull();
-    expect(element.querySelector('.goal-row')!.classList).toContain('cards-3');
+    expect(element.querySelector('.goal-row')!.classList).toContain('cards-2');
   });
 
-  it('leaves out the goals Settings hide, each on its own', async () => {
+  it('leaves out the Yearly Goal while Settings hide it', async () => {
     const { element } = await render({ settings: { showYearlyGoal: false } });
 
     expect(element.querySelector('app-yearly-goal-card')).toBeNull();
-    expect(element.querySelector('app-weekly-time-goal-card')).not.toBeNull();
-    expect(element.querySelector('.goal-row')!.classList).toContain('cards-2');
+    expect(element.querySelector('.goal-row')!.classList).toContain('cards-1');
   });
 
   it("shows today's date a year ago: its distance, Runs, Pace and Moving Time", async () => {
@@ -196,6 +192,6 @@ describe('OverviewPage', () => {
     expect(text('.runs li')).toEqual(['Half marathon21.1 km', 'Lakeside loop12.0 km']);
     expect(text('.stat .value')).toEqual(['5:26 /km', '3:00:00']);
     expect([...element.querySelectorAll('app-on-this-day-card a')].map((a) => a.getAttribute('href'))).toEqual(['/runs/2', '/runs/1']);
-    expect(element.querySelector('.goal-row')!.classList).toContain('cards-4');
+    expect(element.querySelector('.goal-row')!.classList).toContain('cards-3');
   });
 });

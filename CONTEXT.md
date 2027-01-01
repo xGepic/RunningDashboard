@@ -155,10 +155,6 @@ _Avoid_: Run Type, workout type
 The distance the Athlete wants to run in a calendar year, set for the current one. Once its year is over it no longer counts, but it is kept. Progress is measured against the goal spread evenly over the days of the year. The Overview shows it unless the Athlete hides it in Settings, which keeps it.
 _Avoid_: Annual target, mileage goal
 
-**Weekly Time Goal**:
-The Training Time the Athlete wants in every Training Week, in hours: Runs, Rides and Swims together. There is at most one, the same for every week. Progress is this week's Training Time against it, and a week meets it once its Training Time reaches it. The Overview shows it unless the Athlete hides it in Settings, which keeps it.
-_Avoid_: Hour goal, weekly goal (on its own)
-
 **Heatmap**:
 Every outdoor Run's route drawn on one map, of all years or one, thin and see-through, so the roads the Athlete runs most often add up and glow. It uses each Run's simplified route from Strava's summary; treadmill and virtual Runs, and Runs without GPS, are left out. Rides and Swims are never on it.
 _Avoid_: Route map, Strava heatmap (that is everyone's)

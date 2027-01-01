@@ -40,7 +40,6 @@ public static class SettingsEndpoints
             settings.ShoeMaximumDistance = request.ShoeMaximumDistance ?? settings.ShoeMaximumDistance;
             settings.Theme = request.Theme ?? settings.Theme;
             settings.ShowYearlyGoal = request.ShowYearlyGoal ?? settings.ShowYearlyGoal;
-            settings.ShowWeeklyTimeGoal = request.ShowWeeklyTimeGoal ?? settings.ShowWeeklyTimeGoal;
             settings.Language = request.Language ?? settings.Language;
             await db.SaveChangesAsync(cancellationToken);
             return Results.Ok(SettingsResponse.From(settings));

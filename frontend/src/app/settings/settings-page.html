@@ -64,7 +64,7 @@
     <div class="card-header">
       <div class="titles">
         <h2 class="card-title">{{ 'Goals' | t }}</h2>
-        <p class="card-sub">{{ 'Which goals the Overview shows. A hidden goal is kept, and comes back as it was once it is shown again.' | t }}</p>
+        <p class="card-sub">{{ 'Whether the Overview shows the Yearly Goal. A hidden goal is kept, and comes back as it was once it is shown again.' | t }}</p>
       </div>
     </div>
     <div class="setting">
@@ -72,13 +72,6 @@
       <div class="segmented" role="group" [attr.aria-label]="'Yearly Goal' | t">
         <button type="button" [attr.aria-pressed]="settings.showYearlyGoal()" (click)="settings.change({ showYearlyGoal: true })">{{ 'Show' | t }}</button>
         <button type="button" [attr.aria-pressed]="!settings.showYearlyGoal()" (click)="settings.change({ showYearlyGoal: false })">{{ 'Hide' | t }}</button>
-      </div>
-    </div>
-    <div class="setting">
-      <span class="label">{{ 'Weekly Time Goal' | t }}</span>
-      <div class="segmented" role="group" [attr.aria-label]="'Weekly Time Goal' | t">
-        <button type="button" [attr.aria-pressed]="settings.showWeeklyTimeGoal()" (click)="settings.change({ showWeeklyTimeGoal: true })">{{ 'Show' | t }}</button>
-        <button type="button" [attr.aria-pressed]="!settings.showWeeklyTimeGoal()" (click)="settings.change({ showWeeklyTimeGoal: false })">{{ 'Hide' | t }}</button>
       </div>
     </div>
   </section>

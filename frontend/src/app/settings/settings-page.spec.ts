@@ -133,22 +133,20 @@ describe('SettingsPage', () => {
     const press = (element: HTMLElement, goal: string, text: string) =>
       [...element.querySelectorAll<HTMLButtonElement>(`[aria-label="${goal}"] button`)].find((b) => b.textContent!.trim() === text)!.click();
 
-    it('shows both goals until one is hidden', async () => {
+    it('shows the Yearly Goal until it is hidden', async () => {
       const { element } = await render('km');
 
       expect(shown(element, 'Yearly Goal')).toBe('Show');
-      expect(shown(element, 'Weekly Time Goal')).toBe('Show');
     });
 
-    it('hides a goal on its own, and saves it', async () => {
+    it('hides the Yearly Goal, and saves it', async () => {
       const { fixture, http, element } = await render('km');
 
-      press(element, 'Weekly Time Goal', 'Hide');
+      press(element, 'Yearly Goal', 'Hide');
       fixture.detectChanges();
 
-      expect(shown(element, 'Weekly Time Goal')).toBe('Hide');
-      expect(shown(element, 'Yearly Goal')).toBe('Show');
-      expect(http.expectOne((r) => r.method === 'PATCH' && r.url === '/api/settings').request.body).toEqual({ showWeeklyTimeGoal: false });
+      expect(shown(element, 'Yearly Goal')).toBe('Hide');
+      expect(http.expectOne((r) => r.method === 'PATCH' && r.url === '/api/settings').request.body).toEqual({ showYearlyGoal: false });
     });
   });
 
