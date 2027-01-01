@@ -169,17 +169,10 @@ internal sealed record ReviewStreakResponse(int Weeks, DateOnly Start, DateOnly 
         var weeksWithRuns = runs.Select(r => TrainingWeek.Of(r.StartLocal)).ToHashSet();
         // Up to this week at most: a Run abroad can already be in the next one by its local time.
         var lastWeek = TrainingWeek.Of(ReviewWeekResponse.Min(lastDay, today));
-        ReviewStreakResponse? longest = null;
-        var length = 0;
-        foreach (var week in TrainingWeek.Range(TrainingWeek.Of(firstDay), lastWeek))
-        {
-            length = weeksWithRuns.Contains(week) ? length + 1 : 0;
-            if (length > 0 && length >= (longest?.Weeks ?? 0))
-                longest = new ReviewStreakResponse(
-                    length, ReviewWeekResponse.Max(week.WeeksBefore(length - 1).Start, firstDay), ReviewWeekResponse.Min(week.End, lastDay));
-        }
-
-        return longest;
+        // A Streak's first and last week may reach out of the year.
+        return TrainingWeek.LongestStreak(weeksWithRuns, TrainingWeek.Of(firstDay), lastWeek) is { } streak
+            ? new ReviewStreakResponse(streak.Weeks, ReviewWeekResponse.Max(streak.First.Start, firstDay), ReviewWeekResponse.Min(streak.Last.End, lastDay))
+            : null;
     }
 }
 

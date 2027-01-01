@@ -162,15 +162,10 @@ internal sealed record StreakResponse(int Current, DateOnly? Start, bool ThisWee
         }
 
         var firstWeek = weeksWithRuns.MinBy(w => w.Start);
-        var longest = new LongestStreakResponse(0, default, default);
-        var length = 0;
         // Up to this week only: a Run abroad can already be in the next one by its local time.
-        foreach (var week in TrainingWeek.Range(firstWeek, thisWeek))
-        {
-            length = weeksWithRuns.Contains(week) ? length + 1 : 0;
-            if (length > 0 && length >= longest.Weeks)
-                longest = new LongestStreakResponse(length, week.WeeksBefore(length - 1).Start, week.End);
-        }
+        var longest = TrainingWeek.LongestStreak(weeksWithRuns, firstWeek, thisWeek) is { } streak
+            ? new LongestStreakResponse(streak.Weeks, streak.First.Start, streak.Last.End)
+            : new LongestStreakResponse(0, default, default);
 
         var firstRecent = thisWeek.WeeksBefore(RecentWeekCount - 1);
         var recentWeeks = TrainingWeek.Range(firstRecent.Start > firstWeek.Start ? firstRecent : firstWeek, thisWeek)

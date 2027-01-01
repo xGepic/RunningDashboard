@@ -29,6 +29,25 @@ public readonly record struct TrainingWeek(DateOnly Start)
     }
 
     /// <summary>
+    /// The Longest Streak from <paramref name="first"/> through <paramref name="last"/>: the most consecutive Training
+    /// Weeks that are among <paramref name="weeksWithRuns"/>; of two equally long ones the more recent. None if none
+    /// of them is.
+    /// </summary>
+    public static (TrainingWeek First, TrainingWeek Last, int Weeks)? LongestStreak(IReadOnlySet<TrainingWeek> weeksWithRuns, TrainingWeek first, TrainingWeek last)
+    {
+        (TrainingWeek First, TrainingWeek Last, int Weeks)? longest = null;
+        var length = 0;
+        foreach (var week in Range(first, last))
+        {
+            length = weeksWithRuns.Contains(week) ? length + 1 : 0;
+            if (length > 0 && length >= (longest?.Weeks ?? 0))
+                longest = (week.WeeksBefore(length - 1), week, length);
+        }
+
+        return longest;
+    }
+
+    /// <summary>
     /// The total of <paramref name="value"/> in each Training Week from <paramref name="first"/> through
     /// <paramref name="last"/>, by each item's local start; weeks without items as zero, items outside them left out.
     /// </summary>
