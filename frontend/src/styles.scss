@@ -431,6 +431,7 @@
     opacity: 0;
     transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -495,7 +496,7 @@ select {
   color: var(--text-muted);
   font-size: 12px;
 
-  > span {
+  >span {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -591,7 +592,7 @@ select {
   gap: 8px 16px;
   margin-bottom: 22px;
 
-  .flush > & {
+  .flush>& {
     align-items: center;
     margin: 0;
     padding: 16px 20px;
@@ -661,7 +662,7 @@ select {
   border-radius: 12px;
   background: var(--divider);
 
-  > div {
+  >div {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -804,7 +805,7 @@ select {
   border-radius: 3px;
   background: var(--inset);
 
-  > span {
+  >span {
     display: block;
     height: 100%;
     border-radius: inherit;
