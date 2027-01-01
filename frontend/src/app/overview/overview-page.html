@@ -47,37 +47,6 @@
         }
       </section>
 
-      <section class="card">
-        <div class="card-header">
-          <div class="titles">
-            <h2 class="card-title">{{ 'Distance per Training Week' | t }}</h2>
-            <p class="card-sub">{{ 'The last 12 Training Weeks · click one for its Runs · the dashed outline is what the Training Plan planned' | t }}</p>
-          </div>
-          <a class="link" routerLink="/statistics">{{ 'All years' | t }} →</a>
-        </div>
-        @if (weeklyDistance(); as options) {
-          <div class="chart" echarts [options]="options" [autoResize]="true" role="img" (chartClick)="openWeek($event.dataIndex)"
-               [attr.aria-label]="'Column chart of distance per Training Week over the last 12 weeks; the table below has the same numbers and links to the Runs of each week' | t"></div>
-        }
-        <details class="as-table">
-          <summary>{{ 'Show as table' | t }}</summary>
-          <div class="table-box">
-            <table class="data-table">
-              <thead><tr><th>{{ 'Week starting' | t }}</th><th class="number">{{ 'Planned' | t }}</th><th class="number">{{ 'Distance' | t }}</th></tr></thead>
-              <tbody>
-                @for (week of weekRows(); track week.start) {
-                  <tr>
-                    <td class="muted"><a routerLink="/runs" [queryParams]="{ week: week.start }">{{ weekLabel(week.start) }}</a></td>
-                    <td class="number">{{ week.planned === null ? '–' : units.distance(week.planned, 0) }}</td>
-                    <td class="number">{{ units.distance(week.distance) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </details>
-      </section>
-
       <div class="latest" [class.with-form]="form()">
         <section class="card flush">
           <div class="card-header">

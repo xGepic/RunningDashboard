@@ -1,15 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { NgxEchartsDirective } from 'ngx-echarts';
+import { RouterLink } from '@angular/router';
 import { Freshness, formatLoad, freshnessPhase } from '../fitness/freshness';
 import { GoalRace } from '../goal-races/goal-race';
 import { TrainingPlan } from '../goal-races/training-plan';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { Breaks } from '../shared/breaks';
-import { ChartTheme } from '../shared/chart-theme';
-import { shortWeekLabel, weekLabel, weeklyDistanceChart } from '../shared/charts';
+import { shortWeekLabel } from '../shared/charts';
 import { addDays, isoDate, localDate, mondayOf, today } from '../shared/dates';
 import { formatDuration, formatHoursMinutes, formatOneDecimal } from '../shared/format';
 import { LocalDate, Translate, formatDay, t } from '../shared/language';
@@ -22,31 +20,25 @@ import { StreakCard } from './streak-card';
 import { WeeklyTimeGoalCard } from './weekly-time-goal-card';
 import { YearlyGoalCard } from './yearly-goal-card';
 
-/** How many Training Weeks the weekly chart goes back, the current one included. */
-const chartWeeks = 12;
-
 /**
  * Where the Athlete stands now: today in the Training Plan, the goals and the Streak, what was run this week, month
- * and year, the last weeks, the latest Runs and today's Form. Everything about earlier years is on the Statistics page.
+ * and year, the latest Runs and today's Form. Everything about earlier weeks and years is on the Statistics page.
  */
 @Component({
   selector: 'app-overview-page',
-  imports: [LocalDate, NgxEchartsDirective, OnThisDayCard, PlanTodayCard, RouterLink, StreakCard, Translate, WeeklyTimeGoalCard, YearlyGoalCard],
+  imports: [LocalDate, OnThisDayCard, PlanTodayCard, RouterLink, StreakCard, Translate, WeeklyTimeGoalCard, YearlyGoalCard],
   templateUrl: './overview-page.html',
   styleUrl: './overview-page.scss',
 })
 export class OverviewPage {
-  private readonly theme = inject(ChartTheme);
   /** Which goals to show. */
   protected readonly settings = inject(AthleteSettings);
-  /** Shaded in the weekly chart and named in the Streak's weeks. */
+  /** Named in the Streak's weeks. */
   protected readonly breaks = inject(Breaks);
-  private readonly router = inject(Router);
   /** Distances and Pace in the Distance Unit. */
   protected readonly units = inject(Units);
 
   protected readonly now = today();
-  protected readonly weekLabel = weekLabel;
   protected readonly formatDuration = formatDuration;
 
   protected readonly overview = httpResource<Overview>(() => '/api/overview');
@@ -100,20 +92,6 @@ export class OverviewPage {
     ];
   });
 
-  /** The last Training Weeks up to the current one, oldest first. */
-  protected readonly recentWeeks = computed(() => (this.overview.hasValue() ? this.overview.value().weeks.slice(-chartWeeks) : []));
-
-  /** Metres the Training Plan planned, by the Monday of each of its weeks. */
-  private readonly planned = computed(() => new Map(this.plan()?.phases.flatMap((phase) => phase.weeks.map((week) => [week.start, week.plannedDistance] as const)) ?? []));
-
-  /** The weeks as the table under the chart has them: what the plan planned beside what was run. */
-  protected readonly weekRows = computed(() => this.recentWeeks().map((week) => ({ ...week, planned: this.planned().get(week.start) ?? null })));
-
-  protected readonly weeklyDistance = computed(() => {
-    const weeks = this.recentWeeks();
-    return weeks.length ? weeklyDistanceChart(weeks, this.units.unit(), this.theme.colors(), this.breaks.list(), this.planned()) : null;
-  });
-
   /** Where the Athlete is in their training today, with today's figures; none without Runs. */
   protected readonly form = computed(() => {
     if (!this.freshness.hasValue()) return null;
@@ -138,12 +116,6 @@ export class OverviewPage {
   /** A Run's Pace in the Distance Unit. */
   protected pace(run: { distance: number; movingTime: number }): string {
     return this.units.pace(run.distance > 0 ? run.movingTime / (run.distance / 1000) : null);
-  }
-
-  /** A column opens its Training Week's Runs. */
-  protected openWeek(index: number): void {
-    const week = this.recentWeeks()[index];
-    if (week) this.router.navigate(['/runs'], { queryParams: { week: week.start } });
   }
 
   /** The Yearly Goal or the Weekly Time Goal was set, changed or removed. */

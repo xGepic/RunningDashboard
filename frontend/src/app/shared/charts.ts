@@ -114,15 +114,13 @@ export function breakTooltip(start: string, breaks: readonly Break[], colors: Ch
 
 /**
  * Column chart of distance per Training Week, in kilometres or miles; a column can be clicked. The weeks of a Break are
- * shaded and named. A week a Training Plan planned (`planned`: metres by the week's Monday) has that as a dashed
- * outline behind its column.
+ * shaded and named.
  */
 export function weeklyDistanceChart(
   weeks: WeekDistance[],
   unit: DistanceUnit,
   colors: ChartColors,
   breaks: readonly Break[] = [],
-  planned: ReadonlyMap<string, number> = new Map(),
 ): EChartsCoreOption {
   const base = baseChartOptions(colors);
   return {
@@ -133,9 +131,7 @@ export function weeklyDistanceChart(
       formatter: (params: { dataIndex: number }[]) => {
         const week = weeks[params[0]?.dataIndex];
         if (!week) return '';
-        const plan = planned.get(week.start);
-        const note = plan === undefined ? '' : `${t('Planned')} ${formatFixed(distanceIn(plan, unit), 0)} ${unit}`;
-        return tooltipHtml(colors, t('Week of {date}', { date: weekLabel(week.start) }), formatFixed(distanceIn(week.distance, unit), 1), unit, note) + breakTooltip(week.start, breaks, colors);
+        return tooltipHtml(colors, t('Week of {date}', { date: weekLabel(week.start) }), formatFixed(distanceIn(week.distance, unit), 1), unit) + breakTooltip(week.start, breaks, colors);
       },
     },
     xAxis: categoryAxis(weeks.map((w) => shortWeekLabel(w.start)), colors),
@@ -153,20 +149,6 @@ export function weeklyDistanceChart(
         z: 2,
         ...breakBands(weeks, breaks, colors),
       },
-      // Drawn in the same place as the week's column, behind it.
-      ...(planned.size
-        ? [
-            {
-              type: 'bar',
-              data: weeks.map((w) => (planned.has(w.start) ? chartDistance(planned.get(w.start)!, unit) : null)),
-              ...weekColumns(weeks.length),
-              barGap: '-100%',
-              silent: true,
-              itemStyle: { color: 'transparent', borderColor: colors.muted, borderType: 'dashed', borderWidth: 1, borderRadius: [3, 3, 1, 1] },
-              animation: false,
-            },
-          ]
-        : []),
     ],
   };
 }

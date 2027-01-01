@@ -1,9 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { Freshness } from '../fitness/freshness';
 import { GoalRace } from '../goal-races/goal-race';
 import { PlanDay, TrainingPlan } from '../goal-races/training-plan';
@@ -68,23 +66,16 @@ const freshness: Freshness = {
   races: [],
 };
 
-interface ChartOptions {
-  series: { data: (number | null)[]; itemStyle: { borderType?: string } }[];
-}
-
 describe('OverviewPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 9, 18));
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     TestBed.configureTestingModule({
       imports: [OverviewPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        // jsdom cannot draw; the tests read the chart's options instead.
-        provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } }),
       ],
     });
   });
@@ -121,8 +112,7 @@ describe('OverviewPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const text = (selector: string) => [...element.querySelectorAll(selector)].map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
-    const chart = () => fixture.debugElement.query(By.directive(NgxEchartsDirective)).injector.get(NgxEchartsDirective).options() as unknown as ChartOptions;
-    return { element, text, chart };
+    return { element, text };
   }
 
   it("shows today's Plan Day with tomorrow's, the plan's week, and the distance planned and run", async () => {
@@ -154,23 +144,20 @@ describe('OverviewPage', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [OverviewPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } })],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     const past = await render({ races: [{ ...race, date: '2026-04-19' }] });
     expect(past.element.querySelector('app-plan-today-card')).toBeNull();
   });
 
-  it('shows this week, month and year, the last weeks with the plan outlined, the latest Runs and the Form of today', async () => {
-    const { element, text, chart } = await render();
+  it('shows this week, month and year, the latest Runs and the Form of today', async () => {
+    const { element, text } = await render();
 
     expect(text('.number-card')).toEqual([
       'This week5 Oct – 11 Oct10.0kmRuns1Moving Time1h 00m',
       'This monthOctober22.0kmRuns2Moving Time2h 10m',
       'This year202630.0kmRuns3Moving Time3h 00m',
     ]);
-    // The week the plan covers has its 40 km as a dashed outline behind its column.
-    expect(chart().series.map((series) => series.data)).toEqual([[12, 10], [null, 40]]);
-    expect(chart().series[1].itemStyle.borderType).toBe('dashed');
     expect(text('.runs tbody tr:first-child td')).toEqual(['Tue 6 Oct', 'Tempo by the river', '10.0 km', '6:00 /km', '1:00:00']);
     expect([...element.querySelectorAll('.runs a')].map((a) => a.getAttribute('href'))).toEqual(['/runs/3', '/runs/2']);
     expect(text('.form-today .stat')).toEqual(['Fitness30', 'Fatigue36', 'Form−5']);

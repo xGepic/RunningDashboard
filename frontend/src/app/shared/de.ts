@@ -412,8 +412,6 @@ export const de: Record<string, string> = {
   'Statistics': 'Statistik',
   'The statistics could not be loaded.': 'Die Statistik konnte nicht geladen werden.',
   'Current totals': 'Aktuelle Summen',
-  'The last 12 Training Weeks · click one for its Runs · the dashed outline is what the Training Plan planned': 'Die letzten 12 Trainingswochen · Klick öffnet die Läufe · der gestrichelte Rahmen ist das Soll aus dem Trainingsplan',
-  'Column chart of distance per Training Week over the last 12 weeks; the table below has the same numbers and links to the Runs of each week': 'Säulendiagramm der Distanz pro Trainingswoche über die letzten 12 Wochen; die Tabelle darunter enthält dieselben Zahlen und verlinkt die Läufe jeder Woche',
   'Latest Runs': 'Letzte Läufe',
   'Form today': 'Form heute',
   'Tomorrow': 'Morgen',
