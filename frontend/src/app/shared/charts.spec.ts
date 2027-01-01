@@ -1,5 +1,5 @@
 import { ChartColors } from './chart-theme';
-import { TrainingTimeWeek, paceAxis, trainingTimeChart, trainingTimeLabel } from './charts';
+import { PlanWeekDistance, TrainingTimeWeek, paceAxis, trainingPlanChart, trainingTimeChart, trainingTimeLabel } from './charts';
 
 describe('paceAxis', () => {
   it('ticks every 10 seconds around close Paces', () => {
@@ -51,6 +51,23 @@ describe('trainingTimeChart', () => {
     expect(radii(0)).toEqual([0, 0, [3, 3, 0, 0]]);
     expect(radii(1)).toEqual([0, [3, 3, 0, 0], 0]);
     expect(radii(2)).toEqual([0, 0, 0]);
+  });
+});
+
+describe('trainingPlanChart', () => {
+  const colors = { series: '#4a9eff', seriesDeep: '#2563eb', fatigue: '#d95926', text: '#e6ebf2', surface: '#141b27' } as ChartColors;
+  const week = (label: string, actual: number | null): PlanWeekDistance => ({ label, title: label, total: 20000, longRun: 12000, race: 0, actual });
+  type Series = { type: string; name: string; data: (number | null)[] };
+  const series = (weeks: PlanWeekDistance[]) => trainingPlanChart(weeks, 'km', colors)['series'] as Series[];
+
+  it('draws the distance run as a line over the planned columns, up to the current week', () => {
+    const line = series([week('W1', 18500), week('W2', 4200), week('W3', null)]).at(-1)!;
+
+    expect([line.type, line.name, line.data]).toEqual(['line', 'Actual', [18.5, 4.2, null]]);
+  });
+
+  it('has no line while no week of the plan has begun', () => {
+    expect(series([week('W1', null)]).map((s) => s.type)).toEqual(['bar', 'bar', 'bar']);
   });
 });
 

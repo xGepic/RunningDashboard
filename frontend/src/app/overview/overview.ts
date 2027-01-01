@@ -23,8 +23,8 @@ export interface Overview {
   onThisDay: OnThisDay | null;
   /** What was run in the current Training Week, calendar month and calendar year. */
   current: { week: Totals; month: Totals; year: Totals };
-  /** The latest Runs, newest first; at most five. */
-  recentRuns: OverviewRun[];
+  /** The latest Runs, Rides and Swims, newest first; at most five. */
+  recentActivities: OverviewActivity[];
 }
 
 /** Today's date a year ago, by local time; on 29 February, 28 February a year ago. */
@@ -33,6 +33,11 @@ export interface OnThisDay {
   day: string;
   /** At least one, newest first. */
   runs: OverviewRun[];
+}
+
+/** A Run, Ride or Swim among the latest activities. */
+export interface OverviewActivity extends OverviewRun {
+  sport: 'run' | 'ride' | 'swim';
 }
 
 export interface OverviewRun {

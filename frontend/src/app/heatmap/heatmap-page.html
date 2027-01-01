@@ -6,11 +6,17 @@
       <p class="subtitle">{{ 'Every Run with a route on one map: the more often you ran a road, the brighter it is. Point at a route to see the Run, click it to open it.' | t }}</p>
     </div>
     @if (years().length > 1) {
-      <div class="segmented mono" role="group" [attr.aria-label]="'Year' | t">
-        <button type="button" [attr.aria-pressed]="selectedYear() === null" (click)="pick(null)">{{ 'All' | t }}</button>
-        @for (y of years(); track y) {
-          <button type="button" [attr.aria-pressed]="y === selectedYear()" (click)="pick(y)">{{ y }}</button>
-        }
+      <div class="year-switch">
+        <div class="segmented" role="group" [attr.aria-label]="'All years' | t">
+          <button type="button" [attr.aria-pressed]="selectedYear() === null" (click)="pick(null)">{{ 'All' | t }}</button>
+        </div>
+        <nav class="period-nav" [attr.aria-label]="'Year' | t">
+          <button type="button" class="step" (click)="pick(steps().older!)" [disabled]="steps().older === undefined"
+                  [attr.aria-label]="'Previous year: {year}' | t: { year: steps().older ?? '' }" [title]="steps().older ?? ''">←</button>
+          <span class="year">{{ selectedYear() ?? '–' }}</span>
+          <button type="button" class="step" (click)="pick(steps().newer!)" [disabled]="steps().newer === undefined"
+                  [attr.aria-label]="'Next year: {year}' | t: { year: steps().newer ?? '' }" [title]="steps().newer ?? ''">→</button>
+        </nav>
       </div>
     }
   </header>

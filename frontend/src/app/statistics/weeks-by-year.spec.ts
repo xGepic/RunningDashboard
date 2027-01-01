@@ -5,10 +5,11 @@ describe('weeksByYear', () => {
   const week = (start: string) => ({ start });
 
   it('lists the years newest first and shows the newest by default, by the year of each Monday', () => {
-    const { years, selected, weeks } = weeksByYear(() => [week('2024-12-30'), week('2025-06-02'), week('2026-01-05')]);
+    const { years, selected, weeks, older, newer } = weeksByYear(() => [week('2024-12-30'), week('2025-06-02'), week('2026-01-05')]);
 
     expect(years()).toEqual([2026, 2025, 2024]);
     expect(selected()).toBe(2026);
+    expect([older(), newer()]).toEqual([2025, null]);
     expect(weeks()).toEqual([week('2026-01-05')]);
   });
 

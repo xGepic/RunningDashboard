@@ -73,6 +73,24 @@ public sealed class TrainingPlanTests
     }
 
     [Test]
+    public async Task A_day_with_a_run_planned_is_done_once_a_run_was_on_it()
+    {
+        var browser = await _app.ConnectWithActivitiesAsync(
+            Run(1, "Tuesday, as planned but shorter", new DateTime(2027, 5, 4, 18, 0, 0), 3000),
+            Run(2, "On a rest day", new DateTime(2027, 5, 5, 18, 0, 0), 5000),
+            Run(3, "On the swimming day", new DateTime(2027, 5, 7, 18, 0, 0), 5000));
+        var race = await browser.CreateGoalRaceAsync(SecondMarathon);
+        _browser = browser;
+        await PutPlanAsync(race, BaseAndTaper);
+
+        var weeks = Weeks(await GetPlanAsync(race));
+
+        // Tuesday's 5 km easy is done; Sunday's Long Run had no Run, and rest and swimming days are never done.
+        weeks[0].Days.Select(d => d.Done).ShouldBe([false, true, false, false, false, false, false]);
+        weeks[1].Days.ShouldAllBe(d => !d.Done);
+    }
+
+    [Test]
     public async Task Changing_a_day_saves_the_plan_again_and_moving_the_race_moves_its_weeks()
     {
         var race = await _browser.CreateGoalRaceAsync(SecondMarathon);
@@ -236,7 +254,8 @@ public sealed class TrainingPlanTests
     private sealed record WeekRequest(List<PlanDay> Days);
 
     /// <param name="Distance">Metres.</param>
-    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance);
+    /// <param name="Done">Only in what is read.</param>
+    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance, bool Done = false);
 
     private sealed record PlanResponse(int GoalRaceId, List<PaceZone> PaceZones, List<PhaseResponse> Phases);
 

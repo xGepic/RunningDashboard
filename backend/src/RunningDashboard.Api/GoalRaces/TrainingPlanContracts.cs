@@ -114,7 +114,8 @@ internal sealed record PlanDayRequest(string? Kind, string? Title, string? Note,
 internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PaceZone> PaceZones, IReadOnlyList<PhaseResponse> Phases)
 {
     /// <param name="runDistances">The metres of each Run in the plan's Training Block, by its Training Week.</param>
-    public static TrainingPlanResponse From(GoalRace race, ILookup<TrainingWeek, double> runDistances, DateOnly today)
+    /// <param name="runDays">The days of the Training Block with a Run, by local time.</param>
+    public static TrainingPlanResponse From(GoalRace race, ILookup<TrainingWeek, double> runDistances, IReadOnlySet<DateOnly> runDays, DateOnly today)
     {
         var plan = race.TrainingPlan!;
         var thisWeek = TrainingWeek.Of(today);
@@ -126,6 +127,7 @@ internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PaceZo
             var weeks = new List<PlanWeekResponse>();
             foreach (var planned in phase.Weeks)
             {
+                var monday = week.Start;
                 var status = week.Start > thisWeek.Start ? WeekStatus.Future : week == thisWeek ? WeekStatus.Current : WeekStatus.Past;
                 weeks.Add(new PlanWeekResponse(
                     ++number,
@@ -134,7 +136,12 @@ internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PaceZo
                     ApiNames.Of(status),
                     planned.Days.Sum(d => d.Distance ?? 0),
                     status == WeekStatus.Future ? null : runDistances[week].Sum(),
-                    [.. planned.Days.Select(d => new PlanDayResponse(ApiNames.Of(d.Kind), d.Title, d.Note, d.Distance))]));
+                    [.. planned.Days.Select((d, i) => new PlanDayResponse(
+                        ApiNames.Of(d.Kind),
+                        d.Title,
+                        d.Note,
+                        d.Distance,
+                        d.Kind is not (DayKind.Rest or DayKind.Swim) && runDays.Contains(monday.AddDays(i))))]));
                 week = week.Next;
             }
 
@@ -166,4 +173,5 @@ internal sealed record PlanWeekResponse(
 
 /// <param name="Kind">"rest", "easy", "quality", "long", "swim" or "race".</param>
 /// <param name="Distance">Metres to run, or none.</param>
-internal sealed record PlanDayResponse(string Kind, string? Title, string? Note, double? Distance);
+/// <param name="Done">Whether a Run was on the day, whatever its distance; never for "rest" and "swim".</param>
+internal sealed record PlanDayResponse(string Kind, string? Title, string? Note, double? Distance, bool Done);

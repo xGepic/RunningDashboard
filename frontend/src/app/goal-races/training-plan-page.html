@@ -63,11 +63,11 @@
         <div class="card-header">
           <div class="titles">
             <h2 class="card-title">{{ 'Planned distance per week' | t }}</h2>
-            <p class="card-sub">{{ "The darker part of a column is the week's Long Run." | t }}</p>
+            <p class="card-sub">{{ "The darker part of a column is the week's Long Run; the line is the distance run." | t }}</p>
           </div>
         </div>
         <div class="chart" echarts [options]="options" [autoResize]="true" role="img"
-             [attr.aria-label]="'Stacked column chart of the planned distance per week; the tables below have the same numbers' | t"></div>
+             [attr.aria-label]="'Stacked column chart of the planned distance per week, with the distance run as a line; the tables below have the same numbers' | t"></div>
       </section>
     }
 
@@ -106,6 +106,9 @@
                         <b>{{ day.title ?? kindName(day.kind) }}</b>
                         @if (day.note) {
                           <span>{{ day.note }}</span>
+                        }
+                        @if (day.done) {
+                          <span class="done" role="img" [attr.aria-label]="'Done' | t" [title]="'Done' | t">✓</span>
                         }
                       </button>
                     </td>

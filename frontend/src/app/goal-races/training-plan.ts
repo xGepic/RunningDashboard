@@ -27,6 +27,8 @@ export interface PlanDay {
   note: string | null;
   /** Metres to run; null for a day without a Run. */
   distance: number | null;
+  /** Whether a Run was on the day, as the API tells it; never for a rest or swimming day. */
+  done?: boolean;
 }
 
 /** A pace the plan's days refer to, as the Athlete wrote it. */

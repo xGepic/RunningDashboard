@@ -89,11 +89,7 @@
                 <div class="stat"><span class="label">{{ 'Avg / week' | t }}</span><span class="value">{{ units.distance(stats.average, 1) }}</span></div>
               </div>
             }
-            <div class="segmented mono" role="group" [attr.aria-label]="'Year' | t">
-              @for (y of distanceYear.years(); track y) {
-                <button type="button" [attr.aria-pressed]="y === distanceYear.selected()" (click)="distanceYear.selected.set(y)">{{ y }}</button>
-              }
-            </div>
+            <ng-container *ngTemplateOutlet="yearNav; context: { $implicit: distanceYear }" />
           </div>
         </div>
         @if (weeklyDistance(); as options) {
@@ -136,11 +132,7 @@
                   }
                 </div>
               }
-              <div class="segmented mono" role="group" [attr.aria-label]="'Year' | t">
-                @for (y of trainingTimeYear.years(); track y) {
-                  <button type="button" [attr.aria-pressed]="y === trainingTimeYear.selected()" (click)="trainingTimeYear.selected.set(y)">{{ y }}</button>
-                }
-              </div>
+              <ng-container *ngTemplateOutlet="yearNav; context: { $implicit: trainingTimeYear }" />
             </div>
           </div>
           <p class="sport-legend">
@@ -184,3 +176,14 @@
     }
   }
 </div>
+
+<!-- A chart's year, a step at a time. -->
+<ng-template #yearNav let-year>
+  <nav class="period-nav" [attr.aria-label]="'Year' | t">
+    <button type="button" class="step" (click)="year.selected.set(year.older())" [disabled]="year.older() === null"
+            [attr.aria-label]="'Previous year: {year}' | t: { year: year.older() ?? year.selected() - 1 }" [title]="year.older() ?? ''">←</button>
+    <span class="year">{{ year.selected() }}</span>
+    <button type="button" class="step" (click)="year.selected.set(year.newer())" [disabled]="year.newer() === null"
+            [attr.aria-label]="'Next year: {year}' | t: { year: year.newer() ?? year.selected() + 1 }" [title]="year.newer() ?? ''">→</button>
+  </nav>
+</ng-template>

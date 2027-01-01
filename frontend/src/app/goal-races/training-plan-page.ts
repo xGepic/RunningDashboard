@@ -78,6 +78,7 @@ export class TrainingPlanPage {
         // The longest of the week's Long Runs and tests.
         longRun: Math.max(0, ...week.days.filter((day) => day !== this.raceDay(week) && (day.kind === 'long' || day.kind === 'race')).map((day) => day.distance ?? 0)),
         race,
+        actual: week.actualDistance,
       };
     });
     return weeks.length ? trainingPlanChart(weeks, this.units.unit(), this.theme.colors()) : null;

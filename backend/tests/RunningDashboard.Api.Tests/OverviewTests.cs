@@ -30,7 +30,7 @@ public sealed class OverviewTests
     }
 
     [Test]
-    public async Task The_current_week_month_and_year_have_their_totals_and_the_latest_five_runs_are_listed()
+    public async Task The_current_week_month_and_year_have_their_totals_and_the_latest_five_activities_are_listed()
     {
         var browser = await _app.ConnectWithActivitiesAsync(
             new TestActivity(1, "Last year", new DateTime(2025, 12, 31, 15, 0, 0), 5000, 1800),
@@ -47,8 +47,9 @@ public sealed class OverviewTests
             new TotalsResponse(2, 11000, 4000, 40),
             new TotalsResponse(3, 17000, 6200, 40),
             new TotalsResponse(5, 34000, 12500, 40)));
-        overview.RecentRuns.Select(r => r.Id).ShouldBe([6, 5, 4, 3, 2]);
-        overview.RecentRuns[0].ShouldBe(new OverviewRunResponse(6, "Thursday", new DateTime(2026, 10, 8, 7, 0, 0), 4000, 1500));
+        // The Ride stands among the Runs, by its start.
+        overview.RecentActivities.Select(a => (a.Sport, a.Id)).ShouldBe([("run", 6), ("ride", 7), ("run", 5), ("run", 4), ("run", 3)]);
+        overview.RecentActivities[0].ShouldBe(new OverviewActivityResponse("run", 6, "Thursday", new DateTime(2026, 10, 8, 7, 0, 0), 4000, 1500));
     }
 
     [Test]

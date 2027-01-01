@@ -59,6 +59,7 @@
 
 /* A day fills its cell and is the button that edits it. */
 .day button {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -83,6 +84,15 @@
   span {
     color: var(--text-secondary);
     font-size: 11.5px;
+  }
+
+  /* A Run was on the day. */
+  .done {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    color: var(--met);
+    font-size: 12px;
   }
 }
 

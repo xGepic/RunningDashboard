@@ -49,14 +49,15 @@
 
       <section class="card flush">
         <div class="card-header">
-          <h2 class="card-title">{{ 'Latest Runs' | t }}</h2>
-          <a class="link" routerLink="/runs">{{ 'All Runs' | t }} →</a>
+          <h2 class="card-title">{{ 'Latest Activities' | t }}</h2>
+          <a class="link" routerLink="/runs">{{ 'Activities' | t }} →</a>
         </div>
         <div class="table-scroll">
-          <table class="data-table runs">
+          <table class="data-table activities">
             <thead>
               <tr>
                 <th>{{ 'Date' | t }}</th>
+                <th>{{ 'Sport Type' | t }}</th>
                 <th>{{ 'Name' | t }}</th>
                 <th class="number">{{ 'Distance' | t }}</th>
                 <th class="number">{{ 'Pace' | t }}</th>
@@ -64,13 +65,14 @@
               </tr>
             </thead>
             <tbody>
-              @for (run of overview.recentRuns; track run.id) {
-                <tr>
-                  <td class="muted">{{ run.startLocal | date: 'EEE d MMM' }}</td>
-                  <td><a [routerLink]="['/runs', run.id]">{{ run.name }}</a></td>
-                  <td class="number">{{ units.distance(run.distance, 1) }}</td>
-                  <td class="number">{{ pace(run) }}</td>
-                  <td class="number">{{ formatDuration(run.movingTime) }}</td>
+              @for (activity of latest(); track activity.route.join()) {
+                <tr [class]="activity.sport">
+                  <td class="muted">{{ activity.startLocal | date: 'EEE d MMM' }}</td>
+                  <td><span class="sport">{{ activity.label }}</span></td>
+                  <td><a [routerLink]="activity.route">{{ activity.name }}</a></td>
+                  <td class="number">{{ activity.distance }}</td>
+                  <td class="number">{{ activity.rate }}</td>
+                  <td class="number">{{ formatDuration(activity.movingTime) }}</td>
                 </tr>
               }
             </tbody>
