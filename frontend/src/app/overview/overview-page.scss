@@ -97,36 +97,3 @@
     font-size: 13px;
   }
 }
-
-/* The latest Runs, with today's Form beside them when there is one. */
-.latest {
-  display: grid;
-  gap: 12px;
-
-  > * {
-    min-width: 0;
-  }
-
-  &.with-form {
-    grid-template-columns: 2fr 1fr;
-  }
-}
-
-.form-today {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-
-  .phase {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.35;
-  }
-}
-
-@media (width < 1100px) {
-  .latest.with-form {
-    grid-template-columns: 1fr;
-  }
-}

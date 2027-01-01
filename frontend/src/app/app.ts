@@ -1,23 +1,16 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { HttpResourceRef, httpResource } from '@angular/common/http';
+import { httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ConnectionStatus } from './connection/connection-status';
 import { monthFragments } from './calendar/calendar-links';
-import { RidePage } from './rides/ride';
-import { RunPage } from './runs/run';
 import { AthleteSettings } from './shared/athlete-settings';
 import { fullMonthName } from './shared/dates';
-import { formatDuration, formatWhole } from './shared/format';
-import { ListPage } from './shared/history-list';
 import { shoeWear } from './shared/shoe-wear';
-import { Units } from './shared/units';
 import { Shoe } from './shoes/shoe';
-import { SwimPage } from './swims/swim';
 import { reloadOnSync } from './sync/reload-on-sync';
-import { LocalDate, Translate, t } from './shared/language';
+import { Translate, t } from './shared/language';
 
 interface NavItem {
   /** In the Language. */
@@ -67,18 +60,6 @@ const navGroups: { readonly label: string; items: NavItem[] }[] = [
 /** Every page, first to last: a page's place is its key. */
 const navItems = navGroups.flatMap((group) => group.items);
 
-/** The newest activity, of whichever sport, as the sidebar shows it. */
-interface LastActivity {
-  /** "Run", "Ride" or "Swim", in the Language. */
-  sport: string;
-  name: string;
-  startLocal: string;
-  /** Distance and Moving Time. */
-  figures: string;
-  /** The activity's own page. */
-  route: (string | number)[];
-}
-
 /** At the bottom of the sidebar, apart from the pages, and without a key. */
 const settingsItem: NavItem = {
   get label() { return t('Settings'); },
@@ -87,7 +68,7 @@ const settingsItem: NavItem = {
 };
 
 @Component({
-  imports: [LocalDate, NgTemplateOutlet, RouterOutlet, RouterLink, ConnectionStatus, Translate],
+  imports: [RouterOutlet, RouterLink, ConnectionStatus, Translate],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -96,7 +77,6 @@ const settingsItem: NavItem = {
 export class App {
   private readonly router = inject(Router);
   /** Loads the Distance Unit as the app starts, and shows the last activity in it. */
-  private readonly units = inject(Units);
   private readonly athleteSettings = inject(AthleteSettings);
 
   protected readonly shoesPath = shoesPath;
@@ -151,32 +131,6 @@ export class App {
     return { section, sub, parent: section?.path, dropParams };
   });
 
-  /** The newest Run, Ride and Swim: the first of each history, which is newest first by default. */
-  private readonly latestRuns = httpResource<RunPage>(() => '/api/runs?pageSize=1');
-  private readonly latestRides = httpResource<RidePage>(() => '/api/rides?pageSize=1');
-  private readonly latestSwims = httpResource<SwimPage>(() => '/api/swims?pageSize=1');
-
-  /** The newest of them; none until there are activities. A history that could not be loaded is left out. */
-  protected readonly lastActivity = computed((): LastActivity | null => {
-    const activities: LastActivity[] = [
-      ...firstOf(this.latestRuns).map((run): LastActivity => ({
-        sport: t('Run'), name: run.name, startLocal: run.startLocal, route: ['/runs', run.id],
-        figures: `${this.units.distance(run.distance)} · ${formatDuration(run.movingTime)}`,
-      })),
-      ...firstOf(this.latestRides).map((ride): LastActivity => ({
-        sport: t('Ride'), name: ride.name, startLocal: ride.startLocal, route: ['/rides', ride.id],
-        figures: `${this.units.distance(ride.distance)} · ${formatDuration(ride.movingTime)}`,
-      })),
-      // Swims stay in metres.
-      ...firstOf(this.latestSwims).map((swim): LastActivity => ({
-        sport: t('Swim'), name: swim.name, startLocal: swim.startLocal, route: ['/swims', swim.id],
-        figures: `${formatWhole(swim.distance)} m · ${formatDuration(swim.movingTime)}`,
-      })),
-    ];
-    // Newest first; the sort is stable, so a Run wins a tie.
-    return activities.sort((a, b) => b.startLocal.localeCompare(a.startLocal))[0] ?? null;
-  });
-
   private readonly shoes = httpResource<Shoe[]>(() => '/api/shoes');
 
   /**
@@ -193,12 +147,7 @@ export class App {
   });
 
   constructor() {
-    reloadOnSync(() => {
-      this.latestRuns.reload();
-      this.latestRides.reload();
-      this.latestSwims.reload();
-      this.shoes.reload();
-    });
+    reloadOnSync(() => this.shoes.reload());
   }
 
   /** Keys 1 to 8 open the pages, as the sidebar shows, unless the Athlete is typing or a dialog (the Review's story) is open. */
@@ -209,9 +158,4 @@ export class App {
     const item = navItems[Number(event.key) - 1];
     if (item) this.router.navigateByUrl(item.path);
   }
-}
-
-/** The first of a history's page, if it has one and could be loaded. */
-function firstOf<Item>(list: HttpResourceRef<ListPage<Item> | undefined>): Item[] {
-  return list.hasValue() ? list.value().items.slice(0, 1) : [];
 }

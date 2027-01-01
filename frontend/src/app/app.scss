@@ -93,51 +93,10 @@
   }
 }
 
-.last-activity {
-  display: flex;
-  flex-direction: column;
-  margin-top: auto;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--shell-border);
-
-  a {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 0 10px;
-  }
-
-  a:hover .name {
-    color: var(--accent-light);
-  }
-
-  .name {
-    overflow: hidden;
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .when,
-  .figures {
-    color: var(--text-muted);
-    font-family: var(--mono);
-    font-size: 12px;
-  }
-}
-
-/* Settings, pinned to the bottom of the sidebar even without a last activity. */
+/* Settings, pinned to the bottom of the sidebar. */
 .sidebar nav.settings-link {
   margin-top: auto;
   padding-top: 12px;
-}
-
-/* The last activity takes the free space above it (margin-top: auto), so it sits right above Settings. */
-.last-activity + nav.settings-link {
-  margin-top: 12px;
-  border-top: 1px solid var(--shell-border);
 }
 
 .main {

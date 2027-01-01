@@ -47,53 +47,36 @@
         }
       </section>
 
-      <div class="latest" [class.with-form]="form()">
-        <section class="card flush">
-          <div class="card-header">
-            <h2 class="card-title">{{ 'Latest Runs' | t }}</h2>
-            <a class="link" routerLink="/runs">{{ 'All Runs' | t }} →</a>
-          </div>
-          <div class="table-scroll">
-            <table class="data-table runs">
-              <thead>
+      <section class="card flush">
+        <div class="card-header">
+          <h2 class="card-title">{{ 'Latest Runs' | t }}</h2>
+          <a class="link" routerLink="/runs">{{ 'All Runs' | t }} →</a>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table runs">
+            <thead>
+              <tr>
+                <th>{{ 'Date' | t }}</th>
+                <th>{{ 'Name' | t }}</th>
+                <th class="number">{{ 'Distance' | t }}</th>
+                <th class="number">{{ 'Pace' | t }}</th>
+                <th class="number">{{ 'Moving Time' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (run of overview.recentRuns; track run.id) {
                 <tr>
-                  <th>{{ 'Date' | t }}</th>
-                  <th>{{ 'Name' | t }}</th>
-                  <th class="number">{{ 'Distance' | t }}</th>
-                  <th class="number">{{ 'Pace' | t }}</th>
-                  <th class="number">{{ 'Moving Time' | t }}</th>
+                  <td class="muted">{{ run.startLocal | date: 'EEE d MMM' }}</td>
+                  <td><a [routerLink]="['/runs', run.id]">{{ run.name }}</a></td>
+                  <td class="number">{{ units.distance(run.distance, 1) }}</td>
+                  <td class="number">{{ pace(run) }}</td>
+                  <td class="number">{{ formatDuration(run.movingTime) }}</td>
                 </tr>
-              </thead>
-              <tbody>
-                @for (run of overview.recentRuns; track run.id) {
-                  <tr>
-                    <td class="muted">{{ run.startLocal | date: 'EEE d MMM' }}</td>
-                    <td><a [routerLink]="['/runs', run.id]">{{ run.name }}</a></td>
-                    <td class="number">{{ units.distance(run.distance, 1) }}</td>
-                    <td class="number">{{ pace(run) }}</td>
-                    <td class="number">{{ formatDuration(run.movingTime) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        @if (form(); as form) {
-          <section class="card form-today" aria-labelledby="form-today-title">
-            <div class="card-header">
-              <h2 id="form-today-title" class="card-title">{{ 'Form today' | t }}</h2>
-              <a class="link" routerLink="/fitness">{{ 'Fitness' | t }} →</a>
-            </div>
-            <p class="phase">{{ form.phase }}</p>
-            <div class="stats">
-              <div class="stat"><span class="label">{{ 'Fitness' | t }}</span><span class="value">{{ form.fitness }}</span></div>
-              <div class="stat"><span class="label">{{ 'Fatigue' | t }}</span><span class="value">{{ form.fatigue }}</span></div>
-              <div class="stat" [title]="'Fitness minus Fatigue' | t"><span class="label">{{ 'Form' | t }}</span><span class="value">{{ form.form }}</span></div>
-            </div>
-          </section>
-        }
-      </div>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     }
   }
 </div>

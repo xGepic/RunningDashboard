@@ -484,8 +484,8 @@
       ],
       notes: [
         'When the tab comes back into view more than 15 minutes after the last sync, SyncState first asks for the status, then starts a sync with POST /api/sync unless one runs or Strava waits to be reconnected; the page reloads as above.',
-        'The Overview also needs the Breaks (GET /api/breaks) and the Settings (GET /api/settings), which shared services load once for all pages; the Settings say whether each goal is shown. For today in the Training Plan it asks for the Goal Races and the upcoming one\'s plan, and for the Form of today for Fitness & Freshness (GET /api/fitness/freshness). The Statistics page shows the years and whole-year charts from the same GET /api/overview.',
-        'The sidebar\'s newest activity and Shoe badge reload the same way. A Run\'s page also loads Leaflet, and its map loads tiles straight from the tile servers. The first time a Run\'s page is opened, it asks for the Temperature apart from the Run (GET /api/runs/{id}/temperature), and the backend looks it up on Open-Meteo and keeps it.',
+        'The Overview also needs the Breaks (GET /api/breaks) and the Settings (GET /api/settings), which shared services load once for all pages; the Settings say whether each goal is shown. For today in the Training Plan it asks for the Goal Races and the upcoming one\'s plan. The Statistics page shows the years and whole-year charts from the same GET /api/overview.',
+        'The sidebar\'s Shoe badge reloads the same way. A Run\'s page also loads Leaflet, and its map loads tiles straight from the tile servers. The first time a Run\'s page is opened, it asks for the Temperature apart from the Run (GET /api/runs/{id}/temperature), and the backend looks it up on Open-Meteo and keeps it.',
       ],
     },
   ];

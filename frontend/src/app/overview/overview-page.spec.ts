@@ -2,7 +2,6 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Freshness } from '../fitness/freshness';
 import { GoalRace } from '../goal-races/goal-race';
 import { PlanDay, TrainingPlan } from '../goal-races/training-plan';
 import { Overview } from './overview';
@@ -60,12 +59,6 @@ const plan: TrainingPlan = {
   }],
 };
 
-/** Seven weeks of days, so Fitness and Fatigue have settled. */
-const freshness: Freshness = {
-  days: Array.from({ length: 49 }, (_, i) => ({ date: `2026-${i < 21 ? '08' : i < 40 ? '09' : '10'}-${String(((i + 21) % 31) + 1).padStart(2, '0')}`, load: 40, fitness: 30.4, fatigue: 35.6, form: -5.2, runId: null, runName: null })),
-  races: [],
-};
-
 describe('OverviewPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -99,7 +92,6 @@ describe('OverviewPage', () => {
     fixture.detectChanges();
     // Every request of the page, those a reload on the sync status repeated included.
     for (const request of http.match('/api/overview')) if (!request.cancelled) request.flush({ ...overview, ...changes });
-    for (const request of http.match('/api/fitness/freshness')) if (!request.cancelled) request.flush(freshness);
     for (const request of http.match('/api/goal-races')) request.flush(races);
     // The plan is asked for once the races are there.
     await new Promise((resolve) => setTimeout(resolve));
@@ -150,7 +142,7 @@ describe('OverviewPage', () => {
     expect(past.element.querySelector('app-plan-today-card')).toBeNull();
   });
 
-  it('shows this week, month and year, the latest Runs and the Form of today', async () => {
+  it('shows this week, month and year and the latest Runs', async () => {
     const { element, text } = await render();
 
     expect(text('.number-card')).toEqual([
@@ -160,8 +152,6 @@ describe('OverviewPage', () => {
     ]);
     expect(text('.runs tbody tr:first-child td')).toEqual(['Tue 6 Oct', 'Tempo by the river', '10.0 km', '6:00 /km', '1:00:00']);
     expect([...element.querySelectorAll('.runs a')].map((a) => a.getAttribute('href'))).toEqual(['/runs/3', '/runs/2']);
-    expect(text('.form-today .stat')).toEqual(['Fitness30', 'Fatigue36', 'Form−5']);
-    expect(element.querySelector('.form-today .phase')!.textContent).not.toBe('');
   });
 
   it('shows both goals with the Streak', async () => {
