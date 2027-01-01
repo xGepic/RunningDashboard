@@ -113,7 +113,8 @@
 
 .charts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  /* Two to a row, so the four distances make a square; one to a row once a chart would be narrower than 480px. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(480px, 50% - 6px)), 1fr));
   gap: 12px;
 }
 
