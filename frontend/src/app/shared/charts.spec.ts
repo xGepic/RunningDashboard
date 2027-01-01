@@ -66,6 +66,13 @@ describe('trainingPlanChart', () => {
     expect([line.type, line.name, line.data]).toEqual(['line', 'Actual', [18.5, 4.2, null]]);
   });
 
+  it('shades the week today is in', () => {
+    const shaded = (weeks: PlanWeekDistance[]) => (series(weeks) as { markArea?: { data: { xAxis: number }[][] } }[])[0].markArea?.data;
+
+    expect(shaded([week('W1', 18500), { ...week('W2', 4200), current: true }])).toEqual([[{ xAxis: 1 }, { xAxis: 1 }]]);
+    expect(shaded([week('W1', null)])).toBeUndefined();
+  });
+
   it('has no line while no week of the plan has begun', () => {
     expect(series([week('W1', null)]).map((s) => s.type)).toEqual(['bar', 'bar', 'bar']);
   });

@@ -4,13 +4,13 @@
       <div [class]="'today kind-' + (view.today?.kind ?? 'rest')">
         @if (view.today; as day) {
           <span class="eyebrow">{{ 'Today' | t }} · {{ now | date: 'EEE d MMM' }}</span>
-          <h2>{{ title(day) }}</h2>
+          <h2>{{ dayTitle(day) }}</h2>
           @if (day.note) {
             <p class="note">{{ day.note }}</p>
           }
           @if (view.tomorrow; as next) {
             <p class="tomorrow">
-              <span class="label">{{ 'Tomorrow' | t }}</span> {{ title(next) }}
+              <span class="label">{{ 'Tomorrow' | t }}</span> {{ dayTitle(next) }}
               @if (next.note) {
                 <span class="muted">· {{ next.note }}</span>
               }
@@ -43,8 +43,8 @@
       @for (d of view.days; track $index) {
         <li [class]="'kind-' + d.day.kind" [class.is-today]="d.today" [class.is-past]="d.past" [attr.aria-current]="d.today ? 'date' : null">
           <abbr [title]="d.name">{{ shortDay(d.name) }}</abbr>
-          <b>{{ title(d.day) }}</b>
-          @if (d.day.done) {
+          <b>{{ dayTitle(d.day) }}</b>
+          @if (d.day.runId) {
             <span class="done" role="img" [attr.aria-label]="'Done' | t" [title]="'Done' | t">✓</span>
           }
         </li>

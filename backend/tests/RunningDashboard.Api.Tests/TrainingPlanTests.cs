@@ -6,8 +6,8 @@ using static RunningDashboard.Api.Tests.Harness.TestRaces;
 namespace RunningDashboard.Api.Tests;
 
 /// <summary>
-/// A Goal Race's Training Plan: Pace Zones, and Phases of weeks with a Plan Day for every day, saved whole. The second
-/// marathon is on Sun 23 May 2027, so its Race Week starts Mon 17 May; on its own it has a 10-week block.
+/// A Goal Race's Training Plan: Phases of weeks with a Plan Day for every day, saved whole. The second marathon is on
+/// Sun 23 May 2027, so its Race Week starts Mon 17 May; on its own it has a 10-week block.
 /// </summary>
 public sealed class TrainingPlanTests
 {
@@ -16,7 +16,6 @@ public sealed class TrainingPlanTests
 
     /// <summary>Three weeks from Mon 3 May 2027: two of "Base" with Long Runs of 9 and 12 km, then the Race Week as "Taper".</summary>
     private static readonly PlanRequest BaseAndTaper = new(
-        [new PaceZone("Easy", "6:50–7:30 /km", "Full sentences are no problem")],
         [new PhaseRequest("Base", "Almost everything easy.", [Week(9000), Week(12000)]), new PhaseRequest("Taper", null, [Week(Marathon, "race")])]);
 
     private readonly TestApp _app = new();
@@ -40,7 +39,6 @@ public sealed class TrainingPlanTests
         var plan = await GetPlanAsync(race);
         var listed = (await _browser.ListGoalRacesAsync()).ShouldHaveSingleItem();
 
-        plan.PaceZones.ShouldBe(BaseAndTaper.PaceZones);
         plan.Phases.Select(p => (p.Name, p.Note, p.Weeks.Count)).ShouldBe([("Base", "Almost everything easy.", 2), ("Taper", null, 1)]);
         Weeks(plan).Select(w => (w.Number, w.Start, w.End, w.PlannedDistance)).ShouldBe(
         [
@@ -73,10 +71,11 @@ public sealed class TrainingPlanTests
     }
 
     [Test]
-    public async Task A_day_with_a_run_planned_is_done_once_a_run_was_on_it()
+    public async Task A_day_with_a_run_planned_is_done_once_a_run_was_on_it_and_has_its_longest_run()
     {
         var browser = await _app.ConnectWithActivitiesAsync(
             Run(1, "Tuesday, as planned but shorter", new DateTime(2027, 5, 4, 18, 0, 0), 3000),
+            Run(4, "Tuesday evening, longer", new DateTime(2027, 5, 4, 20, 0, 0), 6000),
             Run(2, "On a rest day", new DateTime(2027, 5, 5, 18, 0, 0), 5000),
             Run(3, "On the swimming day", new DateTime(2027, 5, 7, 18, 0, 0), 5000));
         var race = await browser.CreateGoalRaceAsync(SecondMarathon);
@@ -85,9 +84,9 @@ public sealed class TrainingPlanTests
 
         var weeks = Weeks(await GetPlanAsync(race));
 
-        // Tuesday's 5 km easy is done; Sunday's Long Run had no Run, and rest and swimming days are never done.
-        weeks[0].Days.Select(d => d.Done).ShouldBe([false, true, false, false, false, false, false]);
-        weeks[1].Days.ShouldAllBe(d => !d.Done);
+        // Tuesday's 5 km easy is done, by the longer of its two Runs; Sunday's Long Run had no Run, and rest and swimming days are never done.
+        weeks[0].Days.Select(d => d.RunId).ShouldBe([null, 4, null, null, null, null, null]);
+        weeks[1].Days.ShouldAllBe(d => d.RunId == null);
     }
 
     [Test]
@@ -116,22 +115,20 @@ public sealed class TrainingPlanTests
     [TestCase("an unknown kind of day", "phases[0].weeks[0].days[1].kind")]
     [TestCase("a distance on a rest day", "phases[0].weeks[0].days[0].distance")]
     [TestCase("a negative distance", "phases[0].weeks[0].days[1].distance")]
-    [TestCase("a Pace Zone without a name", "paceZones[0].name")]
     public async Task A_plan_that_is_not_whole_is_rejected(string what, string field)
     {
         var race = await _browser.CreateGoalRaceAsync(SecondMarathon);
         var days = Week(9000).Days;
-        PlanRequest With(params PlanDay[] week) => new([], [new PhaseRequest("Base", null, [new WeekRequest([.. week])])]);
+        PlanRequest With(params PlanDay[] week) => new([new PhaseRequest("Base", null, [new WeekRequest([.. week])])]);
         var plan = what switch
         {
-            "no Phases" => new PlanRequest([], []),
-            "a Phase without weeks" => new PlanRequest([], [new PhaseRequest("Base", null, [])]),
-            "a Phase without a name" => new PlanRequest([], [new PhaseRequest(" ", null, [Week(9000)])]),
+            "no Phases" => new PlanRequest([]),
+            "a Phase without weeks" => new PlanRequest([new PhaseRequest("Base", null, [])]),
+            "a Phase without a name" => new PlanRequest([new PhaseRequest(" ", null, [Week(9000)])]),
             "a week of six days" => With([.. days.Take(6)]),
             "an unknown kind of day" => With([days[0], days[1] with { Kind = "tempo" }, .. days.Skip(2)]),
             "a distance on a rest day" => With([days[0] with { Distance = 3000 }, .. days.Skip(1)]),
-            "a negative distance" => With([days[0], days[1] with { Distance = -5000 }, .. days.Skip(2)]),
-            _ => new PlanRequest([new PaceZone("", "6:00 /km", null)], [new PhaseRequest("Base", null, [Week(9000)])]),
+            _ => With([days[0], days[1] with { Distance = -5000 }, .. days.Skip(2)]),
         };
 
         var response = await _browser.PutAsJsonAsync(PlanPath(race), plan);
@@ -149,7 +146,7 @@ public sealed class TrainingPlanTests
         // Sun 3 Jan 2027: 4 weeks from Mon 7 Dec 2026 are fine, 20 weeks from Mon 17 Aug 2026 overlap the first marathon.
         var race = await _browser.CreateGoalRaceAsync(new GoalRaceRequest("New Year half", new DateOnly(2027, 1, 3), 21097.5, null, 4));
 
-        var response = await _browser.PutAsJsonAsync(PlanPath(race), new PlanRequest([], [new PhaseRequest("Base", null, [.. Enumerable.Repeat(Week(9000), 20)])]));
+        var response = await _browser.PutAsJsonAsync(PlanPath(race), new PlanRequest([new PhaseRequest("Base", null, [.. Enumerable.Repeat(Week(9000), 20)])]));
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblem>();
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
@@ -161,7 +158,7 @@ public sealed class TrainingPlanTests
     public async Task Another_goal_race_inside_a_planned_block_is_rejected_and_the_block_stays_as_long_as_the_plan()
     {
         var second = await _browser.CreateGoalRaceAsync(SecondMarathon);
-        await PutPlanAsync(second, new PlanRequest([], [new PhaseRequest("Base", null, [.. Enumerable.Repeat(Week(9000), 16)])]));
+        await PutPlanAsync(second, new PlanRequest([new PhaseRequest("Base", null, [.. Enumerable.Repeat(Week(9000), 16)])]));
 
         // Sun 14 Feb 2027, 2 weeks: clear of the 10 weeks the race was entered with (from Mon 15 Mar), inside the plan's 16 (from Mon 1 Feb).
         var tuneUp = await _browser.PostAsJsonAsync("/api/goal-races", new GoalRaceRequest("Tune-up 10K", new DateOnly(2027, 2, 14), 10000, null, 2));
@@ -245,19 +242,17 @@ public sealed class TrainingPlanTests
 
     // The JSON of /api/goal-races/{id}/training-plan, as the tests write and read it.
 
-    private sealed record PlanRequest(List<PaceZone> PaceZones, List<PhaseRequest> Phases);
-
-    private sealed record PaceZone(string Name, string? Pace, string? Feel);
+    private sealed record PlanRequest(List<PhaseRequest> Phases);
 
     private sealed record PhaseRequest(string Name, string? Note, List<WeekRequest> Weeks);
 
     private sealed record WeekRequest(List<PlanDay> Days);
 
     /// <param name="Distance">Metres.</param>
-    /// <param name="Done">Only in what is read.</param>
-    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance, bool Done = false);
+    /// <param name="RunId">Only in what is read.</param>
+    private sealed record PlanDay(string Kind, string? Title, string? Note, double? Distance, long? RunId = null);
 
-    private sealed record PlanResponse(int GoalRaceId, List<PaceZone> PaceZones, List<PhaseResponse> Phases);
+    private sealed record PlanResponse(int GoalRaceId, List<PhaseResponse> Phases);
 
     private sealed record PhaseResponse(string Name, string? Note, List<WeekResponse> Weeks);
 

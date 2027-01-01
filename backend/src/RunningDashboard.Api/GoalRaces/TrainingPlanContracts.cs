@@ -5,13 +5,12 @@ namespace RunningDashboard.Api.GoalRaces;
 
 /// <summary>A whole Training Plan, as the page saves it after every change and as a plan file has it.</summary>
 /// <param name="Phases">First to last, at least one.</param>
-internal sealed record TrainingPlanRequest(List<PaceZoneRequest?>? PaceZones, List<PhaseRequest?>? Phases)
+internal sealed record TrainingPlanRequest(List<PhaseRequest?>? Phases)
 {
     /// <summary>Two years, as a Training Block.</summary>
     private const int MaxWeeks = 104;
 
-    /// <summary>Pace Zones, and Phases.</summary>
-    private const int MaxRows = 20;
+    private const int MaxPhases = 20;
 
     private const int MaxNameLength = 100;
 
@@ -24,22 +23,10 @@ internal sealed record TrainingPlanRequest(List<PaceZoneRequest?>? PaceZones, Li
     public Dictionary<string, string[]> Validate()
     {
         var errors = new Dictionary<string, string[]>();
-        var zones = PaceZones ?? [];
         var phases = Phases ?? [];
 
-        if (zones.Count > MaxRows)
-            errors["paceZones"] = [$"A Training Plan has at most {MaxRows} Pace Zones."];
-        foreach (var (i, zone) in zones.Index())
-        {
-            if (string.IsNullOrWhiteSpace(zone?.Name))
-                errors[$"paceZones[{i}].name"] = ["Give the Pace Zone a name."];
-            TooLong(errors, $"paceZones[{i}].name", zone?.Name, MaxNameLength);
-            TooLong(errors, $"paceZones[{i}].pace", zone?.Pace, MaxNameLength);
-            TooLong(errors, $"paceZones[{i}].feel", zone?.Feel, MaxNoteLength);
-        }
-
-        if (phases.Count is 0 or > MaxRows)
-            errors["phases"] = [$"A Training Plan has 1 to {MaxRows} Phases."];
+        if (phases.Count is 0 or > MaxPhases)
+            errors["phases"] = [$"A Training Plan has 1 to {MaxPhases} Phases."];
         else if (phases.Sum(p => p?.Weeks?.Count ?? 0) > MaxWeeks)
             errors["phases"] = [$"A Training Plan is at most {MaxWeeks} weeks long."];
         foreach (var (p, phase) in phases.Index())
@@ -81,7 +68,6 @@ internal sealed record TrainingPlanRequest(List<PaceZoneRequest?>? PaceZones, Li
 
     /// <summary>The plan of a request that passed <see cref="Validate"/>.</summary>
     public TrainingPlan ToPlan() => new(
-        [.. (PaceZones ?? []).Select(z => new PaceZone(z!.Name!.Trim(), Clean(z.Pace), Clean(z.Feel)))],
         [.. Phases!.Select(p => new Phase(
             p!.Name!.Trim(),
             Clean(p.Note),
@@ -98,8 +84,6 @@ internal sealed record TrainingPlanRequest(List<PaceZoneRequest?>? PaceZones, Li
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }
 
-internal sealed record PaceZoneRequest(string? Name, string? Pace, string? Feel);
-
 internal sealed record PhaseRequest(string? Name, string? Note, List<PlanWeekRequest?>? Weeks);
 
 /// <param name="Days">Monday to Sunday.</param>
@@ -111,11 +95,11 @@ internal sealed record PlanDayRequest(string? Kind, string? Title, string? Note,
 
 /// <summary>A Goal Race's Training Plan on the calendar, with what was run in its weeks.</summary>
 /// <param name="Phases">First to last.</param>
-internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PaceZone> PaceZones, IReadOnlyList<PhaseResponse> Phases)
+internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PhaseResponse> Phases)
 {
     /// <param name="runDistances">The metres of each Run in the plan's Training Block, by its Training Week.</param>
-    /// <param name="runDays">The days of the Training Block with a Run, by local time.</param>
-    public static TrainingPlanResponse From(GoalRace race, ILookup<TrainingWeek, double> runDistances, IReadOnlySet<DateOnly> runDays, DateOnly today)
+    /// <param name="runOfDay">The longest Run of each day of the Training Block that has one, by local time.</param>
+    public static TrainingPlanResponse From(GoalRace race, ILookup<TrainingWeek, double> runDistances, IReadOnlyDictionary<DateOnly, long> runOfDay, DateOnly today)
     {
         var plan = race.TrainingPlan!;
         var thisWeek = TrainingWeek.Of(today);
@@ -141,14 +125,14 @@ internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PaceZo
                         d.Title,
                         d.Note,
                         d.Distance,
-                        d.Kind is not (DayKind.Rest or DayKind.Swim) && runDays.Contains(monday.AddDays(i))))]));
+                        d.Kind is not (DayKind.Rest or DayKind.Swim) && runOfDay.TryGetValue(monday.AddDays(i), out var run) ? run : null))]));
                 week = week.Next;
             }
 
             phases.Add(new PhaseResponse(phase.Name, phase.Note, weeks));
         }
 
-        return new TrainingPlanResponse(race.Id, plan.PaceZones, phases);
+        return new TrainingPlanResponse(race.Id, phases);
     }
 }
 
@@ -173,5 +157,5 @@ internal sealed record PlanWeekResponse(
 
 /// <param name="Kind">"rest", "easy", "quality", "long", "swim" or "race".</param>
 /// <param name="Distance">Metres to run, or none.</param>
-/// <param name="Done">Whether a Run was on the day, whatever its distance; never for "rest" and "swim".</param>
-internal sealed record PlanDayResponse(string Kind, string? Title, string? Note, double? Distance, bool Done);
+/// <param name="RunId">The longest Run of the day, whatever its distance, which makes the day done; never for "rest" and "swim".</param>
+internal sealed record PlanDayResponse(string Kind, string? Title, string? Note, double? Distance, long? RunId);

@@ -80,28 +80,6 @@
           <button type="button" class="link add" (click)="addPhase()">{{ 'Add Phase' | t }}</button>
         </fieldset>
 
-        <fieldset class="rows">
-          <legend>{{ 'Pace Zones' | t }}</legend>
-          @for (zone of structure.zones; track $index) {
-            <div class="row">
-              <label class="field">
-                {{ 'Name' | t }}
-                <input #name [value]="zone.name" (input)="setZone($index, { name: name.value })" maxlength="100" required />
-              </label>
-              <label class="field">
-                {{ 'Pace' | t }}
-                <input #pace [value]="zone.pace" (input)="setZone($index, { pace: pace.value })" maxlength="100" [placeholder]="'e.g. 6:50–7:30 /km' | t" />
-              </label>
-              <label class="field grow">
-                {{ 'Feel' | t }}
-                <input #feel [value]="zone.feel" (input)="setZone($index, { feel: feel.value })" maxlength="300" />
-              </label>
-              <button type="button" class="link danger" (click)="removeZone($index)">{{ 'Remove' | t }}</button>
-            </div>
-          }
-          <button type="button" class="link add" (click)="addZone()">{{ 'Add Pace Zone' | t }}</button>
-        </fieldset>
-
         @for (error of errors(); track error) {
           <p class="error" role="alert">{{ error }}</p>
         }

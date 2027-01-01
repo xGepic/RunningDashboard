@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideEchartsCore } from 'ngx-echarts';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { GoalRace } from './goal-race';
 import { PlanDay, TrainingPlan } from './training-plan';
 import { TrainingPlanPage } from './training-plan-page';
@@ -16,14 +18,13 @@ const rest: PlanDay = { kind: 'rest', title: 'Rest', note: null, distance: null 
 /** Two weeks on Wed 12 May 2027: the current one of "Base", and the Race Week as "Taper". */
 const plan: TrainingPlan = {
   goalRaceId: 2,
-  paceZones: [{ name: 'Easy', pace: '6:50–7:30 /km', feel: 'Full sentences are no problem' }],
   phases: [
     {
       name: 'Base', note: 'Almost everything easy.',
       weeks: [{
         number: 1, start: '2027-05-10', end: '2027-05-16', status: 'current', plannedDistance: 19000, actualDistance: 5200,
         days: [
-          rest, { kind: 'easy', title: '5 km easy', note: '+ 4 strides', distance: 5000, done: true }, rest, rest,
+          rest, { kind: 'easy', title: '5 km easy', note: '+ 4 strides', distance: 5000, runId: 7 }, rest, rest,
           { kind: 'swim', title: null, note: '30–45 min', distance: null }, rest, { kind: 'long', title: '14 km Long Run', note: null, distance: 14000 },
         ],
       }],
@@ -69,7 +70,7 @@ describe('TrainingPlanPage', () => {
   async function render(answer: TrainingPlan | null = plan, races = [race]) {
     TestBed.configureTestingModule({
       imports: [TrainingPlanPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } })],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } })],
     });
     const fixture = TestBed.createComponent(TrainingPlanPage);
     fixture.detectChanges();
@@ -97,7 +98,7 @@ describe('TrainingPlanPage', () => {
     const { element } = await render();
 
     expect([...element.querySelectorAll('.card-title')].map((title) => title.textContent!.trim())).toEqual(
-      ['Pace Zones', 'Planned distance per week', 'Phase 1 · Base', 'Phase 2 · Taper', 'Goal Races']);
+      ['Planned distance per week', 'Phase 1 · Base', 'Phase 2 · Taper', 'Goal Races']);
     // A cell's parts are elements of their own, so their texts run together here.
     // Tuesday had its Run, so it is done.
     expect(cells(element, 1)).toEqual(['W110 May – 16 May', 'Rest', '5 km easy+ 4 strides✓', 'Rest', 'Rest', 'Swimming30–45 min', 'Rest', '14 km Long Run', '19 km', '5.2 km']);
@@ -109,6 +110,27 @@ describe('TrainingPlanPage', () => {
     const listed = [...element.querySelector('.races tbody tr')!.querySelectorAll('td')].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim());
     expect(listed).toEqual(['Second marathon', '23 May 2027', 'Marathon', '4:30:00', '–', '2 weeks, Training Plan', 'Edit']);
     expect(element.querySelector('.subtitle')!.textContent!.replace(/\s+/g, ' ')).toContain('Target Time 4:30:00 · 2 weeks, 10 May – 23 May 2027');
+  });
+
+  it('tells how far along the plan and each Phase are, and leads from a done day to its Run', async () => {
+    const { element } = await render();
+
+    const texts = (selector: string) => [...element.querySelectorAll(selector)].map((found) => found.textContent!.replace(/\s+/g, ' ').trim());
+    // Of the 19 km + 57.2 km planned, and of the 2 + 4 days with a Run.
+    expect(texts('.subtitle')[1]).toBe('Week 1 of 2 · 5 km of 76 km run · 1 of 6 Runs done');
+    expect(texts('.card-header > .card-sub')).toEqual(['5 km of 19 km run · 1 of 2 Runs done', '0 km of 57 km run · 0 of 4 Runs done']);
+    expect([...element.querySelectorAll('a.done')].map((tick) => tick.getAttribute('href'))).toEqual(['/runs/7']);
+  });
+
+  it('shows the week of a clicked column', async () => {
+    const { element, fixture } = await render();
+
+    fixture.debugElement.query(By.directive(NgxEchartsDirective)).triggerEventHandler('chartClick', { dataIndex: 1 });
+
+    fixture.detectChanges();
+
+    expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts).toEqual([row(element, 2)]);
+    expect([row(element, 1).classList.contains('shown'), row(element, 2).classList.contains('shown')]).toEqual([false, true]);
   });
 
   it('saves the whole plan when a day is changed', async () => {
@@ -134,7 +156,6 @@ describe('TrainingPlanPage', () => {
     expect(sent.phases[0].weeks[0].days[3]).toEqual({ kind: 'quality', title: '8 km Tempo', note: null, distance: 8000 });
     expect(sent.phases[0].weeks[0].days[6]).toEqual(plan.phases[0].weeks[0].days[6]);
     expect(sent.phases[1].weeks[0].days).toEqual(plan.phases[1].weeks[0].days);
-    expect(sent.paceZones).toEqual(plan.paceZones);
 
     const saved = structuredClone(plan);
     saved.phases[0].weeks[0] = { ...saved.phases[0].weeks[0], plannedDistance: 27000, days: sent.phases[0].weeks[0].days };
@@ -150,6 +171,34 @@ describe('TrainingPlanPage', () => {
     expect(element.querySelector('dialog[open]')).toBeNull();
     expect(cells(element, 1)[4]).toBe('8 km Tempo');
     expect(cells(element, 1)[8]).toBe('27 km');
+  });
+
+  it('swaps two days when one is dragged onto the other, also across weeks', async () => {
+    const { element, fixture, http } = await render();
+    const day = (week: number, index: number) => row(element, week).querySelectorAll<HTMLButtonElement>('.day button')[index];
+
+    // Sunday's Long Run of week 1, onto Tuesday's 7 km of week 2.
+    day(1, 6).dispatchEvent(new Event('dragstart'));
+    const over = new Event('dragover', { cancelable: true });
+    day(2, 1).dispatchEvent(over);
+    fixture.detectChanges();
+    expect([over.defaultPrevented, day(1, 6).classList.contains('dragged'), day(2, 1).classList.contains('drop')]).toEqual([true, true, true]);
+    day(2, 1).dispatchEvent(new Event('drop'));
+
+    const sent = http.expectOne({ method: 'PUT', url: planUrl }).request.body as TrainingPlan;
+    expect([sent.phases[0].weeks[0].days[6].title, sent.phases[1].weeks[0].days[1].title]).toEqual(['7 km with MP', '14 km Long Run']);
+    expect(sent.phases[0].weeks[0].days.slice(0, 6)).toEqual(plan.phases[0].weeks[0].days.slice(0, 6));
+  });
+
+  it('does not let a day be dropped on itself', async () => {
+    const { element } = await render();
+    const tuesday = row(element, 1).querySelectorAll<HTMLButtonElement>('.day button')[1];
+
+    tuesday.dispatchEvent(new Event('dragstart'));
+    const over = new Event('dragover', { cancelable: true });
+    tuesday.dispatchEvent(over);
+
+    expect(over.defaultPrevented).toBe(false);
   });
 
   it('keeps the Training Block as long as the plan when the race is edited', async () => {
@@ -181,7 +230,7 @@ describe('TrainingPlanPage', () => {
 
     expect(element.querySelector('h1')!.textContent).toBe('First marathon');
     expect([...element.querySelectorAll('.card-title')].map((title) => title.textContent!.trim())).toEqual(
-      ['Pace Zones', 'Planned distance per week', 'Phase 1 · Base', 'Goal Races']);
+      ['Planned distance per week', 'Phase 1 · Base', 'Goal Races']);
   });
 
   it('offers to create a plan for a Goal Race without one, a Phase as long as its Training Block', async () => {
