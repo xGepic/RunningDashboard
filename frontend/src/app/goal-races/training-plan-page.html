@@ -35,7 +35,7 @@
 
   @if (goalRaces.error()) {
     <p class="error" role="alert">{{ 'Goal Races could not be loaded.' | t }}</p>
-  } @else if (failed()) {
+  } @else if (plans.failed()) {
     <p class="error" role="alert">{{ 'The Training Plan could not be loaded.' | t }}</p>
   } @else if (plan(); as plan) {
     @if (chart(); as options) {
@@ -68,7 +68,7 @@
               <tr>
                 <th>{{ 'Week' | t }}</th>
                 @for (day of weekdays; track day.day) {
-                  <th><abbr [title]="day.name">{{ shortDay(day.name) }}</abbr></th>
+                  <th><abbr [title]="day.name">{{ day.short }}</abbr></th>
                 }
                 <th class="number">{{ 'Planned' | t }}</th>
                 <th class="number">{{ 'Actual' | t }}</th>
@@ -121,7 +121,7 @@
         <span><span [class]="'swatch kind-' + option.kind"></span> {{ option.name }}</span>
       }
     </p>
-  } @else if (race() && !loading()) {
+  } @else if (race() && !plans.loading()) {
     <div class="card empty-card">
       <p class="empty">{{ '{race} has no Training Plan yet. One is imported from a plan file.' | t: { race: race()!.name } }}</p>
       <button type="button" class="btn btn-primary" (click)="editStructure()">{{ 'Create Training Plan' | t }}</button>
@@ -132,11 +132,11 @@
     </div>
   }
 
-  @if (race(); as race) {
-    <app-training-plan-editor [race]="race" [plan]="plan()" (saved)="planSaved($event)" (removed)="reload()" />
+  @if (race()) {
+    <app-training-plan-editor [plans]="plans" />
   }
 
   @if (goalRaces.hasValue()) {
-    <app-goal-race-panel [races]="goalRaces.value()" [showNext]="!plan()" [shownPlanOf]="plan() ? race()!.id : null" (planPicked)="showPlan($event)" (changed)="reload()" />
+    <app-goal-race-panel [races]="goalRaces.value()" [showNext]="!plan()" [shownPlanOf]="plan() ? race()!.id : null" (planPicked)="showPlan($event)" (changed)="plans.reload()" />
   }
 </div>

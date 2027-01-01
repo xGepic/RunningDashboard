@@ -42,7 +42,7 @@
     <ol class="week">
       @for (d of view.days; track $index) {
         <li [class]="'kind-' + d.day.kind" [class.is-today]="d.today" [class.is-past]="d.past" [attr.aria-current]="d.today ? 'date' : null">
-          <abbr [title]="d.name">{{ shortDay(d.name) }}</abbr>
+          <abbr [title]="d.name">{{ d.short }}</abbr>
           <b>{{ dayTitle(d.day) }}</b>
           @if (d.day.done) {
             <span class="done" role="img" [attr.aria-label]="'Done' | t" [title]="'Done' | t">✓</span>

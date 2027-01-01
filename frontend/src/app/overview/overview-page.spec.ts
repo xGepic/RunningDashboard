@@ -1,7 +1,5 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Failure, configurePage, failing, renderPage } from '../../testing/page';
 import { GoalRace } from '../goal-races/goal-race';
 import { PlanDay, TrainingPlan } from '../goal-races/training-plan';
 import { Overview } from './overview';
@@ -62,48 +60,23 @@ describe('OverviewPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 9, 18));
-    TestBed.configureTestingModule({
-      imports: [OverviewPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-      ],
-    });
+    configurePage();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => vi.useRealTimers());
 
   /** The page with `races` as the Goal Races, and `answer` as the plan of an upcoming one; none for a race without a plan. */
   async function render(
     { settings = {}, changes = {}, races = [race], answer = plan }:
-    { settings?: { showYearlyGoal?: boolean }; changes?: Partial<Overview>; races?: GoalRace[]; answer?: TrainingPlan | null } = {},
+    { settings?: { showYearlyGoal?: boolean }; changes?: Partial<Overview>; races?: GoalRace[]; answer?: TrainingPlan | Failure | null } = {},
   ) {
-    const fixture = TestBed.createComponent(OverviewPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    for (const request of http.match('/api/settings')) request.flush({ distanceUnit: 'km', ...settings });
-    for (const request of http.match('/api/sync')) request.flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    for (const request of http.match('/api/breaks')) request.flush([]);
-    fixture.detectChanges();
-    // Every request of the page, those a reload on the sync status repeated included.
-    for (const request of http.match('/api/overview')) if (!request.cancelled) request.flush({ ...overview, ...changes });
-    for (const request of http.match('/api/goal-races')) request.flush(races);
-    // The plan is asked for once the races are there.
-    await new Promise((resolve) => setTimeout(resolve));
-    fixture.detectChanges();
-    for (const request of http.match('/api/goal-races/2/training-plan')) {
-      if (answer) request.flush(answer);
-      else request.flush(null, { status: 404, statusText: 'Not Found' });
-    }
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-    const text = (selector: string) => [...element.querySelectorAll(selector)].map((e) => e.textContent!.replace(/\s+/g, ' ').trim());
-    return { element, text };
+    const page = await renderPage(OverviewPage, {
+      '/api/settings': { distanceUnit: 'km', ...settings },
+      '/api/overview': { ...overview, ...changes },
+      '/api/goal-races': races,
+      '/api/goal-races/2/training-plan': answer ?? failing(404),
+    });
+    return { element: page.element, text: page.texts };
   }
 
   it("shows today's Plan Day with tomorrow's, the plan's week, and the distance planned and run", async () => {
@@ -133,12 +106,16 @@ describe('OverviewPage', () => {
     expect(without.text('app-plan-today-card h2, app-plan-today-card .btn')).toEqual(['Second marathon', 'Create Training Plan']);
 
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      imports: [OverviewPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
-    });
+    configurePage();
     const past = await render({ races: [{ ...race, date: '2026-04-19' }] });
     expect(past.element.querySelector('app-plan-today-card')).toBeNull();
+  });
+
+  it('says so when the plan could not be loaded, and does not offer to create one', async () => {
+    const { element, text } = await render({ answer: failing() });
+
+    expect(text('[role=alert]')).toEqual(['The Training Plan could not be loaded.']);
+    expect(element.querySelector('app-plan-today-card')).toBeNull();
   });
 
   it('shows this week, month and year and the latest Runs, Rides and Swims', async () => {

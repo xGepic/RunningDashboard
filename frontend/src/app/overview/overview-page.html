@@ -6,9 +6,11 @@
     </div>
   </header>
 
-  @if (race(); as race) {
-    @if (!planLoading()) {
-      <app-plan-today-card [race]="race" [plan]="plan()" />
+  @if (plans.race(); as race) {
+    @if (plans.failed()) {
+      <p class="error" role="alert">{{ 'The Training Plan could not be loaded.' | t }}</p>
+    } @else if (!plans.loading()) {
+      <app-plan-today-card [race]="race" [plan]="plans.plan()" />
     }
   }
 

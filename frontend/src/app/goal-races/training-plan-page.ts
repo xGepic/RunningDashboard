@@ -1,19 +1,18 @@
-import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { ChartTheme } from '../shared/chart-theme';
 import { PlanWeekDistance, shortWeekLabel, trainingPlanChart } from '../shared/charts';
-import { daysBetween, localDate, today } from '../shared/dates';
+import { daysBetween, localDate } from '../shared/dates';
 import { formatDuration } from '../shared/format';
-import { LocalDate, Translate, language, t } from '../shared/language';
+import { LocalDate, Translate, t } from '../shared/language';
 import { prefersReducedMotion } from '../shared/motion';
 import { Units } from '../shared/units';
-import { reloadOnSync } from '../sync/reload-on-sync';
-import { GoalRace } from './goal-race';
+import { GoalRace, upcomingRace } from './goal-race';
 import { GoalRacePanel } from './goal-race-panel';
-import { PlanDay, PlanWeek, TrainingPlan, dayKinds, dayTitle, hasRun, weekdays } from './training-plan';
-import { DayPlace, TrainingPlanEditor } from './training-plan-editor';
+import { GoalRacePlan } from './goal-race-plan';
+import { DayPlace, PlanDay, PlanWeek, dayKinds, dayTitle, hasRun, weekdays, weeksOf, withDaysSwapped } from './training-plan';
+import { TrainingPlanEditor } from './training-plan-editor';
 
 /**
  * The Training Plan of the upcoming Goal Race: how far along it is, its distance per week, and each Phase's weeks day by
@@ -32,37 +31,14 @@ export class TrainingPlanPage {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   protected readonly units = inject(Units);
 
-  protected readonly goalRaces = httpResource<GoalRace[]>(() => '/api/goal-races');
-
   /** The Goal Race picked from the list below, to look at an earlier plan; none until one is. */
   private readonly pickedId = signal<number | null>(null);
 
-  /** The Goal Race whose plan shows: the one picked, or else the upcoming one, or else the last one run. */
-  protected readonly race = computed(() => {
-    if (!this.goalRaces.hasValue()) return null;
-    // Newest first, and at most one of them is upcoming.
-    const races = this.goalRaces.value();
-    return races.find((r) => r.id === this.pickedId()) ?? races.find((r) => localDate(r.date) >= today()) ?? races[0] ?? null;
-  });
-
-  /** Its id alone, so the plan is not asked for again when the Goal Races are loaded again and the race is still the same. */
-  private readonly raceId = computed(() => this.race()?.id);
-
-  /** Its plan; an error (404) while it has none. */
-  private readonly planResource = httpResource<TrainingPlan>(() => {
-    const id = this.raceId();
-    return id === undefined ? undefined : `/api/goal-races/${id}/training-plan`;
-  });
-
-  protected readonly plan = computed(() => (this.planResource.hasValue() ? this.planResource.value() : null));
-
-  /** Whether the plan could not be loaded; a 404 only says the race has none yet. */
-  protected readonly failed = computed(() => {
-    const error = this.planResource.error();
-    return !!error && (error as Partial<HttpErrorResponse>).status !== 404;
-  });
-
-  protected readonly loading = computed(() => this.planResource.isLoading() && !this.planResource.hasValue());
+  /** The Goal Races, and the plan of the one picked, or else of the upcoming one, or else of the last one run. */
+  protected readonly plans = new GoalRacePlan((races) => races.find((race) => race.id === this.pickedId()) ?? upcomingRace(races) ?? races[0] ?? null);
+  protected readonly goalRaces = this.plans.goalRaces;
+  protected readonly race = this.plans.race;
+  protected readonly plan = this.plans.plan;
 
   protected readonly formatDuration = formatDuration;
   protected readonly weekdays = weekdays;
@@ -80,7 +56,7 @@ export class TrainingPlanPage {
   private readonly editor = viewChild(TrainingPlanEditor);
 
   /** The plan's weeks, first to last, each with its Phase. */
-  private readonly weeks = computed(() => this.plan()?.phases.flatMap((phase) => phase.weeks.map((week) => ({ week, phase }))) ?? []);
+  private readonly weeks = computed(() => weeksOf(this.plan()));
 
   protected readonly chart = computed(() => {
     const weeks = this.weeks().map(({ week, phase }): PlanWeekDistance => {
@@ -110,11 +86,6 @@ export class TrainingPlanPage {
     };
   });
 
-  constructor() {
-    // What was run in the plan's weeks changes as Runs come in.
-    reloadOnSync(() => this.planResource.reload());
-  }
-
   /** "84 km of 912 km run · 11 of 80 Runs done": all that `weeks` plan, whether their days have come or not. */
   private done(weeks: PlanWeek[]): string {
     const sum = (distances: (number | null)[]) => distances.reduce((total: number, distance) => total + (distance ?? 0), 0);
@@ -124,11 +95,6 @@ export class TrainingPlanPage {
       planned: this.units.distance(sum(weeks.map((week) => week.plannedDistance)), 0),
     });
     return `${distance} · ${t('{done} of {all} Runs done', { done: runs.filter((day) => day.runId).length, all: runs.length })}`;
-  }
-
-  /** "Mon", or "Mo" in German. */
-  protected shortDay(name: string): string {
-    return name.slice(0, language() === 'de' ? 2 : 3);
   }
 
   /** The week's planned distance in whole kilometres or miles; the Goal Race itself apart from the rest of its week: "15 km + 42.2 km". */
@@ -172,11 +138,14 @@ export class TrainingPlanPage {
   }
 
   /** The two days change places; the weeks' planned distances come back with the saved plan. */
-  protected drop(event: DragEvent): void {
+  protected async drop(event: DragEvent): Promise<void> {
     event.preventDefault();
-    const [from, to] = [this.dragged(), this.dropTarget()];
-    if (from && to) this.editor()?.swapDays(from, to);
+    const [from, to, plan] = [this.dragged(), this.dropTarget(), this.plan()];
     this.dragEnd();
+    if (!from || !to || !plan || this.plans.saving()) return;
+    const errors = await this.plans.save(withDaysSwapped(plan, from, to));
+    // No form is open to tell it in.
+    if (errors.length) alert(errors.join('\n'));
   }
 
   protected dragEnd(): void {
@@ -201,15 +170,4 @@ export class TrainingPlanPage {
     this.goalRacePanel()?.edit(race);
   }
 
-  /** The plan was created or changed; with its length, the race's Training Block changes. */
-  protected planSaved(plan: TrainingPlan): void {
-    this.planResource.set(plan);
-    this.goalRaces.reload();
-  }
-
-  /** A Goal Race was added, changed or deleted, or the plan deleted: the plan's weeks may have moved, or be another race's. */
-  protected reload(): void {
-    this.goalRaces.reload();
-    this.planResource.reload();
-  }
 }

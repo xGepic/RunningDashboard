@@ -17,7 +17,7 @@ import { SwimPage } from '../swims/swim';
 import { BreaksPanel } from './breaks-panel';
 import { monthFragments, yearPath } from './calendar-links';
 import { YearReviewPanel } from './year-review';
-import { LocalDate, LocalNumber, Translate, language, t } from '../shared/language';
+import { LocalDate, LocalNumber, Translate, t } from '../shared/language';
 
 /** All Runs, Rides or Swims of a month's Training Weeks fit on one page. */
 const pageSize = 200;
@@ -273,7 +273,7 @@ export class CalendarPage {
   protected readonly weekdayDistance = computed(() => weekdayDistanceChart(this.weekdayTotals(), this.units.unit(), this.theme.colors()));
 
   /** "Mon", or "Mo" in German. */
-  protected readonly weekdayNames = computed(() => weekdays.map((w) => w.name.slice(0, language() === 'de' ? 2 : 3)));
+  protected readonly weekdayNames = computed(() => weekdays.map((w) => w.short));
   protected readonly formatHoursMinutes = formatHoursMinutes;
   protected readonly sports = sports;
   protected readonly breakLabel = breakLabel;

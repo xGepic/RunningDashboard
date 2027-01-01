@@ -1,9 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { configurePage, failing, renderPage } from '../../testing/page';
+import { SyncState, SyncStatus } from '../sync/sync-state';
 import { GoalRace } from './goal-race';
 import { PlanDay, TrainingPlan } from './training-plan';
 import { TrainingPlanPage } from './training-plan-page';
@@ -50,47 +49,25 @@ describe('TrainingPlanPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2027, 4, 12, 10));
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    // jsdom has no modal dialogs.
-    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    });
-    // Nor does it scroll.
+    configurePage();
+    // jsdom does not scroll.
     Element.prototype.scrollIntoView = vi.fn();
-    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
-      this.removeAttribute('open');
-    });
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
   /** The page with the second marathon and `answer` as its plan; none for a race without one. */
-  async function render(answer: TrainingPlan | null = plan, races = [race]) {
-    TestBed.configureTestingModule({
-      imports: [TrainingPlanPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } })],
-    });
-    const fixture = TestBed.createComponent(TrainingPlanPage);
-    fixture.detectChanges();
-    const http = TestBed.inject(HttpTestingController);
-    // The sync status comes in first; the page reloads its plan on it, so the page is rendered again before the rest.
-    http.expectOne('/api/sync').flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    fixture.detectChanges();
-    http.expectOne('/api/settings').flush({ distanceUnit: 'km' });
-    http.expectOne('/api/goal-races').flush(races);
-    // Not whenStable(): the plan is asked for next, and nothing is stable before that is answered.
-    await new Promise((resolve) => setTimeout(resolve));
-    fixture.detectChanges();
-    const request = http.expectOne(planUrl);
-    if (answer) request.flush(answer);
-    else request.flush(null, { status: 404, statusText: 'Not Found' });
-    await fixture.whenStable();
-    fixture.detectChanges();
-    return { element: fixture.nativeElement as HTMLElement, fixture, http };
+  const render = (answer: TrainingPlan | null = plan, races = [race]) =>
+    renderPage(TrainingPlanPage, { '/api/goal-races': races, [planUrl]: answer ?? failing(404) });
+
+  /** The dialog "Edit Training Plan" or "Create Training Plan" opens. */
+  async function openDialog(page: Awaited<ReturnType<typeof render>>, button: string): Promise<Element> {
+    [...page.element.querySelectorAll<HTMLButtonElement>('button')].find((found) => found.textContent!.trim() === button)!.click();
+    await page.fixture.whenStable();
+    return page.element.querySelector('dialog[open]')!;
   }
 
   const row = (element: HTMLElement, week: number) => element.querySelector(`tr[data-week="${week}"]`) as HTMLTableRowElement;
@@ -210,17 +187,114 @@ describe('TrainingPlanPage', () => {
       ['Planned distance per week', 'Phase 1 · Base', 'Goal Races']);
   });
 
-  it('offers to import a plan for a Goal Race without one', async () => {
-    const { element, fixture } = await render(null);
+  it('offers to import a plan for a Goal Race without one, and shows the plan in the file once it is saved', async () => {
+    const page = await render(null);
+    const { element, http } = page;
 
     expect(element.querySelector('.empty')!.textContent).toContain('Second marathon has no Training Plan yet.');
     expect(element.querySelector('[role=alert]')).toBeNull();
-    [...element.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent!.trim() === 'Create Training Plan')!.click();
-    await fixture.whenStable();
-    const dialog = element.querySelector('dialog[open]')!;
+    const dialog = await openDialog(page, 'Create Training Plan');
 
     // A plan comes from a file: there are no Phases to type and nothing to save.
     expect(dialog.querySelector('fieldset')).toBeNull();
     expect([...dialog.querySelectorAll('.actions .btn')].map((button) => button.textContent!.trim())).toEqual(['Cancel', 'Import from file…']);
+
+    const file = { phases: [{ name: 'Base', note: null, weeks: [{ days: Array(7).fill(rest) }] }] };
+    const input = dialog.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { value: [new File([JSON.stringify(file)], 'plan.json')] });
+    input.dispatchEvent(new Event('change'));
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const request = http.expectOne({ method: 'PUT', url: planUrl });
+    expect(request.request.body).toEqual(file);
+    request.flush(plan);
+    await page.settle();
+    expect(element.querySelector('dialog[open]')).toBeNull();
+    expect(page.texts('.card-title').slice(1, 3)).toEqual(['Phase 1 · Base', 'Phase 2 · Taper']);
+  });
+
+  it('says so when the file is not a Training Plan file, and when the plan in it cannot be saved', async () => {
+    const page = await render(null);
+    const dialog = await openDialog(page, 'Create Training Plan');
+    const pick = async (content: string) => {
+      const input = dialog.querySelector<HTMLInputElement>('input[type=file]')!;
+      Object.defineProperty(input, 'files', { value: [new File([content], 'plan.json')], configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await new Promise((resolve) => setTimeout(resolve));
+      page.fixture.detectChanges();
+    };
+
+    await pick('not a plan');
+    expect(page.texts('dialog [role=alert]')).toEqual(['plan.json is not a Training Plan file.']);
+
+    await pick('{}');
+    page.http.expectOne({ method: 'PUT', url: planUrl }).flush({ errors: { phases: ['A Training Plan has 1 to 20 Phases.'] } }, { status: 400, statusText: 'Bad Request' });
+    await page.settle();
+    expect(page.texts('dialog [role=alert]')).toEqual(['A Training Plan has 1 to 20 Phases.']);
+    expect(page.element.querySelector('dialog[open]')).not.toBeNull();
+  });
+
+  it('takes weeks planned so far away only after asking', async () => {
+    const page = await render();
+    const dialog = await openDialog(page, 'Edit Training Plan');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    // The Taper, the plan's second Phase, is removed, and with it the Race Week.
+    dialog.querySelectorAll<HTMLButtonElement>('.row .danger')[1].click();
+    page.fixture.detectChanges();
+    const save = async () => {
+      dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    await save();
+    expect(confirm).toHaveBeenCalledWith('1 of the weeks planned so far are taken away, with what is planned for them. Save anyway?');
+    page.http.expectNone({ method: 'PUT', url: planUrl });
+
+    confirm.mockReturnValue(true);
+    await save();
+    const sent = page.http.expectOne({ method: 'PUT', url: planUrl }).request.body as TrainingPlan;
+    expect(sent.phases.map((phase) => [phase.name, phase.weeks.length])).toEqual([['Base', 1]]);
+    expect(sent.phases[0].weeks[0].days).toEqual(plan.phases[0].weeks[0].days);
+  });
+
+  it('deletes the plan after asking, and then offers to import one', async () => {
+    const page = await render();
+    const dialog = await openDialog(page, 'Edit Training Plan');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent!.trim() === 'Delete Training Plan')!.click();
+    page.http.expectOne({ method: 'DELETE', url: planUrl }).flush(null);
+    await page.settle({ [planUrl]: failing(404) });
+
+    expect(page.element.querySelector('dialog[open]')).toBeNull();
+    expect(page.texts('.empty')).toEqual(['Second marathon has no Training Plan yet. One is imported from a plan file.']);
+  });
+
+  it('tells what kept two swapped days from saving', async () => {
+    const page = await render();
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    const day = (week: number, index: number) => row(page.element, week).querySelectorAll<HTMLAnchorElement>('.day a')[index];
+
+    day(1, 6).dispatchEvent(new Event('dragstart'));
+    day(2, 1).dispatchEvent(new Event('dragover', { cancelable: true }));
+    day(2, 1).dispatchEvent(new Event('drop'));
+    page.http.expectOne({ method: 'PUT', url: planUrl }).flush(null, { status: 500, statusText: 'Server Error' });
+    await page.settle();
+
+    expect(alert).toHaveBeenCalledWith('The Training Plan could not be saved.');
+    // The plan is as it was.
+    expect(cells(page.element, 1)[7]).toBe('14 km Long Run');
+  });
+
+  it('loads the Goal Races again with the plan when Runs come in, so a new Race Result shows', async () => {
+    const page = await render();
+    const before = page.requests.filter((request) => request.url === '/api/goal-races').length;
+
+    // A sync has stored a Run more.
+    TestBed.inject(SyncState).status.set({ running: false, importedActivities: 1, lastSyncedAt: '2027-05-12T10:00:00Z' } as SyncStatus);
+    await page.settle();
+
+    expect(page.requests.filter((request) => request.url === '/api/goal-races').length).toBe(before + 1);
+    expect(page.requestTo(planUrl)).toBe(page.requests.at(-1));
   });
 });

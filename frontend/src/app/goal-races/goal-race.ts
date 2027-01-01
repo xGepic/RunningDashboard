@@ -1,3 +1,4 @@
+import { localDate, today } from '../shared/dates';
 import { t } from '../shared/language';
 
 /** A Goal Race as returned by GET /api/goal-races, newest first. Distance in metres, Target Time in seconds. */
@@ -18,6 +19,11 @@ export interface GoalRace {
   trainingBlockEnd: string;
   /** None without a Run on race day. */
   raceResult: RaceResult | null;
+}
+
+/** The upcoming Goal Race, with race day today or later; at most one is. */
+export function upcomingRace(races: GoalRace[]): GoalRace | null {
+  return races.find((race) => localDate(race.date) >= today()) ?? null;
 }
 
 /** How a Goal Race went, from the longest Run on race day. */

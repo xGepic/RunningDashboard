@@ -1,4 +1,4 @@
-import { t } from '../shared/language';
+import { language, t } from '../shared/language';
 
 /** What a Plan Day is for. */
 export type DayKind = 'rest' | 'easy' | 'quality' | 'long' | 'swim' | 'race';
@@ -76,6 +76,55 @@ export interface TrainingPlanRequest {
   phases: { name: string; note: string | null; weeks: { days: PlanDay[] }[] }[];
 }
 
+/** The plan's weeks, first to last, each with its Phase; none without a plan. */
+export function weeksOf(plan: TrainingPlan | null): { week: PlanWeek; phase: Phase }[] {
+  return plan?.phases.flatMap((phase) => phase.weeks.map((week) => ({ week, phase }))) ?? [];
+}
+
+/** Where a day is in a plan: the indexes of its Phase, its week in that Phase, and the day from Monday. */
+export interface DayPlace {
+  phase: number;
+  week: number;
+  day: number;
+}
+
+/** `plan` with the days at `a` and `b` in each other's place, in whichever weeks they are. */
+export function withDaysSwapped(plan: TrainingPlan, a: DayPlace, b: DayPlace): TrainingPlanRequest {
+  const phases = plan.phases.map((phase) => ({ name: phase.name, note: phase.note, weeks: phase.weeks.map((week) => ({ days: [...week.days] })) }));
+  const days = (place: DayPlace) => phases[place.phase].weeks[place.week].days;
+  [days(a)[a.day], days(b)[b.day]] = [days(b)[b.day], days(a)[a.day]];
+  return { phases };
+}
+
+/** A Phase as a plan is to have it. */
+export interface PhaseShape {
+  name: string;
+  note: string;
+  /** How many weeks it is to have. */
+  weeks: number;
+  /** The plan's Phase its weeks come from, by index; null for a new Phase. */
+  from: number | null;
+}
+
+/**
+ * `plan` with `phases` as its Phases: a Phase keeps its weeks from its first; weeks it no longer has room for go from
+ * its end, and new ones are weeks of rest days. `lostWeeks` is how many of the weeks planned so far are not in it.
+ */
+export function restructured(plan: TrainingPlan, phases: PhaseShape[]): { plan: TrainingPlanRequest; lostWeeks: number } {
+  const weeksOfPhase = (phase: PhaseShape) => (phase.from === null ? [] : plan.phases[phase.from].weeks);
+  const kept = phases.reduce((sum, phase) => sum + Math.min(phase.weeks, weeksOfPhase(phase).length), 0);
+  return {
+    plan: {
+      phases: phases.map((phase) => ({
+        name: phase.name,
+        note: phase.note,
+        weeks: Array.from({ length: phase.weeks }, (_, i) => weeksOfPhase(phase)[i] ?? emptyWeek()),
+      })),
+    },
+    lostWeeks: weeksOf(plan).length - kept,
+  };
+}
+
 /** A week of rest days, as a new week of a plan starts. */
 export function emptyWeek(): { days: PlanDay[] } {
   return { days: Array.from({ length: 7 }, (): PlanDay => ({ kind: 'rest', title: null, note: null, distance: null })) };
@@ -84,9 +133,9 @@ export function emptyWeek(): { days: PlanDay[] } {
 /** A day of a Training Week, as the API names it. */
 export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
-/** A day of a Training Week with its name in the Language, and the name's first letter. */
-function weekday(day: Weekday, name: () => string): { day: Weekday; readonly name: string; readonly initial: string } {
-  return { day, get name() { return name(); }, get initial() { return name()[0]; } };
+/** A day of a Training Week with its name in the Language, the name's first letter, and the name cut short: "Mon", or "Mo" in German. */
+function weekday(day: Weekday, name: () => string): { day: Weekday; readonly name: string; readonly initial: string; readonly short: string } {
+  return { day, get name() { return name(); }, get initial() { return name()[0]; }, get short() { return name().slice(0, language() === 'de' ? 2 : 3); } };
 }
 
 /** The days of a Training Week, Monday first. */

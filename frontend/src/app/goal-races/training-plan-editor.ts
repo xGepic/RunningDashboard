@@ -1,30 +1,11 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, Injector, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
-import { fieldErrorsOf } from '../shared/field-errors';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Translate, t } from '../shared/language';
-import { GoalRace } from './goal-race';
-import { TrainingPlan, TrainingPlanRequest, emptyWeek } from './training-plan';
-
-/** Where a day is in a plan: the indexes of its Phase, its week in that Phase, and the day from Monday. */
-export interface DayPlace {
-  phase: number;
-  week: number;
-  day: number;
-}
-
-/** A Phase as the structure form has it. */
-interface PhaseRow {
-  name: string;
-  note: string;
-  /** From a number input: NaN while it is empty. */
-  weeks: number;
-  /** The plan's Phase its weeks come from, by index; null for a new Phase. */
-  from: number | null;
-}
+import { GoalRacePlan } from './goal-race-plan';
+import { PhaseShape, TrainingPlanRequest, restructured } from './training-plan';
 
 /**
- * The dialog that changes a Goal Race's Training Plan: its Phases, and it takes a plan from a file, which is how a race
- * gets one, and deletes it. A plan's days come from its file; two of them can be swapped. Every change saves the plan whole.
+ * The dialog on a Goal Race's Training Plan: the form for its Phases, and the way to take a plan from a file, which is
+ * how a race gets one, and to delete it. What it changes, it saves through the page's GoalRacePlan.
  */
 @Component({
   selector: 'app-training-plan-editor',
@@ -33,22 +14,19 @@ interface PhaseRow {
   styleUrl: './training-plan-editor.scss',
 })
 export class TrainingPlanEditor {
-  private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
 
-  readonly race = input.required<GoalRace>();
-  /** Null while the race has no plan. */
-  readonly plan = input.required<TrainingPlan | null>();
+  /** The race and its plan, and the way to save it. */
+  readonly plans = input.required<GoalRacePlan>();
 
-  /** The plan as saved. */
-  readonly saved = output<TrainingPlan>();
-  readonly removed = output<void>();
+  /** Null while the race has no plan. */
+  protected readonly plan = computed(() => this.plans().plan());
+  protected readonly saving = computed(() => this.plans().saving());
 
   /** The Phases as typed; null while their dialog is closed. */
-  protected readonly structure = signal<{ phases: PhaseRow[] } | null>(null);
+  protected readonly structure = signal<{ phases: PhaseShape[] } | null>(null);
   /** What kept the dialog from saving. */
   protected readonly errors = signal<string[]>([]);
-  protected readonly saving = signal(false);
 
   private readonly structureDialog = viewChild.required<ElementRef<HTMLDialogElement>>('structureDialog');
 
@@ -62,16 +40,7 @@ export class TrainingPlanEditor {
     afterNextRender(() => this.structureDialog().nativeElement.showModal(), { injector: this.injector });
   }
 
-  /** Saves the plan with the days at `a` and `b` in each other's place, in whichever weeks they are. */
-  swapDays(a: DayPlace, b: DayPlace): void {
-    if (this.saving()) return;
-    const phases = this.plan()!.phases.map((phase) => ({ ...phase, weeks: phase.weeks.map((week) => ({ days: [...week.days] })) }));
-    const days = (place: DayPlace) => phases[place.phase].weeks[place.week].days;
-    [days(a)[a.day], days(b)[b.day]] = [days(b)[b.day], days(a)[a.day]];
-    this.put({ phases }, false);
-  }
-
-  protected setPhase(index: number, change: Partial<PhaseRow>): void {
+  protected setPhase(index: number, change: Partial<PhaseShape>): void {
     this.structure.update((s) => s && { ...s, phases: s.phases.map((phase, i) => (i === index ? { ...phase, ...change } : phase)) });
   }
 
@@ -94,30 +63,20 @@ export class TrainingPlanEditor {
     if (this.structure() !== null) this.close();
   }
 
-  /**
-   * A Phase keeps its weeks from its first; weeks it no longer has room for go from its end, and new ones are weeks of
-   * rest days.
-   */
-  protected saveStructure(event: Event): void {
+  /** Saves the plan with its Phases as typed; asks first when weeks planned so far would go. */
+  protected async saveStructure(event: Event): Promise<void> {
     event.preventDefault();
     const { phases } = this.structure()!;
+    // A number input is NaN while it is empty.
     if (phases.some((phase) => !Number.isInteger(phase.weeks) || phase.weeks < 1)) {
       this.errors.set([t('A Phase has a whole number of weeks, at least one.')]);
       return;
     }
 
-    const planned = this.plan()?.phases ?? [];
-    const kept = phases.reduce((sum, phase) => sum + (phase.from === null ? 0 : Math.min(phase.weeks, planned[phase.from].weeks.length)), 0);
-    const before = planned.reduce((sum, phase) => sum + phase.weeks.length, 0);
-    if (kept < before && !confirm(t('{count} of the weeks planned so far are taken away, with what is planned for them. Save anyway?', { count: before - kept })))
+    const { plan, lostWeeks } = restructured(this.plan()!, phases);
+    if (lostWeeks > 0 && !confirm(t('{count} of the weeks planned so far are taken away, with what is planned for them. Save anyway?', { count: lostWeeks })))
       return;
-
-    this.put({
-      phases: phases.map((phase) => {
-        const weeks = phase.from === null ? [] : planned[phase.from].weeks;
-        return { name: phase.name, note: phase.note, weeks: Array.from({ length: phase.weeks }, (_, i) => weeks[i] ?? emptyWeek()) };
-      }),
-    });
+    await this.save(plan);
   }
 
   /** Saves the plan in a file the Athlete picked, in place of the one the race has. */
@@ -126,41 +85,28 @@ export class TrainingPlanEditor {
     // So picking the same file again, say after mending it, imports it again.
     input.value = '';
     if (!file) return;
-    if (this.plan() && !confirm(t('Replace the Training Plan of {race} with the one in {file}?', { race: this.race().name, file: file.name }))) return;
+    const race = this.plans().race()!;
+    if (this.plan() && !confirm(t('Replace the Training Plan of {race} with the one in {file}?', { race: race.name, file: file.name }))) return;
+    let plan: TrainingPlanRequest;
     try {
-      this.put(JSON.parse(await file.text()));
+      plan = JSON.parse(await file.text());
     } catch {
       this.errors.set([t('{file} is not a Training Plan file.', { file: file.name })]);
+      return;
     }
+    await this.save(plan);
   }
 
-  protected remove(): void {
-    const race = this.race();
-    if (!confirm(t('Delete the Training Plan of {race}, with everything planned for its weeks?', { race: race.name }))) return;
-    this.http.delete(`/api/goal-races/${race.id}/training-plan`).subscribe({
-      next: () => {
-        this.close();
-        this.removed.emit();
-      },
-      error: () => this.errors.set([t('The Training Plan could not be deleted.')]),
-    });
+  protected async remove(): Promise<void> {
+    if (!confirm(t('Delete the Training Plan of {race}, with everything planned for its weeks?', { race: this.plans().race()!.name }))) return;
+    if (await this.plans().remove()) this.close();
+    else this.errors.set([t('The Training Plan could not be deleted.')]);
   }
 
-  /** @param inDialog Whether a dialog is open to tell what kept the plan from saving; without one the browser tells it. */
-  private put(plan: TrainingPlanRequest, inDialog = true): void {
-    this.saving.set(true);
-    this.http.put<TrainingPlan>(`/api/goal-races/${this.race().id}/training-plan`, plan).subscribe({
-      next: (saved) => {
-        this.saving.set(false);
-        this.close();
-        this.saved.emit(saved);
-      },
-      error: (response: HttpErrorResponse) => {
-        this.saving.set(false);
-        const errors = Object.values(fieldErrorsOf(response, t('The Training Plan could not be saved.'))).flat();
-        if (inDialog) this.errors.set(errors);
-        else alert(errors.join('\n'));
-      },
-    });
+  /** The dialog closes once the plan is saved, and otherwise tells what kept it from saving. */
+  private async save(plan: TrainingPlanRequest): Promise<void> {
+    const errors = await this.plans().save(plan);
+    if (errors.length) this.errors.set(errors);
+    else this.close();
   }
 }

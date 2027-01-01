@@ -2,10 +2,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GoalRace } from '../goal-races/goal-race';
-import { TrainingPlan, dayTitle, weekdays } from '../goal-races/training-plan';
+import { TrainingPlan, dayTitle, weekdays, weeksOf } from '../goal-races/training-plan';
 import { daysBetween, localDate, today } from '../shared/dates';
 import { formatDuration } from '../shared/format';
-import { LocalDate, Translate, language } from '../shared/language';
+import { LocalDate, Translate } from '../shared/language';
 import { Units } from '../shared/units';
 
 /**
@@ -32,7 +32,7 @@ export class PlanTodayCard {
 
   /** The plan's current week with today in it, or its first week while the plan has not begun; none without a plan. */
   protected readonly view = computed(() => {
-    const weeks = this.plan()?.phases.flatMap((phase) => phase.weeks.map((week) => ({ week, phase: phase.name }))) ?? [];
+    const weeks = weeksOf(this.plan());
     const index = weeks.findIndex(({ week }) => week.status !== 'past');
     if (index < 0) return null;
     const { week, phase } = weeks[index];
@@ -40,21 +40,16 @@ export class PlanTodayCard {
     const todayIndex = week.status === 'current' ? daysBetween(localDate(week.start), this.now) : -1;
     return {
       week,
-      phase,
+      phase: phase.name,
       weekCount: weeks.length,
       today: week.days[todayIndex] ?? null,
       // On a Sunday, the next week's Monday; none on race day.
       tomorrow: todayIndex < 0 ? null : (week.days[todayIndex + 1] ?? weeks[index + 1]?.week.days[0] ?? null),
       daysToStart: daysBetween(this.now, localDate(week.start)),
-      days: week.days.map((day, i) => ({ day, name: weekdays[i].name, today: i === todayIndex, past: i < todayIndex })),
+      days: week.days.map((day, i) => ({ day, name: weekdays[i].name, short: weekdays[i].short, today: i === todayIndex, past: i < todayIndex })),
       progress: week.plannedDistance > 0 ? Math.min(100, ((week.actualDistance ?? 0) / week.plannedDistance) * 100) : 0,
     };
   });
 
   protected readonly dayTitle = dayTitle;
-
-  /** "Mon", or "Mo" in German. */
-  protected shortDay(name: string): string {
-    return name.slice(0, language() === 'de' ? 2 : 3);
-  }
 }

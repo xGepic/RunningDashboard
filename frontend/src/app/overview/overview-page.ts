@@ -2,12 +2,12 @@ import { DOCUMENT } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { GoalRace } from '../goal-races/goal-race';
-import { TrainingPlan } from '../goal-races/training-plan';
+import { upcomingRace } from '../goal-races/goal-race';
+import { GoalRacePlan } from '../goal-races/goal-race-plan';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { Breaks } from '../shared/breaks';
 import { shortWeekLabel } from '../shared/charts';
-import { addDays, isoDate, localDate, mondayOf, today } from '../shared/dates';
+import { addDays, isoDate, mondayOf, today } from '../shared/dates';
 import { formatDuration, formatHoursMinutes, formatOneDecimal, formatSwimPace, formatWhole } from '../shared/format';
 import { LocalDate, Translate, formatDay, t } from '../shared/language';
 import { Units } from '../shared/units';
@@ -40,24 +40,9 @@ export class OverviewPage {
   protected readonly formatDuration = formatDuration;
 
   protected readonly overview = httpResource<Overview>(() => '/api/overview');
-  private readonly goalRaces = httpResource<GoalRace[]>(() => '/api/goal-races');
 
-  /** The upcoming Goal Race; none without one, or while the races could not be loaded. */
-  protected readonly race = computed(() => (this.goalRaces.hasValue() ? (this.goalRaces.value().find((r) => localDate(r.date) >= this.now) ?? null) : null));
-
-  /** Its id alone, so the plan is not asked for again when the Goal Races are loaded again and the race is still the same. */
-  private readonly raceId = computed(() => this.race()?.id);
-
-  /** Its plan; an error (404) while it has none. */
-  private readonly planResource = httpResource<TrainingPlan>(() => {
-    const id = this.raceId();
-    return id === undefined ? undefined : `/api/goal-races/${id}/training-plan`;
-  });
-
-  protected readonly plan = computed(() => (this.planResource.hasValue() ? this.planResource.value() : null));
-
-  /** Whether the plan is still being asked for the first time, so it is not yet known whether the race has one. */
-  protected readonly planLoading = computed(() => this.planResource.isLoading() && !this.planResource.hasValue());
+  /** The upcoming Goal Race and its Training Plan. */
+  protected readonly plans = new GoalRacePlan(upcomingRace);
 
   /** Metres run so far this year, for the Yearly Goal. */
   protected readonly thisYearsDistance = computed(() => (this.overview.hasValue() ? this.overview.value().current.year.distance : 0));
@@ -104,10 +89,7 @@ export class OverviewPage {
   );
 
   constructor() {
-    reloadOnSync(() => {
-      this.overview.reload();
-      this.planResource.reload();
-    });
+    reloadOnSync(() => this.overview.reload());
     // The Overview scrolls without a visible scrollbar.
     const root = inject(DOCUMENT).documentElement;
     root.classList.add('no-scrollbar');
