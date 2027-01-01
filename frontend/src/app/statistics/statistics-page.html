@@ -127,9 +127,6 @@
                   </div>
                   <div class="stat"><span class="label">{{ 'Avg / week' | t }}</span><span class="value">{{ trainingTimeLabel(stats.average) }}</span></div>
                   <div class="stat"><span class="label">{{ 'Rides & Swims' | t }}</span><span class="value">{{ stats.crossTrainingShare }} <span class="unit">%</span></span></div>
-                  @if (stats.goalMet; as met) {
-                    <div class="stat"><span class="label">{{ 'Weekly goal met' | t }}</span><span class="value">{{ met.weeks }} <span class="unit">{{ 'of {count} weeks' | t: { count: met.of } }}</span></span></div>
-                  }
                 </div>
               }
               <ng-container *ngTemplateOutlet="yearNav; context: { $implicit: trainingTimeYear }" />

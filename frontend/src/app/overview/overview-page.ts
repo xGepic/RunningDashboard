@@ -16,7 +16,6 @@ import { OnThisDayCard } from './on-this-day-card';
 import { Overview, Totals } from './overview';
 import { PlanTodayCard } from './plan-today-card';
 import { StreakCard } from './streak-card';
-import { WeeklyTimeGoalCard } from './weekly-time-goal-card';
 import { YearlyGoalCard } from './yearly-goal-card';
 
 /**
@@ -25,7 +24,7 @@ import { YearlyGoalCard } from './yearly-goal-card';
  */
 @Component({
   selector: 'app-overview-page',
-  imports: [LocalDate, OnThisDayCard, PlanTodayCard, RouterLink, StreakCard, Translate, WeeklyTimeGoalCard, YearlyGoalCard],
+  imports: [LocalDate, OnThisDayCard, PlanTodayCard, RouterLink, StreakCard, Translate, YearlyGoalCard],
   templateUrl: './overview-page.html',
   styleUrl: './overview-page.scss',
 })
@@ -63,15 +62,10 @@ export class OverviewPage {
   /** Metres run so far this year, for the Yearly Goal. */
   protected readonly thisYearsDistance = computed(() => (this.overview.hasValue() ? this.overview.value().current.year.distance : 0));
 
-  /** How many cards the goal row has, for its layout: the goals shown, the Streak, and On this day when it has Runs. */
+  /** How many cards the goal row has, for its layout: the Yearly Goal if shown, the Streak, and On this day when it has Runs. */
   protected readonly goalRowCards = computed(() => {
     const overview = this.overview.hasValue() ? this.overview.value() : null;
-    return [
-      this.settings.showYearlyGoal(),
-      this.settings.showWeeklyTimeGoal() && !!overview?.thisWeek,
-      !!overview?.streak,
-      !!overview?.onThisDay,
-    ].filter(Boolean).length;
+    return [this.settings.showYearlyGoal(), !!overview?.streak, !!overview?.onThisDay].filter(Boolean).length;
   });
 
   /** What was run in the current Training Week, month and year. */
@@ -120,7 +114,7 @@ export class OverviewPage {
     inject(DestroyRef).onDestroy(() => root.classList.remove('no-scrollbar'));
   }
 
-  /** The Yearly Goal or the Weekly Time Goal was set, changed or removed. */
+  /** The Yearly Goal was set, changed or removed. */
   protected goalChanged(): void {
     this.overview.reload();
   }

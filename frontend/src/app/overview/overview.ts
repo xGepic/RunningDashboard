@@ -8,8 +8,6 @@ export interface Overview {
   weeks: WeekDistance[];
   /** The current year's Yearly Goal; none without one. */
   yearlyGoal: YearlyGoal | null;
-  /** None without one. */
-  weeklyTimeGoal: WeeklyTimeGoal | null;
   /** None without Runs. */
   streak: Streak | null;
   /**
@@ -17,8 +15,6 @@ export interface Overview {
    * week; empty without Runs or without Rides and Swims.
    */
   trainingTime: TrainingTimeWeek[];
-  /** The current Training Week's Training Time, Rides and Swims or not; none without Runs. */
-  thisWeek: TrainingTimeWeek | null;
   /** Today's date a year ago; none without Runs on it. */
   onThisDay: OnThisDay | null;
   /** What was run in the current Training Week, calendar month and calendar year. */
@@ -79,11 +75,6 @@ export interface StreakWeek {
   /** The Monday (yyyy-MM-dd). */
   start: string;
   hasRun: boolean;
-}
-
-/** The Training Time the Athlete wants in every Training Week, Runs, Rides and Swims together, in seconds. */
-export interface WeeklyTimeGoal {
-  time: number;
 }
 
 /** The distance the Athlete wants to run in a calendar year, in metres. */

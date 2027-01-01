@@ -17,7 +17,6 @@ public static class OverviewEndpoints
                 .ToListAsync(cancellationToken);
             var today = clock.Today();
             var goal = await db.GetYearlyGoalAsync(today.Year, cancellationToken);
-            var weeklyGoal = await db.WeeklyTimeGoals.SingleOrDefaultAsync(cancellationToken);
             // On 29 February, 28 February a year ago.
             var yearAgo = today.AddYears(-1);
             var yearAgoStart = yearAgo.ToDateTime(TimeOnly.MinValue);
@@ -47,7 +46,6 @@ public static class OverviewEndpoints
                 runs,
                 listed,
                 goal is null ? null : YearlyGoalResponse.From(goal),
-                weeklyGoal is null ? null : WeeklyTimeGoalResponse.From(weeklyGoal),
                 runsYearAgo.Count == 0 ? null : new OnThisDayResponse(yearAgo, runsYearAgo),
                 recentActivities,
                 today);

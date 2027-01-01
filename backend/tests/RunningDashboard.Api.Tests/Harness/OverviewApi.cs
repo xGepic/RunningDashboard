@@ -9,10 +9,8 @@ public sealed record OverviewResponse(
     List<YearResponse> Years,
     List<OverviewWeekResponse> Weeks,
     YearlyGoalResponse? YearlyGoal,
-    WeeklyTimeGoalResponse? WeeklyTimeGoal,
     StreakResponse? Streak,
     List<TrainingTimeWeekResponse> TrainingTime,
-    TrainingTimeWeekResponse? ThisWeek,
     OnThisDayResponse? OnThisDay,
     CurrentResponse Current,
     List<OverviewActivityResponse> RecentActivities);
@@ -33,9 +31,6 @@ public sealed record OverviewWeekResponse(DateOnly Start, double Distance);
 
 /// <param name="Distance">Metres.</param>
 public sealed record YearlyGoalResponse(int Year, double Distance);
-
-/// <param name="Time">Seconds.</param>
-public sealed record WeeklyTimeGoalResponse(int Time);
 
 public sealed record StreakResponse(int Current, DateOnly? Start, bool ThisWeekHasRun, LongestStreakResponse Longest, List<StreakWeekResponse> RecentWeeks);
 

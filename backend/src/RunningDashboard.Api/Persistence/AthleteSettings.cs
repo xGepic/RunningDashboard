@@ -33,9 +33,6 @@ public sealed class AthleteSettings
     /// <summary>Whether the Overview shows the Yearly Goal; a hidden goal is kept for when it is shown again.</summary>
     public bool ShowYearlyGoal { get; set; } = true;
 
-    /// <summary>Whether the Overview shows the Weekly Time Goal; a hidden goal is kept for when it is shown again.</summary>
-    public bool ShowWeeklyTimeGoal { get; set; } = true;
-
     public const string English = "en";
     public const string German = "de";
 

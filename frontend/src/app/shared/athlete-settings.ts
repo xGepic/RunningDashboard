@@ -13,13 +13,11 @@ export interface Settings {
   theme: Theme;
   /** Whether the Overview shows the Yearly Goal; a hidden goal is kept. */
   showYearlyGoal: boolean;
-  /** Whether the Overview shows the Weekly Time Goal, its card and its line in the Training Time chart; a hidden goal is kept. */
-  showWeeklyTimeGoal: boolean;
   language: Language;
 }
 
 /** What applies until the stored settings are in, or when they cannot be loaded. */
-const defaults: Settings = { distanceUnit: 'km', shoeMaximumDistance: 700_000, theme: 'blue', showYearlyGoal: true, showWeeklyTimeGoal: true, language: 'en' };
+const defaults: Settings = { distanceUnit: 'km', shoeMaximumDistance: 700_000, theme: 'blue', showYearlyGoal: true, language: 'en' };
 
 /**
  * The Athlete's settings, loaded once as the app starts. A change shows at once and is saved in the background;
@@ -38,7 +36,6 @@ export class AthleteSettings {
   readonly shoeMaximumDistance = computed(() => this.current().shoeMaximumDistance);
   readonly theme = computed(() => this.current().theme);
   readonly showYearlyGoal = computed(() => this.current().showYearlyGoal);
-  readonly showWeeklyTimeGoal = computed(() => this.current().showWeeklyTimeGoal);
   readonly language = language.asReadonly();
 
   constructor() {
