@@ -97,16 +97,14 @@ internal sealed record PlanDayRequest(string? Kind, string? Title, string? Note,
 /// <param name="Phases">First to last.</param>
 internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PhaseResponse> Phases)
 {
-    /// <param name="runDistances">The metres of each Run in the plan's Training Block, by its Training Week.</param>
-    /// <param name="runOfDay">The longest Run of each day of the Training Block that has one, by local time.</param>
-    /// <param name="activeDays">The days of the Training Block with a Run, a Ride or a Swim, by local time.</param>
-    public static TrainingPlanResponse From(
-        GoalRace race,
-        ILookup<TrainingWeek, double> runDistances,
-        IReadOnlyDictionary<DateOnly, (long Id, string Name, double Distance)> runOfDay,
-        IReadOnlySet<DateOnly> activeDays,
-        DateOnly today)
+    /// <param name="runs">The Runs in the plan's Training Block, by local time.</param>
+    /// <param name="ridesAndSwims">The local starts of the Rides and Swims in it.</param>
+    public static TrainingPlanResponse From(GoalRace race, IReadOnlyCollection<RunSummary> runs, IEnumerable<DateTime> ridesAndSwims, DateOnly today)
     {
+        var runDistances = runs.ToLookup(r => TrainingWeek.Of(r.StartLocal), r => r.Distance);
+        // A day's Run is its longest, picked as a week's Long Run is.
+        var runOfDay = runs.GroupBy(r => DateOnly.FromDateTime(r.StartLocal)).ToDictionary(day => day.Key, day => TrainingCalendar.LongRunOf(day)!);
+        var activeDays = runs.Select(r => r.StartLocal).Concat(ridesAndSwims).Select(DateOnly.FromDateTime).ToHashSet();
         var plan = race.TrainingPlan!;
         var thisWeek = TrainingWeek.Of(today);
         var week = race.TrainingBlock.FirstWeek;
@@ -129,7 +127,7 @@ internal sealed record TrainingPlanResponse(int GoalRaceId, IReadOnlyList<PhaseR
                     [.. planned.Days.Select((d, i) =>
                     {
                         var date = monday.AddDays(i);
-                        (long Id, string Name, double Distance)? run = d.Kind is not (DayKind.Rest or DayKind.Swim) && runOfDay.TryGetValue(date, out var found) ? found : null;
+                        var run = d.Kind is DayKind.Rest or DayKind.Swim ? null : runOfDay.GetValueOrDefault(date);
                         // A rest day only counts once it is over: until then an Activity can still come.
                         var rested = d.Kind == DayKind.Rest && date < today && !activeDays.Contains(date);
                         return new PlanDayResponse(ApiNames.Of(d.Kind), d.Title, d.Note, d.Distance, run?.Id, run?.Name, run?.Distance, run is not null || rested);

@@ -58,17 +58,12 @@ public static class TrainingPlanEndpoints
         var until = block.End.AddDays(1).ToDateTime(TimeOnly.MinValue);
         var runs = await db.Runs
             .Where(r => r.StartLocal >= from && r.StartLocal < until)
-            .Select(r => new { r.Id, r.Name, r.StartLocal, r.Distance })
+            .Select(r => new RunSummary(r.Id, r.Name, r.StartLocal, r.Distance, r.MovingTime))
             .ToListAsync(cancellationToken);
-        var listed = await db.ListedActivities
+        var ridesAndSwims = await db.ListedActivities
             .Where(a => a.StartLocal >= from && a.StartLocal < until)
             .Select(a => a.StartLocal)
             .ToListAsync(cancellationToken);
-        return TrainingPlanResponse.From(
-            race,
-            runs.ToLookup(r => TrainingWeek.Of(r.StartLocal), r => r.Distance),
-            runs.GroupBy(r => DateOnly.FromDateTime(r.StartLocal)).ToDictionary(day => day.Key, day => day.Select(r => (r.Id, r.Name, r.Distance)).MaxBy(r => r.Distance)),
-            runs.Select(r => r.StartLocal).Concat(listed).Select(DateOnly.FromDateTime).ToHashSet(),
-            clock.Today());
+        return TrainingPlanResponse.From(race, runs, ridesAndSwims, clock.Today());
     }
 }
