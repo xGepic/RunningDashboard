@@ -137,33 +137,3 @@
     white-space: nowrap;
   }
 }
-
-.compare {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 24px;
-}
-
-.metric {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  // A grid item is at least as wide as its content: let the chart shrink with the page.
-  min-width: 0;
-  margin: 0;
-
-  figcaption {
-    color: var(--text-muted);
-    font-size: 12.5px;
-  }
-
-  .chart {
-    height: 220px;
-  }
-}

@@ -1,9 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { Shoe } from './shoe';
 import { ShoesPage } from './shoes-page';
 
@@ -16,16 +14,12 @@ describe('ShoesPage', () => {
   });
 
   async function render(shoeMaximumDistance: number, shoes: Shoe[]) {
-    // The charts resize with their card; jsdom has no ResizeObserver.
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     TestBed.configureTestingModule({
       imports: [ShoesPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
-        // jsdom cannot draw; the tests read the charts' options instead.
-        provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } }),
       ],
     });
     const fixture = TestBed.createComponent(ShoesPage);
@@ -46,23 +40,6 @@ describe('ShoesPage', () => {
     });
     return { element, wear, fixture };
   }
-
-  it('compares the Shoes in a column chart each for distance, Runs and average per Run', async () => {
-    const { element, fixture } = await render(700_000, [shoe('g1', 'Pegasus', 460_000), shoe('g2', 'ASICS Novablast 4', 120_000)]);
-
-    type Options = { xAxis: { data: string[] }; series: { data: { value: number }[]; label: { formatter: (point: { dataIndex: number }) => string } }[] };
-    const charts = fixture.debugElement.queryAll(By.directive(NgxEchartsDirective)).map((chart) => chart.injector.get(NgxEchartsDirective).options() as Options);
-    expect([...element.querySelectorAll('.metric figcaption')].map((caption) => caption.textContent!.trim())).toEqual(['Distance · km', 'Runs', 'Avg per Run · km']);
-    expect(charts.map((chart) => chart.xAxis.data)).toEqual(Array(3).fill(['Pegasus', 'ASICS\nNovablast 4']));
-    expect(charts.map((chart) => chart.series[0].data.map((column) => column.value))).toEqual([[460, 120], [10, 10], [46, 12]]);
-    expect(charts.map((chart) => chart.series[0].label.formatter({ dataIndex: 0 }))).toEqual(['460.0', '10', '46.0']);
-  });
-
-  it('has nothing to compare with a single Shoe', async () => {
-    const { element } = await render(700_000, [shoe('g1', 'Pegasus', 460_000)]);
-
-    expect(element.querySelector('.compare')).toBeNull();
-  });
 
   it('measures each Shoe against the Maximum Distance from Settings', async () => {
     const { wear } = await render(500_000, [shoe('g1', 'Pegasus', 460_000), shoe('g2', 'Vaporfly', 120_000), shoe('g3', 'Ghost', 530_000)]);

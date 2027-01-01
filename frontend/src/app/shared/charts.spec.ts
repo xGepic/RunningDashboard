@@ -1,5 +1,5 @@
 import { ChartColors } from './chart-theme';
-import { TrainingTimeWeek, paceAxis, trainingTimeChart, trainingTimeLabel, wrapName } from './charts';
+import { TrainingTimeWeek, paceAxis, trainingTimeChart, trainingTimeLabel } from './charts';
 
 describe('paceAxis', () => {
   it('ticks every 10 seconds around close Paces', () => {
@@ -51,19 +51,6 @@ describe('trainingTimeChart', () => {
     expect(radii(0)).toEqual([0, 0, [3, 3, 0, 0]]);
     expect(radii(1)).toEqual([0, [3, 3, 0, 0], 0]);
     expect(radii(2)).toEqual([0, 0, 0]);
-  });
-});
-
-describe('wrapName', () => {
-  it('breaks a name at its spaces into lines of about 12 characters', () => {
-    expect(wrapName('Pegasus')).toBe('Pegasus');
-    expect(wrapName('ASICS Novablast 4')).toBe('ASICS\nNovablast 4');
-    expect(wrapName('Nike Air Zoom Pegasus 41')).toBe('Nike Air\nZoom Pegasus\n41');
-  });
-
-  it('keeps a word longer than a line whole', () => {
-    expect(wrapName('Endorphin Speedmaster')).toBe('Endorphin\nSpeedmaster');
-    expect(wrapName('Hyperspeedmaster 3')).toBe('Hyperspeedmaster\n3');
   });
 });
 
