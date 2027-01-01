@@ -14,6 +14,8 @@ const race: GoalRace = {
 };
 
 const rest: PlanDay = { kind: 'rest', title: 'Rest', note: null, distance: null };
+/** Monday 10 May, over and without an Activity. */
+const rested: PlanDay = { ...rest, done: true };
 
 /** Two weeks on Wed 12 May 2027: the current one of "Base", and the Race Week as "Taper". */
 const plan: TrainingPlan = {
@@ -24,7 +26,7 @@ const plan: TrainingPlan = {
       weeks: [{
         number: 1, start: '2027-05-10', end: '2027-05-16', status: 'current', plannedDistance: 19000, actualDistance: 5200,
         days: [
-          rest, { kind: 'easy', title: '5 km easy', note: '+ 4 strides', distance: 5000, runId: 7 }, rest, rest,
+          rested, { kind: 'easy', title: '5 km easy', note: '+ 4 strides', distance: 5000, runId: 7, done: true }, rest, rest,
           { kind: 'swim', title: null, note: '30–45 min', distance: null }, rest, { kind: 'long', title: '14 km Long Run', note: null, distance: 14000 },
         ],
       }],
@@ -100,8 +102,8 @@ describe('TrainingPlanPage', () => {
     expect([...element.querySelectorAll('.card-title')].map((title) => title.textContent!.trim())).toEqual(
       ['Planned distance per week', 'Phase 1 · Base', 'Phase 2 · Taper', 'Goal Races']);
     // A cell's parts are elements of their own, so their texts run together here.
-    // Tuesday had its Run, so it is done.
-    expect(cells(element, 1)).toEqual(['W110 May – 16 May', 'Rest', '5 km easy+ 4 strides✓', 'Rest', 'Rest', 'Swimming30–45 min', 'Rest', '14 km Long Run', '19 km', '5.2 km']);
+    // Monday was rested and Tuesday had its Run, so both are done.
+    expect(cells(element, 1)).toEqual(['W110 May – 16 May', 'Rest✓', '5 km easy+ 4 strides✓', 'Rest', 'Rest', 'Swimming30–45 min', 'Rest', '14 km Long Run', '19 km', '5.2 km']);
     expect(row(element, 1).getAttribute('aria-current')).toBe('date');
     expect(row(element, 1).querySelector('.kind-long')!.textContent).toContain('14 km Long Run');
     // The Goal Race itself stands apart from the rest of its week, which has not begun.

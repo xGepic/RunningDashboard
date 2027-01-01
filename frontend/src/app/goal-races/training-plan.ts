@@ -34,6 +34,8 @@ export interface PlanDay {
   distance: number | null;
   /** The longest Run of the day, as the API tells it, which makes the day done; never for a rest or swimming day. */
   runId?: number | null;
+  /** Whether the day went as planned, as the API tells it: a Run was on it, or a rest day is over without an Activity. */
+  done?: boolean;
 }
 
 /** A Goal Race's Training Plan as GET and PUT /api/goal-races/{id}/training-plan return it. */

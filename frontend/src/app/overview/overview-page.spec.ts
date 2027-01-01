@@ -47,7 +47,7 @@ const plan: TrainingPlan = {
       {
         number: 1, start: '2026-10-05', end: '2026-10-11', status: 'current', plannedDistance: 40000, actualDistance: 10000,
         days: [
-          rest, { kind: 'quality', title: '10 km Tempo', note: null, distance: 10000, runId: 7 }, rest, { kind: 'easy', title: '8 km easy', note: null, distance: 8000 },
+          rest, { kind: 'quality', title: '10 km Tempo', note: null, distance: 10000, runId: 7, done: true }, rest, { kind: 'easy', title: '8 km easy', note: null, distance: 8000 },
           { kind: 'easy', title: '6 km easy', note: '+ 4 strides', distance: 6000 }, { kind: 'swim', title: null, note: '30 min', distance: null },
           { kind: 'long', title: '16 km Long Run', note: null, distance: 16000 },
         ],

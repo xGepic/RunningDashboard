@@ -107,7 +107,7 @@
   position: relative;
 }
 
-/* A Run was on the day; the tick leads to it. */
+/* The day is done; after a Run the tick leads to it. */
 .done {
   position: absolute;
   top: 6px;
@@ -121,6 +121,11 @@
   &:hover {
     color: var(--text);
   }
+}
+
+/* A rested day's tick leads nowhere and leaves the day below it to be clicked and dragged. */
+span.done {
+  pointer-events: none;
 }
 
 /* The week today is in. */
