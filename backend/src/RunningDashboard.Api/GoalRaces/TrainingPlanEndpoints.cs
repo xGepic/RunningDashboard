@@ -50,7 +50,7 @@ public static class TrainingPlanEndpoints
         });
     }
 
-    /// <summary>The plan of <paramref name="race"/> with the distance run in each of its weeks and the days a Run was on.</summary>
+    /// <summary>The plan of <paramref name="race"/> with the distance run in each of its weeks and the Run of each of its days.</summary>
     private static async Task<TrainingPlanResponse> ResponseAsync(GoalRace race, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken)
     {
         var block = race.TrainingBlock;
@@ -58,12 +58,12 @@ public static class TrainingPlanEndpoints
         var until = block.End.AddDays(1).ToDateTime(TimeOnly.MinValue);
         var runs = await db.Runs
             .Where(r => r.StartLocal >= from && r.StartLocal < until)
-            .Select(r => new { r.StartLocal, r.Distance })
+            .Select(r => new { r.Id, r.StartLocal, r.Distance })
             .ToListAsync(cancellationToken);
         return TrainingPlanResponse.From(
             race,
             runs.ToLookup(r => TrainingWeek.Of(r.StartLocal), r => r.Distance),
-            runs.Select(r => DateOnly.FromDateTime(r.StartLocal)).ToHashSet(),
+            runs.GroupBy(r => DateOnly.FromDateTime(r.StartLocal)).ToDictionary(day => day.Key, day => day.MaxBy(r => r.Distance)!.Id),
             clock.Today());
     }
 }

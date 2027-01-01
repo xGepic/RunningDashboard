@@ -1,8 +1,5 @@
 namespace RunningDashboard.Api.Persistence;
 
-/// <summary>A pace the plan's days refer to, as the Athlete wrote it: "Easy", "6:50–7:30 /km", "full sentences are no problem".</summary>
-public sealed record PaceZone(string Name, string? Pace, string? Feel);
-
 /// <summary>Consecutive Training Weeks of a Training Plan with one purpose, named by the Athlete.</summary>
 /// <param name="Weeks">First to last, at least one.</param>
 public sealed record Phase(string Name, string? Note, IReadOnlyList<PlanWeek> Weeks);

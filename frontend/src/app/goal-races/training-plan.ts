@@ -13,6 +13,11 @@ export const dayKinds: { kind: DayKind; readonly name: string }[] = [
   { kind: 'race', get name() { return t('Test / Race'); } },
 ];
 
+/** "7 km Tempo", or the Day Kind's name for a day without a title. */
+export function dayTitle(day: PlanDay): string {
+  return day.title ?? dayKinds.find((option) => option.kind === day.kind)!.name;
+}
+
 /** Whether a day of this kind has a Run, and so can have a distance. */
 export function hasRun(kind: DayKind): boolean {
   return kind !== 'rest' && kind !== 'swim';
@@ -27,21 +32,13 @@ export interface PlanDay {
   note: string | null;
   /** Metres to run; null for a day without a Run. */
   distance: number | null;
-  /** Whether a Run was on the day, as the API tells it; never for a rest or swimming day. */
-  done?: boolean;
-}
-
-/** A pace the plan's days refer to, as the Athlete wrote it. */
-export interface PaceZone {
-  name: string;
-  pace: string | null;
-  feel: string | null;
+  /** The longest Run of the day, as the API tells it, which makes the day done; never for a rest or swimming day. */
+  runId?: number | null;
 }
 
 /** A Goal Race's Training Plan as GET and PUT /api/goal-races/{id}/training-plan return it. */
 export interface TrainingPlan {
   goalRaceId: number;
-  paceZones: PaceZone[];
   /** First to last; the last week of the last Phase is the Race Week. */
   phases: Phase[];
 }
@@ -71,7 +68,6 @@ export interface PlanWeek {
 
 /** What PUT /api/goal-races/{id}/training-plan takes: the whole plan, a week being only its days. */
 export interface TrainingPlanRequest {
-  paceZones: PaceZone[];
   phases: { name: string; note: string | null; weeks: { days: PlanDay[] }[] }[];
 }
 

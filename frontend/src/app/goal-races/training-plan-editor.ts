@@ -26,15 +26,9 @@ interface PhaseRow {
   from: number | null;
 }
 
-interface ZoneRow {
-  name: string;
-  pace: string;
-  feel: string;
-}
-
 /**
- * The dialogs that change a Goal Race's Training Plan: one for a Plan Day, one for its Phases and Pace Zones, which also
- * creates a plan, takes one from a file and deletes it. Every change saves the plan whole.
+ * The dialogs that change a Goal Race's Training Plan: one for a Plan Day, one for its Phases, which also creates a
+ * plan, takes one from a file and deletes it. Every change saves the plan whole, as does swapping two of its days.
  */
 @Component({
   selector: 'app-training-plan-editor',
@@ -60,8 +54,8 @@ export class TrainingPlanEditor {
 
   /** The day being edited; null while its dialog is closed. */
   protected readonly place = signal<DayPlace | null>(null);
-  /** The Phases and Pace Zones as typed; null while their dialog is closed. */
-  protected readonly structure = signal<{ phases: PhaseRow[]; zones: ZoneRow[] } | null>(null);
+  /** The Phases as typed; null while their dialog is closed. */
+  protected readonly structure = signal<{ phases: PhaseRow[] } | null>(null);
   /** What kept the open dialog from saving. */
   protected readonly errors = signal<string[]>([]);
   protected readonly saving = signal(false);
@@ -101,17 +95,25 @@ export class TrainingPlanEditor {
     afterNextRender(() => this.dayDialog().nativeElement.showModal(), { injector: this.injector });
   }
 
-  /** Opens the dialog on the plan's Phases and Pace Zones; without a plan, on one Phase as long as the race's own Training Block. */
+  /** Opens the dialog on the plan's Phases; without a plan, on one Phase as long as the race's own Training Block. */
   editStructure(): void {
     const plan = this.plan();
     this.structure.set({
       phases: plan
         ? plan.phases.map((phase, from) => ({ name: phase.name, note: phase.note ?? '', weeks: phase.weeks.length, from }))
         : [{ name: t('Phase {number}', { number: 1 }), note: '', weeks: this.race().trainingBlockWeeks, from: null }],
-      zones: plan ? plan.paceZones.map((zone) => ({ name: zone.name, pace: zone.pace ?? '', feel: zone.feel ?? '' })) : [],
     });
     this.errors.set([]);
     afterNextRender(() => this.structureDialog().nativeElement.showModal(), { injector: this.injector });
+  }
+
+  /** Saves the plan with the days at `a` and `b` in each other's place, in whichever weeks they are. */
+  swapDays(a: DayPlace, b: DayPlace): void {
+    if (this.saving()) return;
+    const phases = this.plan()!.phases.map((phase) => ({ ...phase, weeks: phase.weeks.map((week) => ({ days: [...week.days] })) }));
+    const days = (place: DayPlace) => phases[place.phase].weeks[place.week].days;
+    [days(a)[a.day], days(b)[b.day]] = [days(b)[b.day], days(a)[a.day]];
+    this.put({ phases }, false);
   }
 
   protected setPhase(index: number, change: Partial<PhaseRow>): void {
@@ -124,18 +126,6 @@ export class TrainingPlanEditor {
 
   protected removePhase(index: number): void {
     this.structure.update((s) => s && { ...s, phases: s.phases.filter((_, i) => i !== index) });
-  }
-
-  protected setZone(index: number, change: Partial<ZoneRow>): void {
-    this.structure.update((s) => s && { ...s, zones: s.zones.map((zone, i) => (i === index ? { ...zone, ...change } : zone)) });
-  }
-
-  protected addZone(): void {
-    this.structure.update((s) => s && { ...s, zones: [...s.zones, { name: '', pace: '', feel: '' }] });
-  }
-
-  protected removeZone(index: number): void {
-    this.structure.update((s) => s && { ...s, zones: s.zones.filter((_, i) => i !== index) });
   }
 
   protected close(): void {
@@ -165,7 +155,6 @@ export class TrainingPlanEditor {
 
     const day: PlanDay = { kind: value.kind, title: value.title.trim() || null, note: value.note.trim() || null, distance };
     this.put({
-      paceZones: plan.paceZones,
       phases: plan.phases.map((phase, p) =>
         p !== place.phase
           ? phase
@@ -180,7 +169,7 @@ export class TrainingPlanEditor {
    */
   protected saveStructure(event: Event): void {
     event.preventDefault();
-    const { phases, zones } = this.structure()!;
+    const { phases } = this.structure()!;
     if (phases.some((phase) => !Number.isInteger(phase.weeks) || phase.weeks < 1)) {
       this.errors.set([t('A Phase has a whole number of weeks, at least one.')]);
       return;
@@ -193,7 +182,6 @@ export class TrainingPlanEditor {
       return;
 
     this.put({
-      paceZones: zones.map((zone) => ({ name: zone.name, pace: zone.pace, feel: zone.feel })),
       phases: phases.map((phase) => {
         const weeks = phase.from === null ? [] : planned[phase.from].weeks;
         return { name: phase.name, note: phase.note, weeks: Array.from({ length: phase.weeks }, (_, i) => weeks[i] ?? emptyWeek()) };
@@ -227,7 +215,8 @@ export class TrainingPlanEditor {
     });
   }
 
-  private put(plan: TrainingPlanRequest): void {
+  /** @param inDialog Whether a dialog is open to tell what kept the plan from saving; without one the browser tells it. */
+  private put(plan: TrainingPlanRequest, inDialog = true): void {
     this.saving.set(true);
     this.http.put<TrainingPlan>(`/api/goal-races/${this.race().id}/training-plan`, plan).subscribe({
       next: (saved) => {
@@ -237,7 +226,9 @@ export class TrainingPlanEditor {
       },
       error: (response: HttpErrorResponse) => {
         this.saving.set(false);
-        this.errors.set(Object.values(fieldErrorsOf(response, t('The Training Plan could not be saved.'))).flat());
+        const errors = Object.values(fieldErrorsOf(response, t('The Training Plan could not be saved.'))).flat();
+        if (inDialog) this.errors.set(errors);
+        else alert(errors.join('\n'));
       },
     });
   }

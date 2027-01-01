@@ -86,24 +86,57 @@
     font-size: 11.5px;
   }
 
-  /* A Run was on the day. */
-  .done {
-    position: absolute;
-    top: 6px;
-    right: 8px;
-    color: var(--met);
-    font-size: 12px;
+  /* So a day dragged over this one does not leave it at every line of its text. */
+  * {
+    pointer-events: none;
+  }
+
+  &.dragged {
+    opacity: 0.4;
+  }
+
+  /* Where the dragged day goes, in place of this one. */
+  &.drop {
+    border-color: var(--text);
+    border-style: dashed;
+  }
+
+}
+
+.day {
+  position: relative;
+}
+
+/* A Run was on the day; the tick leads to it. */
+.done {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 4px;
+  color: var(--met);
+  font-size: 12px;
+  line-height: 1;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--text);
   }
 }
 
 /* The week today is in. */
-tr.current .week {
-  box-shadow: inset 3px 0 var(--met);
-  color: var(--met);
+tr.current {
+  background: color-mix(in srgb, var(--met) 9%, transparent);
+
+  .week {
+    box-shadow: inset 3px 0 var(--met);
+    color: var(--met);
+  }
 }
 
-.zones td:first-child {
-  font-weight: 600;
+/* The week a click on its column has shown. */
+tr.shown .week {
+  box-shadow: inset 3px 0 var(--accent);
+  color: var(--accent);
 }
 
 .legend {

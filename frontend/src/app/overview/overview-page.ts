@@ -46,10 +46,13 @@ export class OverviewPage {
   /** The upcoming Goal Race; none without one, or while the races could not be loaded. */
   protected readonly race = computed(() => (this.goalRaces.hasValue() ? (this.goalRaces.value().find((r) => localDate(r.date) >= this.now) ?? null) : null));
 
+  /** Its id alone, so the plan is not asked for again when the Goal Races are loaded again and the race is still the same. */
+  private readonly raceId = computed(() => this.race()?.id);
+
   /** Its plan; an error (404) while it has none. */
   private readonly planResource = httpResource<TrainingPlan>(() => {
-    const race = this.race();
-    return race ? `/api/goal-races/${race.id}/training-plan` : undefined;
+    const id = this.raceId();
+    return id === undefined ? undefined : `/api/goal-races/${id}/training-plan`;
   });
 
   protected readonly plan = computed(() => (this.planResource.hasValue() ? this.planResource.value() : null));

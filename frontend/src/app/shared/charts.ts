@@ -263,12 +263,15 @@ export interface PlanWeekDistance {
   race: number;
   /** What was run in it; null for a week still to come. */
   actual: number | null;
+  /** Whether today is in it. */
+  current?: boolean;
 }
 
 /**
  * Stacked columns of a Training Plan's distance per week, in kilometres or miles: the week's Long Run at the bottom,
  * darker, its other Runs above, and the Goal Race itself on top in the Theme's second colour. Each column has its
- * total above it. A line over the columns is the distance run, up to the current week.
+ * total above it. A line over the columns is the distance run, up to the current week, which is shaded. A column can
+ * be clicked.
  */
 export function trainingPlanChart(weeks: PlanWeekDistance[], unit: DistanceUnit, colors: ChartColors): EChartsCoreOption {
   const base = baseChartOptions(colors);
@@ -277,6 +280,7 @@ export function trainingPlanChart(weeks: PlanWeekDistance[], unit: DistanceUnit,
     { name: t('Other Runs'), color: colors.series, metres: (w: PlanWeekDistance) => w.total - w.longRun - w.race },
     { name: t('Goal Race'), color: colors.fatigue, metres: (w: PlanWeekDistance) => w.race },
   ];
+  const current = weeks.findIndex((w) => w.current);
   return {
     ...base,
     // Room for the total on the tallest column.
@@ -302,6 +306,7 @@ export function trainingPlanChart(weeks: PlanWeekDistance[], unit: DistanceUnit,
         data: weeks.map((w) => chartDistance(part.metres(w), unit)),
         ...weekColumns(weeks.length),
         itemStyle: { color: part.color, borderColor: colors.surface, borderWidth: 1 },
+        ...(index === 0 && current >= 0 ? { markArea: { silent: true, itemStyle: { color: withAlpha(colors.text, 0.08) }, data: [[{ xAxis: current }, { xAxis: current }]] } } : {}),
         // The last part sits on top of the column even when it is nothing, so it carries the week's total.
         label:
           index === parts.length - 1

@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GoalRace } from '../goal-races/goal-race';
-import { PlanDay, TrainingPlan, dayKinds, weekdays } from '../goal-races/training-plan';
+import { TrainingPlan, dayTitle, weekdays } from '../goal-races/training-plan';
 import { daysBetween, localDate, today } from '../shared/dates';
 import { formatDuration } from '../shared/format';
 import { LocalDate, Translate, language } from '../shared/language';
@@ -51,10 +51,7 @@ export class PlanTodayCard {
     };
   });
 
-  /** "7 km Tempo", or the Day Kind's name for a day without a title. */
-  protected title(day: PlanDay): string {
-    return day.title ?? dayKinds.find((option) => option.kind === day.kind)!.name;
-  }
+  protected readonly dayTitle = dayTitle;
 
   /** "Mon", or "Mo" in German. */
   protected shortDay(name: string): string {
