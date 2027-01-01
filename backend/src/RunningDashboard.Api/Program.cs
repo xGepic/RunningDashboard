@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using RunningDashboard.Api;
 using RunningDashboard.Api.Backup;
 using RunningDashboard.Api.Breaks;
 using RunningDashboard.Api.Fitness;
@@ -28,7 +29,8 @@ var builder = WebApplication.CreateBuilder(args);
 if (packaged && builder.Configuration["urls"] is null)
     builder.WebHost.UseUrls("http://localhost:5148");
 
-builder.Services.AddSingleton(TimeProvider.System);
+// "Clock:Offset" moves the clock: the portfolio's demo is recorded with every date and the clock two weeks on.
+builder.Services.AddSingleton<TimeProvider>(new OffsetClock(builder.Configuration.GetValue<TimeSpan>("Clock:Offset")));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("RunningDashboard")));
 builder.Services.AddOptions<StravaOptions>().Bind(builder.Configuration.GetSection(StravaOptions.Section));
