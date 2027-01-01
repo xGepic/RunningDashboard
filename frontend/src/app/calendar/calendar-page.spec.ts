@@ -1,10 +1,10 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { configurePage, openPage } from '../../testing/page';
 import { Connection } from '../connection/connection';
 import { Ride } from '../rides/ride';
 import { MonthTotals, Run, RunMonths } from '../runs/run';
@@ -71,38 +71,22 @@ describe('CalendarPage', () => {
     breaks = [];
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 12, 9));
-    // The chart resizes with its card; jsdom has no ResizeObserver.
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter(calendarRoutes, withComponentInputBinding()),
-        // jsdom cannot draw; the tests read the chart's options instead.
-        provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } }),
-      ],
-    });
+    // jsdom cannot draw; the tests read the chart's options instead.
+    configurePage({ routes: calendarRoutes });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => vi.useRealTimers());
 
   /** Opens `url`, answering the monthly totals with `months`, which are of all Runs. */
   async function open(url: string, months: RunMonths = year2026, unit: 'km' | 'mi' = 'km') {
-    const harness = await RouterTestingHarness.create();
-    const http = TestBed.inject(HttpTestingController);
+    // The Breaks as the test has them by then; the monthly totals stay open to be looked at below.
+    const { harness, http } = await openPage(url, { '/api/settings': { distanceUnit: unit }, '/api/breaks': () => breaks });
     /** Lets a navigation or a response take effect; requests it sets off stay open. */
     const settle = async () => {
       await new Promise((resolve) => setTimeout(resolve));
       for (const request of http.match('/api/breaks')) request.flush(breaks);
       harness.detectChanges();
     };
-    await harness.navigateByUrl(url);
-    for (const sync of http.match('/api/sync')) sync.flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    for (const settings of http.match('/api/settings')) settings.flush({ distanceUnit: unit });
-    harness.detectChanges();
     http
       .expectOne((r) => r.url === '/api/runs/months' && r.params.get('year') === String(months.year) && !r.params.has('sportType'))
       .flush(months);

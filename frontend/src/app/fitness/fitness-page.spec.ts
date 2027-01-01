@@ -1,9 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { configurePage, failing, renderPage } from '../../testing/page';
 import { Break } from '../shared/breaks';
 import { Fitness } from './fitness';
 import { FitnessPage } from './fitness-page';
@@ -32,32 +31,13 @@ interface ChartOptions {
 
 describe('FitnessPage', () => {
   beforeEach(() => {
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    TestBed.configureTestingModule({
-      imports: [FitnessPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        // jsdom cannot draw; the tests read the charts' options instead.
-        provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } }),
-      ],
-    });
+    configurePage();
     TestBed.overrideComponent(FitnessPage, { remove: { imports: [FreshnessCard] }, add: { imports: [StubFreshnessCard] } });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
-
   async function render(answer: Fitness | 'error' = fitness, breaks: Break[] = []) {
-    const fixture = TestBed.createComponent(FitnessPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    for (const settings of http.match('/api/settings')) settings.flush({ distanceUnit: 'km' });
-    for (const request of http.match('/api/breaks')) request.flush(breaks);
-    const request = http.expectOne('/api/fitness');
-    if (answer === 'error') request.flush(null, { status: 500, statusText: 'Server Error' });
-    else request.flush(answer);
-    await fixture.whenStable();
-    fixture.detectChanges();
+    // The charts' options stand in for what jsdom cannot draw.
+    const { fixture } = await renderPage(FitnessPage, { '/api/fitness': answer === 'error' ? failing() : answer, '/api/breaks': breaks });
     const charts = () =>
       Object.fromEntries(
         fixture.debugElement

@@ -1,9 +1,6 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { configurePage, renderPage } from '../../testing/page';
 import { Overview } from '../overview/overview';
 import { StatisticsPage } from './statistics-page';
 
@@ -30,36 +27,14 @@ describe('StatisticsPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 9, 18));
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    TestBed.configureTestingModule({
-      imports: [StatisticsPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        // jsdom cannot draw; the tests read the charts' options instead.
-        provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } }),
-      ],
-    });
+    configurePage();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => vi.useRealTimers());
 
   async function render(changes: Partial<Overview> = {}) {
-    const fixture = TestBed.createComponent(StatisticsPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    for (const request of http.match('/api/settings')) request.flush({ distanceUnit: 'km' });
-    for (const request of http.match('/api/sync')) request.flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    for (const request of http.match('/api/breaks')) request.flush([]);
-    fixture.detectChanges();
-    for (const request of http.match('/api/overview')) request.flush({ ...overview, ...changes });
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
+    const { element, fixture } = await renderPage(StatisticsPage, { '/api/overview': { ...overview, ...changes } });
+    // The charts' options stand in for what jsdom cannot draw.
     const trainingTimeChart = () =>
       fixture.debugElement.queryAll(By.directive(NgxEchartsDirective)).map((chart) => chart.injector.get(NgxEchartsDirective).options() as unknown as ChartOptions)[1];
     return { element, trainingTimeChart };

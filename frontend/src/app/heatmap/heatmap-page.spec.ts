@@ -1,9 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Failure, configurePage, failing, openPage } from '../../testing/page';
 import { DrawnRun, HeatmapData } from './heatmap';
 import { HeatmapMap } from './heatmap-map';
 import { HeatmapPage } from './heatmap-page';
@@ -31,28 +30,11 @@ const heatmap: HeatmapData = {
 
 describe('HeatmapPage', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([{ path: 'heatmap', component: HeatmapPage }], withComponentInputBinding()),
-      ],
-    });
+    configurePage({ routes: [{ path: 'heatmap', component: HeatmapPage }] });
     TestBed.overrideComponent(HeatmapPage, { remove: { imports: [HeatmapMap] }, add: { imports: [StubMap] } });
   });
 
-  async function open(url: string, data: HeatmapData = heatmap) {
-    const harness = await RouterTestingHarness.create();
-    const http = TestBed.inject(HttpTestingController);
-    await harness.navigateByUrl(url);
-    for (const request of http.match('/api/sync')) request.flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    for (const request of http.match('/api/settings')) request.flush({ distanceUnit: 'km' });
-    harness.detectChanges();
-    http.expectOne('/api/heatmap').flush(data);
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    return { harness, http, element: harness.routeNativeElement! };
-  }
+  const open = (url: string, data: HeatmapData | Failure = heatmap) => openPage(url, { '/api/heatmap': data });
 
   const text = (element: Element, selector: string) => element.querySelector(selector)!.textContent!.replace(/\s+/g, ' ').trim();
   const mapOf = (harness: RouterTestingHarness) => harness.fixture.debugElement.query((e) => e.componentInstance instanceof StubMap).componentInstance as StubMap;
@@ -108,15 +90,8 @@ describe('HeatmapPage', () => {
   });
 
   it('says when the Heatmap could not be loaded', async () => {
-    const harness = await RouterTestingHarness.create();
-    const http = TestBed.inject(HttpTestingController);
-    await harness.navigateByUrl('/heatmap');
-    for (const request of http.match('/api/sync')) request.flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    harness.detectChanges();
-    http.expectOne('/api/heatmap').flush('Boom', { status: 500, statusText: 'Server Error' });
-    await harness.fixture.whenStable();
-    harness.detectChanges();
+    const { element } = await open('/heatmap', failing());
 
-    expect(text(harness.routeNativeElement!, '[role="alert"]')).toBe('The Heatmap could not be loaded.');
+    expect(text(element, '[role="alert"]')).toBe('The Heatmap could not be loaded.');
   });
 });

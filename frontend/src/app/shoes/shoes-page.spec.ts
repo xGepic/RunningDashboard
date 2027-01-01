@@ -1,37 +1,17 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
+import { configurePage, renderPage } from '../../testing/page';
 import { Shoe } from './shoe';
 import { ShoesPage } from './shoes-page';
 
 const shoe = (id: string, name: string, distance: number, recentDistance = 0): Shoe => ({ id, name, distance, retired: false, runs: 10, lastRun: '2026-10-06T20:35:26', recentDistance });
 
 describe('ShoesPage', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => vi.useRealTimers());
 
   async function render(shoeMaximumDistance: number, shoes: Shoe[]) {
-    TestBed.configureTestingModule({
-      imports: [ShoesPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-      ],
-    });
-    const fixture = TestBed.createComponent(ShoesPage);
-    const http = TestBed.inject(HttpTestingController);
-    // The sync status first: once the page shows, a change to it would load the Shoes again.
-    http.expectOne('/api/sync').flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    fixture.detectChanges();
-    http.expectOne('/api/settings').flush({ distanceUnit: 'km', shoeMaximumDistance });
-    http.expectOne('/api/shoes').flush(shoes);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
+    configurePage();
+    const { element, fixture } = await renderPage(ShoesPage, { '/api/settings': { distanceUnit: 'km', shoeMaximumDistance }, '/api/shoes': shoes });
     /** Each Shoe's wear as "Maximum Distance …: note (status)". */
     const wear = [...element.querySelectorAll('.max')].map((max) => {
       const note = max.querySelector('.note')!;

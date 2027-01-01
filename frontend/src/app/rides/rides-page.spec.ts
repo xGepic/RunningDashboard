@@ -1,8 +1,8 @@
-import { HttpRequest, provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpRequest } from '@angular/common/http';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
+import { Router } from '@angular/router';
+import { configurePage, failing, openPage } from '../../testing/page';
 import { RidePage } from './ride';
 import { RidesPage } from './rides-page';
 
@@ -26,13 +26,7 @@ describe('RidesPage', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 12, 9));
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([{ path: 'rides', component: RidesPage }], withComponentInputBinding()),
-      ],
-    });
+    configurePage({ routes: [{ path: 'rides', component: RidesPage }] });
   });
 
   afterEach(() => {
@@ -45,19 +39,9 @@ describe('RidesPage', () => {
 
   /** `page` 'error' answers the Rides with a server error. */
   async function open(page: RidePage | 'error', url = '/rides'): Promise<HTMLElement> {
-    const harness = await RouterTestingHarness.create();
-    const http = TestBed.inject(HttpTestingController);
-    await harness.navigateByUrl(url);
-    for (const sync of http.match('/api/sync')) sync.flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    for (const settings of http.match('/api/settings')) settings.flush({ distanceUnit: 'km' });
-    harness.detectChanges();
-    const request = http.expectOne((r) => r.url === '/api/rides');
-    listed = request.request;
-    if (page === 'error') request.flush(null, { status: 500, statusText: 'Server Error' });
-    else request.flush(page);
-    await new Promise((resolve) => setTimeout(resolve));
-    harness.detectChanges();
-    return harness.routeNativeElement!;
+    const opened = await openPage(url, { '/api/rides': page === 'error' ? failing() : page });
+    listed = opened.requestTo('/api/rides');
+    return opened.element;
   }
 
   const yearNavButton = (element: HTMLElement, label: string) =>

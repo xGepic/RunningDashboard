@@ -1,9 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Router, provideRouter } from '@angular/router';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import { Router } from '@angular/router';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { configurePage, renderPage } from '../../testing/page';
 import { RecordDistance } from './record';
 import { RecordsPage } from './records-page';
 
@@ -21,32 +20,11 @@ const records: RecordDistance[] = [
 ];
 
 describe('RecordsPage', () => {
-  beforeEach(() => {
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    TestBed.configureTestingModule({
-      imports: [RecordsPage],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([{ path: 'runs/:id', children: [] }]),
-        // jsdom cannot draw; the tests click the chart through its event instead.
-        provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } }),
-      ],
-    });
-  });
-
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => configurePage({ routes: [{ path: 'runs/:id', children: [] }] }));
 
   it('opens the Run that set a Personal Best from its dot, and nothing from the point that carries it to today', async () => {
-    const fixture = TestBed.createComponent(RecordsPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    for (const request of http.match('/api/settings')) request.flush({ distanceUnit: 'km' });
-    for (const request of http.match('/api/sync')) request.flush({ running: false, importedActivities: 0, lastSyncedAt: null });
-    fixture.detectChanges();
-    http.expectOne('/api/records').flush(records);
-    await fixture.whenStable();
-    fixture.detectChanges();
+    // jsdom cannot draw, so the chart is clicked through its event.
+    const { fixture } = await renderPage(RecordsPage, { '/api/records': records });
 
     const chart = fixture.debugElement.query(By.directive(NgxEchartsDirective));
     const router = TestBed.inject(Router);

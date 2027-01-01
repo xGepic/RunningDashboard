@@ -1,7 +1,6 @@
 import { formatDate } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { configurePage, renderPage } from '../../testing/page';
 import { Connection } from '../connection/connection';
 import { SyncState, SyncStatus } from '../sync/sync-state';
 import { Backup } from './backup';
@@ -52,23 +51,16 @@ describe('SettingsPage', () => {
     backup = backedUp,
     usage = reported,
   ) {
-    TestBed.configureTestingModule({ imports: [SettingsPage], providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const fixture = TestBed.createComponent(SettingsPage);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne('/api/settings').flush({ distanceUnit: unit, shoeMaximumDistance, theme });
-    http.expectOne('/api/connection').flush(connection);
-    http.expectOne('/api/backup').flush(backup);
-    http.expectOne('/api/strava/rate-limits').flush(usage);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    // The sync status is asked for once the connection shows.
-    for (const sync of http.match('/api/sync')) sync.flush(idle);
-    fixture.detectChanges();
-    // A new sync status reads Strava's usage again.
-    for (const again of http.match('/api/strava/rate-limits')) again.flush(usage);
-    fixture.detectChanges();
-    return { fixture, http, element: fixture.nativeElement as HTMLElement };
+    configurePage();
+    // The sync status is asked for once the connection shows, and a new one reads Strava's usage again.
+    const { fixture, http, element } = await renderPage(SettingsPage, {
+      '/api/settings': { distanceUnit: unit, shoeMaximumDistance, theme },
+      '/api/connection': connection,
+      '/api/backup': backup,
+      '/api/strava/rate-limits': usage,
+      '/api/sync': idle,
+    });
+    return { fixture, http, element };
   }
 
   const unitButtons = (element: HTMLElement) => [...element.querySelectorAll<HTMLButtonElement>('[aria-label="Distance Unit"] button')];

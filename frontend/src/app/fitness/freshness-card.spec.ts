@@ -1,9 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
 import { By } from '@angular/platform-browser';
-import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { configurePage, failing, renderPage } from '../../testing/page';
 import { Break } from '../shared/breaks';
 import { ChartColors, ChartTheme } from '../shared/chart-theme';
 import { Freshness, FreshnessDay } from './freshness';
@@ -47,33 +46,11 @@ interface ChartOptions {
 }
 
 describe('FreshnessCard', () => {
-  beforeEach(() => {
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-    TestBed.configureTestingModule({
-      imports: [FreshnessCard],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        // jsdom cannot draw; the tests read the chart's options instead.
-        provideEchartsCore({ echarts: { init: () => new Proxy({}, { get: () => () => undefined }) } }),
-        { provide: ChartTheme, useValue: { colors: () => colors } },
-      ],
-    });
-  });
-
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => configurePage({ providers: [{ provide: ChartTheme, useValue: { colors: () => colors } }] }));
 
   async function render(answer: Freshness | 'error' = freshness(), breaks: Break[] = []) {
-    const fixture = TestBed.createComponent(FreshnessCard);
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    for (const request of http.match('/api/breaks')) request.flush(breaks);
-    const request = http.expectOne('/api/fitness/freshness');
-    if (answer === 'error') request.flush(null, { status: 500, statusText: 'Server Error' });
-    else request.flush(answer);
-    await fixture.whenStable();
-    fixture.detectChanges();
+    // The chart's options stand in for what jsdom cannot draw.
+    const { fixture } = await renderPage(FreshnessCard, { '/api/fitness/freshness': answer === 'error' ? failing() : answer, '/api/breaks': breaks });
     const chart = () => fixture.debugElement.query(By.directive(NgxEchartsDirective))?.injector.get(NgxEchartsDirective).options() as unknown as ChartOptions | undefined;
     const pick = (label: string) => {
       fixture.debugElement.queryAll(By.css('.segmented button')).find((b) => b.nativeElement.textContent.trim() === label)!.nativeElement.click();
