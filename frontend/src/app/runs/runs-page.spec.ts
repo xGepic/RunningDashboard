@@ -277,7 +277,7 @@ describe('RunsPage', () => {
 
     const exported: RunExport = {
       id: 1, name: 'Lauf im Prater', sportType: 'Run', startLocal: '2026-09-28T09:00:00', distance: 10020, movingTime: 3300, pace: 329.34,
-      elevationGain: 8, averageHeartRate: 148, cadence: 168, relativeEffort: 35, shoeName: null, stravaUrl: 'https://www.strava.com/activities/1',
+      elevationGain: 8, averageHeartRate: 148, cadence: 168, trainingLoad: 35, shoeName: null, garminUrl: 'https://connect.garmin.com/app/activity/1',
     };
     const menuButton = (element: HTMLElement, label: string) =>
       [...element.querySelectorAll<HTMLButtonElement>('.export-menu button')].find((b) => b.textContent!.trim() === label)!;
@@ -297,8 +297,8 @@ describe('RunsPage', () => {
       const bytes = new Uint8Array(await saves[0].blob.arrayBuffer());
       expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
       const lines = new TextDecoder().decode(bytes).split('\r\n');
-      expect(lines[0]).toBe('Date;Name;Sport Type;Distance (km);Moving Time;Pace (min/km);Elevation Gain (m);Avg Heart Rate (bpm);Cadence (spm);Relative Effort;Shoe;Strava');
-      expect(lines[1]).toBe('2026-09-28 09:00;Lauf im Prater;Run;10,02;0:55:00;5:29;8;148;168;35;;https://www.strava.com/activities/1');
+      expect(lines[0]).toBe('Date;Name;Sport Type;Distance (km);Moving Time;Pace (min/km);Elevation Gain (m);Avg Heart Rate (bpm);Cadence (spm);Training Load;Shoe;Garmin Connect');
+      expect(lines[1]).toBe('2026-09-28 09:00;Lauf im Prater;Run;10,02;0:55:00;5:29;8;148;168;35;;https://connect.garmin.com/app/activity/1');
     });
 
     it('saves every Run, whatever the month or search, named after today', async () => {

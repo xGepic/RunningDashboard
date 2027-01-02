@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   Source of database-schema.png. After changing the tables below, render it again (from the repo root):
-  msedge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1600,1680
+  msedge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1600,1488
          --virtual-time-budget=5000 --screenshot=docs/architecture/database-schema.png file:///<repo>/docs/architecture/database-schema.html
   The tables follow backend/src/RunningDashboard.Api/Persistence/Migrations/AppDbContextModelSnapshot.cs, besides EF Core's
   own __EFMigrationsHistory and __EFMigrationsLock, which are not in the model.
@@ -22,7 +22,7 @@
       --faint: #667085;
       --label: #344054;
       --border: #D0D5DD;
-      --strava: #C4532D;
+      --garmin: #C4532D;
       --you: #2E6DB4;
       --app: #667085;
       --key: #B54708;
@@ -150,9 +150,9 @@
       color: var(--ink);
     }
 
-    .strava.table,
-    .legend i.strava {
-      border-top-color: var(--strava);
+    .garmin.table,
+    .legend i.garmin {
+      border-top-color: var(--garmin);
     }
 
     .you.table,
@@ -283,7 +283,7 @@
     <p class="subtitle">The SQLite database at <code>backend/src/RunningDashboard.Api/running-dashboard.db</code>, next
       to the app when it is packaged.</p>
     <div class="legend">
-      <span><i class="strava"></i>Imported from Strava</span>
+      <span><i class="garmin"></i>Imported from Garmin</span>
       <span><i class="you"></i>Entered by you</span>
       <span><i class="app"></i>App and EF Core bookkeeping</span>
       <span><svg aria-hidden="true" width="36" height="10" viewBox="0 0 36 10">
@@ -300,39 +300,42 @@
 
     <div class="board" id="board">
       <div class="standalone" id="standalone">
-        <span class="label">Standalone tables, linked to nothing</span>
+        <span class="label">Standalone tables, without an arrow</span>
         <div class="tables" id="standalone-tables"></div>
       </div>
     </div>
 
     <p class="footer">Arrows point from the referencing column to the key it refers to. <code>n</code>, <code>1</code>
-      and <code>0..1</code> give how many rows sit on each end. <code>Runs.Temperature</code> is the one column not from
-      Strava: it comes from Open-Meteo's weather history.</p>
+      and <code>0..1</code> give how many rows sit on each end. Of a Run, <code>Temperature</code> comes from
+      Open-Meteo's weather history and <code>ShoeId</code> from the Athlete; <code>Split</code>, <code>BestEffort</code>
+      and <code>Route</code> are reckoned from its recording in <code>ActivityRecordingFiles</code>, which is matched to
+      a Run, Ride or Swim by <code>ActivityId</code>. <code>AthleteSettings.CurrentShoeId</code> names the Shoe new Runs
+      get.</p>
   </div>
 
   <script>
-    // [key, column, type]; kind: strava (imported), you (entered), app (bookkeeping).
+    // [key, column, type]; kind: garmin (imported), you (entered), app (bookkeeping).
     const linked = [
       {
-        id: 'BestEffort', kind: 'strava', at: [0, 0, 272], columns: [
+        id: 'BestEffort', kind: 'garmin', at: [0, 0, 272], columns: [
           ['PK', 'Id', 'INTEGER'], ['FK', 'RunId', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'ElapsedTime', 'INTEGER']]
       },
       {
-        id: 'Split', kind: 'strava', at: [0, 196, 272], columns: [
+        id: 'Split', kind: 'garmin', at: [0, 196, 272], columns: [
           ['PK FK', 'RunId', 'INTEGER'], ['PK', 'Unit', 'TEXT'], ['PK', 'Index', 'INTEGER'], ['', 'Distance', 'REAL'], ['', 'ElapsedTime', 'INTEGER'],
           ['', 'MovingTime', 'INTEGER'], ['', 'ElevationDifference', 'REAL'], ['', 'HeartRate', 'REAL?'], ['', 'GradeAdjustedSpeed', 'REAL?']]
       },
       {
-        id: 'Runs', kind: 'strava', at: [368, 0, 288], columns: [
+        id: 'Runs', kind: 'garmin', at: [368, 0, 288], columns: [
           ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'SportType', 'TEXT'], ['', 'ShoeId', 'TEXT?'], ['', 'StartUtc', 'TEXT'],
           ['', 'StartLocal', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'MovingTime', 'INTEGER'], ['', 'ElapsedTime', 'INTEGER'],
-          ['', 'ElevationGain', 'REAL'], ['', 'RelativeEffort', 'REAL?'], ['', 'AverageHeartRate', 'REAL?'], ['', 'Cadence', 'REAL?'],
+          ['', 'ElevationGain', 'REAL'], ['', 'TrainingLoad', 'REAL?'], ['', 'AverageHeartRate', 'REAL?'], ['', 'Cadence', 'REAL?'],
           ['', 'Temperature', 'REAL?'], ['', 'StartLatitude', 'REAL?'], ['', 'StartLongitude', 'REAL?'], ['', 'Trainer', 'INTEGER'],
-          ['', 'DetailFetchedAt', 'TEXT?'], ['', 'RawSummaryJson', 'TEXT'], ['', 'RawDetailJson', 'TEXT?']]
+          ['', 'DetailFetchedAt', 'TEXT?'], ['', 'HasRecording', 'INTEGER'], ['', 'Route', 'TEXT?'], ['', 'RawSummaryJson', 'TEXT']]
       },
       {
-        id: 'Shoes', kind: 'strava', at: [776, 0, 272], columns: [
-          ['PK', 'Id', 'TEXT'], ['', 'Name', 'TEXT'], ['', 'Distance', 'REAL'], ['', 'Retired', 'INTEGER'], ['', 'RawJson', 'TEXT']]
+        id: 'Shoes', kind: 'you', at: [776, 0, 272], columns: [
+          ['PK', 'Id', 'TEXT'], ['', 'Name', 'TEXT'], ['', 'Retired', 'INTEGER']]
       },
       {
         id: 'GoalRaces', kind: 'you', at: [776, 216, 272], columns: [
@@ -344,10 +347,10 @@
     // One entry per column; an array stacks its tables.
     const standalone = [
       {
-        id: 'ListedActivities', kind: 'strava', columns: [
+        id: 'ListedActivities', kind: 'garmin', columns: [
           ['PK', 'Id', 'INTEGER'], ['', 'Name', 'TEXT'], ['', 'SportType', 'TEXT'], ['', 'StartUtc', 'TEXT'], ['', 'StartLocal', 'TEXT'],
           ['', 'Distance', 'REAL'], ['', 'MovingTime', 'INTEGER'], ['', 'ElapsedTime', 'INTEGER'], ['', 'ElevationGain', 'REAL'],
-          ['', 'RawSummaryJson', 'TEXT']]
+          ['', 'DetailFetchedAt', 'TEXT?'], ['', 'Route', 'TEXT?'], ['', 'RawSummaryJson', 'TEXT']]
       },
       [
         { id: 'YearlyGoals', kind: 'you', columns: [['PK', 'Year', 'INTEGER'], ['', 'Distance', 'REAL']] },
@@ -358,21 +361,17 @@
         {
           id: 'AthleteSettings', kind: 'you', columns: [
             ['PK', 'Id', 'INTEGER'], ['', 'DistanceUnit', 'TEXT'], ['', 'ShoeMaximumDistance', 'REAL'],
-            ['', 'ShowYearlyGoal', 'INTEGER'], ['', 'Theme', 'TEXT'], ['', 'Language', 'TEXT']]
+            ['', 'ShowYearlyGoal', 'INTEGER'], ['', 'Theme', 'TEXT'], ['', 'Language', 'TEXT'], ['', 'CurrentShoeId', 'TEXT?']]
         },
       ],
       [
-        {
-          id: 'StravaConnections', kind: 'app', columns: [
-            ['PK', 'Id', 'INTEGER'], ['', 'AthleteId', 'INTEGER'], ['', 'FirstName', 'TEXT'], ['', 'LastName', 'TEXT'], ['', 'AccessToken', 'TEXT'],
-            ['', 'RefreshToken', 'TEXT'], ['', 'AccessTokenExpiresAt', 'TEXT'], ['', 'ConnectedAt', 'TEXT']]
-        },
-        { id: 'StravaApps', kind: 'you', columns: [['PK', 'Id', 'INTEGER'], ['', 'ClientId', 'TEXT'], ['', 'ClientSecret', 'TEXT']] },
+        { id: 'ActivityRecordingFiles', kind: 'garmin', columns: [['PK', 'ActivityId', 'INTEGER'], ['', 'Zip', 'BLOB']] },
+        { id: 'GarminConnections', kind: 'you', columns: [['PK', 'Id', 'INTEGER'], ['', 'ApiKey', 'TEXT'], ['', 'ConnectedAt', 'TEXT']] },
       ],
       [
         {
           id: 'SyncStates', kind: 'app', columns: [
-            ['PK', 'Id', 'INTEGER'], ['', 'InitialImportCompleted', 'INTEGER'], ['', 'ImportCursor', 'TEXT?'], ['', 'LatestActivityStart', 'TEXT?'],
+            ['PK', 'Id', 'INTEGER'], ['', 'InitialImportCompleted', 'INTEGER'],
             ['', 'LastSyncedAt', 'TEXT?'], ['', 'LastError', 'TEXT?'], ['', 'ReconnectRequired', 'INTEGER']]
         },
         { id: '__EFMigrationsHistory', kind: 'app', columns: [['PK', 'MigrationId', 'TEXT'], ['', 'ProductVersion', 'TEXT']] },
@@ -384,7 +383,7 @@
     const links = [
       ['BestEffort.RunId', 'right', 'Runs.Id', 'left', 'fk', null, 'n', '1', 320],
       ['Split.RunId', 'right', 'Runs.Id', 'left', 'fk', null, 'n', null, 320],
-      ['Runs.ShoeId', 'right', 'Shoes.Id', 'left', 'code', 'gear id', null, null, 728],
+      ['Runs.ShoeId', 'right', 'Shoes.Id', 'left', 'code', 'the Shoe', null, null, 728],
       ['GoalRaces.Date', 'left', 'Runs.StartLocal', 'right', 'code', 'race day', null, null, 700],
     ];
 

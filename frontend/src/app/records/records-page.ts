@@ -12,7 +12,7 @@ import { PersonalBest, RecordDistance } from './record';
 import { LocalDate, Translate, formatDay } from '../shared/language';
 import { timeAxisLabel } from '../shared/charts';
 
-/** The distances that get a card and a chart of their own, as Strava names them. */
+/** The distances that get a card and a chart of their own, by their names. */
 const featuredNames = ['5K', '10K', 'Half-Marathon', 'Marathon'];
 
 /** A Personal Best set this many days ago or less is new. */
@@ -81,7 +81,7 @@ export class RecordsPage {
     return daysBetween(localDate(best.date), today()) <= newDays;
   }
 
-  /** "Half Marathon" for Strava's "Half-Marathon". */
+  /** "Half Marathon" for "Half-Marathon". */
   protected displayName(name: string): string {
     return name.replace('-', ' ');
   }

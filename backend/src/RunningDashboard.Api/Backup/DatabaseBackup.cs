@@ -8,7 +8,7 @@ namespace RunningDashboard.Api.Backup;
 /// Copies the SQLite database into the backup folder with SQLite's backup API, which is safe while the app uses the
 /// database. The backups' file names say when they were made, so the last backup is known again after a restart.
 /// The <see cref="RegularBackupsKept"/> most recent regular backups are kept; those made before migrations are never
-/// removed. A backup holds everything in the database, the Strava refresh token too.
+/// removed. A backup holds everything in the database, a Garmin API key entered on the Settings page too.
 /// </summary>
 public sealed partial class DatabaseBackup
 {

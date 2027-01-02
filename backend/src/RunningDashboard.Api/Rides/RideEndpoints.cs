@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RunningDashboard.Api.Lists;
 using RunningDashboard.Api.Persistence;
-using RunningDashboard.Api.Strava;
+using RunningDashboard.Api.Garmin;
 
 namespace RunningDashboard.Api.Rides;
 
@@ -61,5 +61,5 @@ public static class RideEndpoints
             .ToListAsync(cancellationToken))
         .Select(a => new RideResponse(
             a.Id, a.Name, a.SportType, a.StartLocal, a.Distance, a.MovingTime, ListedActivity.AvgSpeedOf(a.MovingTime, a.Distance), a.ElevationGain,
-            StravaLinks.Activity(a.Id)))];
+            GarminLinks.Activity(a.Id)))];
 }

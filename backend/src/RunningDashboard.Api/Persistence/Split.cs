@@ -1,7 +1,7 @@
 namespace RunningDashboard.Api.Persistence;
 
 /// <summary>
-/// One kilometre, or one mile, of a Run as Strava splits it; the last split is usually shorter.
+/// One kilometre, or one mile, of a Run, reckoned from its recording; the last split is usually shorter.
 /// </summary>
 public sealed class Split
 {
@@ -27,6 +27,6 @@ public sealed class Split
     /// <summary>Average beats per minute; none without a heart-rate recording.</summary>
     public double? HeartRate { get; set; }
 
-    /// <summary>Metres per second, as Strava reckons the split would have been run on the flat.</summary>
+    /// <summary>Metres per second the split would have been run at on the flat, for the same effort.</summary>
     public double? GradeAdjustedSpeed { get; set; }
 }

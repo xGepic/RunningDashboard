@@ -1,10 +1,11 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { configurePage, renderPage } from '../../testing/page';
 import { Shoe } from './shoe';
 import { ShoesPage } from './shoes-page';
 
-const shoe = (id: string, name: string, distance: number, recentDistance = 0): Shoe => ({ id, name, distance, retired: false, runs: 10, lastRun: '2026-10-06T20:35:26', recentDistance });
+const shoe = (id: string, name: string, distance: number, recentDistance = 0): Shoe => ({ id, name, distance, retired: false, current: false, runs: 10, lastRun: '2026-10-06T20:35:26', recentDistance });
 
 describe('ShoesPage', () => {
   afterEach(() => vi.useRealTimers());
@@ -52,5 +53,88 @@ describe('ShoesPage', () => {
     expect(names.map((a) => a.getAttribute('href'))).toEqual(['/runs?shoe=g1', '/runs?shoe=g2']);
     element.querySelectorAll<HTMLElement>('.shoe .distance')[1].click();
     expect(navigate).toHaveBeenCalledWith(['/runs'], { queryParams: { shoe: 'g2' } });
+  });
+
+  describe('keeping the Shoes', () => {
+    const shoes = [{ ...shoe('g1', 'Pegasus', 460_000), current: true }, shoe('g2', 'Vaporfly', 120_000), { ...shoe('g3', 'Ghost', 730_000), retired: true }];
+    const action = (card: Element, text: string) => [...card.querySelectorAll<HTMLButtonElement>('.actions button')].find((b) => b.textContent!.trim() === text);
+    const badges = (element: HTMLElement) => [...element.querySelectorAll('.shoe')].map((card) => card.querySelector('.badge')?.textContent?.trim() ?? null);
+
+    it('marks the current Shoe and the retired ones, and offers what can be done with each', async () => {
+      const { element } = await render(700_000, shoes);
+
+      expect(badges(element)).toEqual(['Current', null, 'Retired']);
+      expect([...element.querySelectorAll('.shoe')].map((card) => [...card.querySelectorAll('.actions button')].map((b) => b.textContent!.trim()))).toEqual([
+        ['Rename', 'Retire'],
+        ['Use for new Runs', 'Rename', 'Retire'],
+        ['Rename', 'Bring back'],
+      ]);
+    });
+
+    it('adds a Shoe by its name, and shows it', async () => {
+      const { element, fixture } = await render(700_000, shoes);
+      const http = TestBed.inject(HttpTestingController);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      const name = element.querySelector<HTMLInputElement>('.add input')!;
+      name.value = ' Novablast ';
+      name.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      element.querySelector<HTMLFormElement>('.add')!.dispatchEvent(new Event('submit'));
+      const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/shoes');
+      expect(post.request.body).toEqual({ name: 'Novablast' });
+      post.flush({ id: 's4' });
+      fixture.detectChanges();
+      http.expectOne('/api/shoes').flush([...shoes, shoe('s4', 'Novablast', 0)]);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(element.querySelectorAll('.shoe').length).toBe(4);
+      expect(name.value).toBe('');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('makes another Shoe the current one, retires one and renames one, without opening its Runs', async () => {
+      const { element, fixture } = await render(700_000, shoes);
+      const http = TestBed.inject(HttpTestingController);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const cards = () => [...element.querySelectorAll('.shoe')];
+      const saved = async (method: string, url: string) => {
+        const request = http.expectOne((r) => r.method === method && r.url === url);
+        request.flush(null);
+        fixture.detectChanges();
+        http.expectOne('/api/shoes').flush(shoes);
+        await fixture.whenStable();
+        fixture.detectChanges();
+        return request.request.body;
+      };
+
+      action(cards()[1], 'Use for new Runs')!.click();
+      expect(await saved('PATCH', '/api/settings')).toEqual({ currentShoeId: 'g2' });
+
+      action(cards()[0], 'Retire')!.click();
+      expect(await saved('PATCH', '/api/shoes/g1')).toEqual({ retired: true });
+
+      action(cards()[2], 'Rename')!.click();
+      fixture.detectChanges();
+      const name = cards()[2].querySelector<HTMLInputElement>('.rename input')!;
+      expect(name.value).toBe('Ghost');
+      name.value = 'Ghost 16';
+      cards()[2].querySelector<HTMLFormElement>('.rename')!.dispatchEvent(new Event('submit'));
+      expect(await saved('PATCH', '/api/shoes/g3')).toEqual({ name: 'Ghost 16' });
+      expect(cards()[2].querySelector('.rename')).toBeNull();
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('says why a Shoe could not be saved', async () => {
+      const { element, fixture } = await render(700_000, shoes);
+
+      action(element.querySelectorAll('.shoe')[1], 'Retire')!.click();
+      TestBed.inject(HttpTestingController).expectOne((r) => r.method === 'PATCH').flush(null, { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+
+      expect(element.querySelector('[role="alert"]')!.textContent).toContain('The Shoe could not be saved.');
+    });
   });
 });

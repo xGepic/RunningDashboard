@@ -1,145 +1,116 @@
 using Microsoft.EntityFrameworkCore;
+using RunningDashboard.Api.Garmin;
 using RunningDashboard.Api.Persistence;
-using RunningDashboard.Api.Strava;
 
 namespace RunningDashboard.Api.Sync;
 
 /// <summary>
-/// Brings the stored Runs and Listed Activities (Rides and Swims) up to date with the Athlete's Activities on Strava. The first import walks back
-/// through the whole history (resumable, see <see cref="SyncState.ImportCursor"/>); later syncs fetch only Activities
-/// that started after the newest one seen. Every sync then rechecks the most recent Activities for edits and deletions (ADR 0002).
+/// Brings the stored Runs and Listed Activities (Rides and Swims) up to date with the Athlete's Activities on Garmin.
+/// The first import takes in the whole history; later syncs list only the most recent Activities, one request, and
+/// within the time those span add what is new, take over edits and remove what is gone (ADR 0002).
 /// </summary>
-public sealed class ActivityImport(AppDbContext db, StravaClient strava)
+public sealed class ActivityImport(AppDbContext db, GarminClient garmin)
 {
-    /// <summary>How many of the most recent Activities each sync rechecks; one request.</summary>
-    private const int RecentActivities = 20;
-
     public async Task ImportAsync(CancellationToken cancellationToken)
     {
         var state = await db.GetSyncStateAsync(cancellationToken);
-        if (state.InitialImportCompleted)
-            await FetchNewAsync(state, cancellationToken);
-        else
-            await WalkBackAsync(state, cancellationToken);
+        var wholeHistory = !state.InitialImportCompleted;
 
-        await RecheckRecentAsync(state, cancellationToken);
-    }
-
-    /// <summary>
-    /// Newest first, one page at a time; each page is saved together with the cursor, so an interrupted walk
-    /// continues where it stopped.
-    /// </summary>
-    private async Task WalkBackAsync(SyncState state, CancellationToken cancellationToken)
-    {
-        while (true)
+        var listed = new List<GarminActivity>();
+        for (var start = 0; ; start += GarminClient.PageSize)
         {
-            var activities = await strava.ListActivitiesAsync(new ActivityQuery(Before: state.ImportCursor), cancellationToken);
-            if (activities.Count == 0)
-            {
-                state.ImportCursor = null;
-                state.InitialImportCompleted = true;
-                await db.SaveChangesAsync(cancellationToken);
-                return;
-            }
-
-            await StoreAsync(activities, state, cancellationToken);
-            state.ImportCursor = NextCursor(activities, state.ImportCursor);
-            await db.SaveChangesAsync(cancellationToken);
+            var page = await garmin.ListActivitiesAsync(start, cancellationToken);
+            listed.AddRange(page);
+            if (!wholeHistory || page.Count < GarminClient.PageSize)
+                break;
         }
-    }
 
-    /// <summary>
-    /// Pages through the Activities that started after the newest one seen so far (usually one short page).
-    /// </summary>
-    private async Task FetchNewAsync(SyncState state, CancellationToken cancellationToken)
-    {
-        // Strava's "after" is exclusive and in whole seconds: one second earlier also keeps Activities that started
-        // in the same second as the newest one seen (which itself is just updated).
-        var after = state.LatestActivityStart?.AddSeconds(-1);
-
-        for (var page = 1; ; page++)
-        {
-            var activities = await strava.ListActivitiesAsync(new ActivityQuery(After: after, Page: page), cancellationToken);
-            if (activities.Count == 0)
-                return;
-
-            await StoreAsync(activities, state, cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-        }
-    }
-
-    /// <summary>
-    /// Updates the Runs and Listed Activities among the most recent Activities and removes stored ones that, within the
-    /// time those Activities span, have changed sport or are no longer on Strava. Older ones are never touched.
-    /// </summary>
-    private async Task RecheckRecentAsync(SyncState state, CancellationToken cancellationToken)
-    {
-        var recent = await strava.ListActivitiesAsync(new ActivityQuery(PerPage: RecentActivities), cancellationToken);
-        if (recent.Count == 0)
-            return;
-
-        var (stillRuns, stillListed) = await StoreAsync(recent, state, cancellationToken);
-        var listed = recent.Select(a => a.Id).ToList();
-
-        // A Run listed with another sport is gone. One missing from the list is gone only if it started strictly after
-        // the oldest recent Activity: one in that same second may simply be the 21st, unlisted. The same goes for Listed Activities.
-        var windowStart = recent.Min(a => a.StartUtc);
-        var noLongerRuns = await db.Runs
-            .Where(r => !stillRuns.Contains(r.Id) && (listed.Contains(r.Id) || r.StartUtc > windowStart))
-            .ToListAsync(cancellationToken);
-        db.Runs.RemoveRange(noLongerRuns);
-        var noLongerListed = await db.ListedActivities
-            .Where(a => !stillListed.Contains(a.Id) && (listed.Contains(a.Id) || a.StartUtc > windowStart))
-            .ToListAsync(cancellationToken);
-        db.ListedActivities.RemoveRange(noLongerListed);
+        // An empty list removes nothing: an account without Activities has nothing to remove either.
+        if (listed.Count > 0)
+            await StoreAsync(listed, wholeHistory, cancellationToken);
+        state.InitialImportCompleted = true;
         await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
-    /// Strava's "before" is exclusive and in whole seconds, so continue one second after the oldest Activity: an
-    /// Activity in that same second that missed the page is not skipped (the ones already stored are just updated).
-    /// Only if that would not move back at all, continue strictly before it.
+    /// Makes the stored Activities match <paramref name="listed"/> within the time it spans (all time for the whole
+    /// history): adds and updates the Runs and Listed Activities among them, and removes stored ones that have changed
+    /// sport or are no longer on Garmin. Older ones are never touched, and neither is one Garmin never had: an
+    /// Activity from the time of Strava that was recorded another way.
     /// </summary>
-    private static DateTime NextCursor(IReadOnlyList<StravaActivity> page, DateTime? current)
+    private async Task StoreAsync(List<GarminActivity> listed, bool wholeHistory, CancellationToken cancellationToken)
     {
-        var oldest = page.Min(a => a.StartUtc);
-        var next = oldest.AddSeconds(1);
-        return current is { } cursor && next >= cursor ? oldest : next;
+        var ids = listed.Select(a => a.Id).ToList();
+        var oldest = listed.Min(a => a.StartUtc);
+        // A second earlier than the oldest: one that started then may be the same Activity as another source had it.
+        var from = oldest.AddSeconds(-1);
+        var runs = await db.Runs.Where(r => wholeHistory || ids.Contains(r.Id) || r.StartUtc >= from).ToListAsync(cancellationToken);
+        var others = await db.ListedActivities.Where(a => wholeHistory || ids.Contains(a.Id) || a.StartUtc >= from).ToListAsync(cancellationToken);
+        var currentShoe = await db.AthleteSettings.Select(s => s.CurrentShoeId).SingleOrDefaultAsync(cancellationToken);
+
+        var keptRuns = new HashSet<Run>();
+        var keptOthers = new HashSet<ListedActivity>();
+        foreach (var activity in listed)
+        {
+            if (Sports.IsRun(activity.SportType))
+            {
+                if (runs.FirstOrDefault(r => r.Id == activity.Id) is { } run)
+                {
+                    run.UpdateFrom(activity);
+                    keptRuns.Add(run);
+                }
+                else if (runs.FirstOrDefault(r => IsSameStart(r.StartUtc, activity) && !ids.Contains(r.Id)) is { } former)
+                {
+                    db.Runs.Add(Run.Replacing(former, activity));
+                    db.Runs.Remove(former);
+                    runs.Remove(former);
+                }
+                else
+                {
+                    run = Run.From(activity);
+                    run.ShoeId = currentShoe;
+                    db.Runs.Add(run);
+                }
+            }
+            else if (Sports.IsListed(activity.SportType))
+            {
+                if (others.FirstOrDefault(a => a.Id == activity.Id) is { } other)
+                {
+                    other.UpdateFrom(activity);
+                    keptOthers.Add(other);
+                }
+                else if (others.FirstOrDefault(a => IsSameStart(a.StartUtc, activity) && !ids.Contains(a.Id)) is { } former)
+                {
+                    db.ListedActivities.Add(ListedActivity.Replacing(former, activity));
+                    db.ListedActivities.Remove(former);
+                    others.Remove(former);
+                }
+                else
+                {
+                    db.ListedActivities.Add(ListedActivity.From(activity));
+                }
+            }
+        }
+
+        // One listed with another sport is gone. One missing from the list is gone only if it started strictly after
+        // the oldest listed Activity: one in that same second may simply be the next, unlisted.
+        bool IsGone(long id, DateTime startUtc, string summaryJson) =>
+            (wholeHistory || ids.Contains(id) || startUtc > oldest) && ActivityJson.IsFromGarmin(summaryJson);
+        var goneRuns = runs.Where(r => !keptRuns.Contains(r) && IsGone(r.Id, r.StartUtc, r.RawSummaryJson)).ToList();
+        var goneOthers = others.Where(a => !keptOthers.Contains(a) && IsGone(a.Id, a.StartUtc, a.RawSummaryJson)).ToList();
+        db.Runs.RemoveRange(goneRuns);
+        db.ListedActivities.RemoveRange(goneOthers);
+        // Only those whose id is gone for good: one that changed sport keeps its recording for its new place.
+        var goneIds = goneRuns.Select(r => r.Id).Concat(goneOthers.Select(a => a.Id)).Except(ids).ToList();
+        var recorded = await db.ActivityRecordingFiles.Where(f => goneIds.Contains(f.ActivityId)).Select(f => f.ActivityId).ToListAsync(cancellationToken);
+        // By id alone, without loading the recordings to delete them.
+        db.ActivityRecordingFiles.RemoveRange(recorded.Select(id => new ActivityRecordingFile { ActivityId = id, Zip = [] }));
     }
 
     /// <summary>
-    /// Adds or updates the Runs and Listed Activities among <paramref name="activities"/> and remembers the newest start seen.
+    /// Whether a stored Activity that started at <paramref name="startUtc"/> is <paramref name="activity"/> as another
+    /// source had it: Strava's start is Garmin's, at most a second later.
     /// </summary>
-    /// <returns>The ids of the Runs and of the Listed Activities among them.</returns>
-    private async Task<(List<long> Runs, List<long> Listed)> StoreAsync(IReadOnlyList<StravaActivity> activities, SyncState state, CancellationToken cancellationToken)
-    {
-        var newest = activities.Max(a => a.StartUtc);
-        if (state.LatestActivityStart is null || newest > state.LatestActivityStart)
-            state.LatestActivityStart = newest;
-
-        var runs = activities.Where(a => Sports.IsRun(a.SportType)).ToList();
-        var ids = runs.Select(a => a.Id).ToList();
-        var stored = await db.Runs.Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id, cancellationToken);
-
-        foreach (var activity in runs)
-        {
-            if (stored.TryGetValue(activity.Id, out var run))
-                run.UpdateFrom(activity);
-            else
-                db.Runs.Add(Run.From(activity));
-        }
-
-        var listedActivities = activities.Where(a => Sports.IsListed(a.SportType)).ToList();
-        var listedIds = listedActivities.Select(a => a.Id).ToList();
-        var storedListed = await db.ListedActivities.Where(a => listedIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, cancellationToken);
-        foreach (var activity in listedActivities)
-        {
-            if (storedListed.TryGetValue(activity.Id, out var listed))
-                listed.UpdateFrom(activity);
-            else
-                db.ListedActivities.Add(ListedActivity.From(activity));
-        }
-
-        return (ids, listedIds);
-    }
+    private static bool IsSameStart(DateTime startUtc, GarminActivity activity) =>
+        Math.Abs((startUtc - activity.StartUtc).TotalSeconds) <= 1;
 }

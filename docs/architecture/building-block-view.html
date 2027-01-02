@@ -333,7 +333,7 @@
       <!-- Pages and Sync and connection → HTTP API -->
       <path class="http" d="M464 640L528 640" />
       <path class="http" d="M464 844L528 844L528 480L619 480" marker-end="url(#http)" />
-      <!-- HTTP API → Backup, Domain rules, Sync, Strava, Persistence -->
+      <!-- HTTP API → Backup, Domain rules, Sync, Garmin, Persistence -->
       <path class="call" d="M724 544L724 611" marker-end="url(#call)" />
       <path class="call" d="M972 544L972 611" marker-end="url(#call)" />
       <path class="call" d="M1220 544L1220 611" marker-end="url(#call)" />
@@ -341,12 +341,12 @@
       <path class="call" d="M1096 544L1096 907" marker-end="url(#call)" />
       <!-- HTTP API → Open-Meteo -->
       <path class="http" d="M1568 464L1731 464" marker-end="url(#http)" />
-      <!-- Domain rules, Sync, Strava → Persistence; Sync → Strava -->
+      <!-- Domain rules, Sync, Garmin → Persistence; Sync → Garmin -->
       <path class="call" d="M972 848L972 907" marker-end="url(#call)" />
       <path class="call" d="M1220 848L1220 907" marker-end="url(#call)" />
       <path class="call" d="M1468 848L1468 907" marker-end="url(#call)" />
       <path class="call" d="M1320 732L1363 732" marker-end="url(#call)" />
-      <!-- Strava → Strava API -->
+      <!-- Garmin → Garmin Personal API -->
       <path class="http" d="M1568 732L1731 732" marker-end="url(#http)" />
       <!-- Persistence → database; Backup → backup folder and database -->
       <path class="call" d="M1056 1040L1056 1131" marker-end="url(#call)" />
@@ -371,7 +371,7 @@
     </div>
     <div class="block frontend" style="left: 112px; top: 752px; width: 352px; height: 184px">
       <h3>Sync and connection</h3>
-      <p>Connect Strava and Sync now, and a sync when the tab comes back after 15 minutes. While a sync runs, SyncState
+      <p>The Garmin API key and Sync now, and a sync when the tab comes back after 15 minutes. While a sync runs, SyncState
         asks for its status every 2 s and reloadOnSync reloads the open page as activities arrive.</p>
       <div class="code">sync/, connection/</div>
     </div>
@@ -409,13 +409,14 @@
     <div class="block backend" style="left: 1120px; top: 616px; width: 200px; height: 232px">
       <h3>Sync</h3>
       <p>SyncWorker runs one sync at a time in the background, on start, hourly and on request: ActivityImport,
-        ShoeImport, then RunDetailImport.</p>
+        then RunDetailImport.</p>
       <div class="code">Sync/</div>
     </div>
     <div class="block backend" style="left: 1368px; top: 616px; width: 200px; height: 232px">
-      <h3>Strava</h3>
-      <p>StravaClient with token refresh, StravaRateLimits, the Strava API app, the OAuth endpoints.</p>
-      <div class="code">Strava/</div>
+      <h3>Garmin</h3>
+      <p>GarminClient: the API key, its access token, waiting on too many requests. ActivityRecording: Splits, Best
+        Efforts and the route from a FIT file.</p>
+      <div class="code">Garmin/</div>
     </div>
     <div class="block backend wide" style="left: 872px; top: 912px; width: 696px; height: 128px">
       <h3>Persistence</h3>
@@ -440,8 +441,8 @@
       <p>open-meteo.com: hourly weather history and forecast, without an account or API key.</p>
     </div>
     <div class="block external" style="left: 1736px; top: 664px; width: 240px; height: 136px">
-      <h3>Strava API</h3>
-      <p>www.strava.com: OAuth and the REST API v3, about 100 reads per 15 minutes and 1,000 a day.</p>
+      <h3>Garmin Personal API</h3>
+      <p>personal.connectapi.garmin.com: the Activity list and each Activity's FIT file, for a personal API key.</p>
     </div>
     <div class="block external" style="left: 1736px; top: 1112px; width: 240px; height: 120px">
       <h3>Map tile servers</h3>
@@ -485,8 +486,8 @@
     <div class="arrow-label http" style="left: 504px; top: 436px; width: 80px">HTTP /api/*<br>JSON</div>
     <div class="arrow-label" style="left: 736px; top: 572px">Back up now</div>
     <div class="arrow-label" style="left: 1232px; top: 572px">Sync now</div>
-    <div class="arrow-label" style="left: 1480px; top: 572px">Connect Strava</div>
-    <div class="arrow-label" style="left: 1480px; top: 872px">tokens</div>
+    <div class="arrow-label" style="left: 1480px; top: 572px">API key</div>
+    <div class="arrow-label" style="left: 1480px; top: 872px">the key</div>
     <div class="arrow-label" style="left: 860px; top: 1076px">SQLite backup API</div>
     <div class="arrow-label http" style="left: 1628px; top: 436px; width: 64px">HTTPS</div>
     <div class="arrow-label http" style="left: 1628px; top: 704px; width: 64px">HTTPS</div>

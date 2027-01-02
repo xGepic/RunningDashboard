@@ -1,19 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using RunningDashboard.Api.Garmin;
 using RunningDashboard.Api.Persistence;
-using RunningDashboard.Api.Strava;
 
 namespace RunningDashboard.Api.Sync;
 
 /// <summary>
 /// Runs syncs in the background, one at a time. Asking for a sync while one runs just reports the running one,
-/// except after a reconnect: the running sync may still use the old tokens, so another sync follows it.
-/// A sync starts when the backend starts (if Strava is connected), after connecting, on "Sync now", and every
+/// except after a new API key is entered: the running sync may still use the old one, so another sync follows it.
+/// A sync starts when the backend starts (if Garmin is connected), after connecting, on "Sync now", and every
 /// <see cref="SyncOptions.Interval"/> while the backend runs.
 /// </summary>
 public sealed class SyncWorker(
     IServiceScopeFactory scopes,
-    StravaRateLimits rateLimits,
+    GarminSession garmin,
     TimeProvider clock,
     IOptions<SyncOptions> options,
     ILogger<SyncWorker> logger) : BackgroundService
@@ -35,7 +35,7 @@ public sealed class SyncWorker(
 
     public void RequestSync() => RequestSync(followUpIfRunning: false);
 
-    /// <summary>Syncs with the new tokens, after the running sync if there is one.</summary>
+    /// <summary>Syncs with the new API key, after the running sync if there is one.</summary>
     public void RequestSyncAfterReconnect() => RequestSync(followUpIfRunning: true);
 
     private void RequestSync(bool followUpIfRunning)
@@ -76,7 +76,7 @@ public sealed class SyncWorker(
             importedActivities,
             importedRuns,
             detailedRuns,
-            running ? rateLimits.PausedUntil : null,
+            running ? garmin.PausedUntil : null,
             state.LastSyncedAt,
             state.LastError,
             state.ReconnectRequired);
@@ -90,7 +90,7 @@ public sealed class SyncWorker(
 
     /// <summary>
     /// Asks for a sync every <see cref="SyncOptions.Interval"/>. One that comes while a sync runs, e.g. a first import
-    /// paused for the rate limits, is dropped, as "Sync now" would be.
+    /// still fetching recordings, is dropped, as "Sync now" would be.
     /// </summary>
     private async Task SyncPeriodicallyAsync(CancellationToken stoppingToken)
     {
@@ -152,22 +152,17 @@ public sealed class SyncWorker(
             using (var scope = scopes.CreateScope())
                 await scope.ServiceProvider.GetRequiredService<ActivityImport>().ImportAsync(stoppingToken);
 
-            var shoesRefreshed = await RefreshShoesAsync(stoppingToken);
-
             SetPhase(SyncPhase.ImportingDetails);
             using (var scope = scopes.CreateScope())
                 await scope.ServiceProvider.GetRequiredService<RunDetailImport>().ImportAsync(stoppingToken);
 
-            if (!shoesRefreshed)
-                throw new ShoesNotRefreshedException();
-
             var now = clock.GetUtcNow();
             outcome = state => state.Succeeded(now);
         }
-        catch (StravaReconnectRequiredException exception)
+        catch (GarminKeyRejectedException exception)
         {
-            logger.LogWarning(exception, "Sync stopped: Strava needs to be reconnected");
-            outcome = state => state.NeedsReconnect("Strava no longer accepts the app's access. Reconnect Strava.");
+            logger.LogWarning(exception, "Sync stopped: Garmin needs a new API key");
+            outcome = state => state.NeedsReconnect("Garmin no longer accepts the API key. Enter a new one.");
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
         {
@@ -182,33 +177,15 @@ public sealed class SyncWorker(
         await db.SaveChangesAsync(stoppingToken);
     }
 
-    /// <summary>
-    /// Refreshes the Shoes; a failure is logged and reported after the Run details, which it must not hold up.
-    /// </summary>
-    private async Task<bool> RefreshShoesAsync(CancellationToken stoppingToken)
-    {
-        try
-        {
-            using var scope = scopes.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<ShoeImport>().ImportAsync(stoppingToken);
-            return true;
-        }
-        catch (Exception exception) when (exception is HttpRequestException or System.Text.Json.JsonException)
-        {
-            logger.LogWarning(exception, "Could not refresh the Shoes; the next sync tries again");
-            return false;
-        }
-    }
-
     private void SetPhase(string phase)
     {
         lock (_lock)
             _phase = phase;
     }
 
-    /// <summary>Starts a sync if Strava is connected.</summary>
+    /// <summary>Starts a sync if Garmin is connected.</summary>
     /// <param name="unlessReconnectRequired">
-    /// Not while Strava waits to be reconnected: a sync nobody asked for would only fail the same way again.
+    /// Not while Garmin waits for a new API key: a sync nobody asked for would only fail the same way again.
     /// </param>
     /// <remarks>Never throws: a failure here must not stop the backend.</remarks>
     private async Task RequestSyncIfConnectedAsync(bool unlessReconnectRequired, CancellationToken cancellationToken)
@@ -217,7 +194,7 @@ public sealed class SyncWorker(
         {
             using var scope = scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            if (!await db.IsStravaConnectedAsync(cancellationToken))
+            if (await scope.ServiceProvider.GetRequiredService<GarminKey>().GetAsync(cancellationToken) is null)
                 return;
             if (unlessReconnectRequired && await db.SyncStates.AnyAsync(s => s.ReconnectRequired, cancellationToken))
                 return;
@@ -225,10 +202,7 @@ public sealed class SyncWorker(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogError(exception, "Could not check the Strava connection; no sync this time");
+            logger.LogError(exception, "Could not check the Garmin connection; no sync this time");
         }
     }
 }
-
-public sealed class ShoesNotRefreshedException()
-    : Exception("Could not refresh the Shoes; the next sync tries again.");

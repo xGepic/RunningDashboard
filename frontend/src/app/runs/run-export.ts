@@ -16,9 +16,9 @@ export interface RunExport {
   averageHeartRate: number | null;
   /** Steps per minute, both feet together. */
   cadence: number | null;
-  relativeEffort: number | null;
+  trainingLoad: number | null;
   shoeName: string | null;
-  stravaUrl: string;
+  garminUrl: string;
 }
 
 /** The Runs as a spreadsheet: distance and Pace in the Distance Unit, elevation in metres. */
@@ -27,7 +27,7 @@ export function runTable(runs: RunExport[], unit: DistanceUnit): CsvTable {
   return {
     header: [
       t('Date'), t('Name'), t('Sport Type'), t('Distance ({unit})', { unit }), t('Moving Time'), t('Pace (min/{unit})', { unit }),
-      t('Elevation Gain (m)'), t('Avg Heart Rate (bpm)'), t('Cadence (spm)'), t('Relative Effort'), t('Shoe'), 'Strava',
+      t('Elevation Gain (m)'), t('Avg Heart Rate (bpm)'), t('Cadence (spm)'), t('Training Load'), t('Shoe'), 'Garmin Connect',
     ],
     rows: runs.map((run) => [
       csvDateTime(run.startLocal),
@@ -39,9 +39,9 @@ export function runTable(runs: RunExport[], unit: DistanceUnit): CsvTable {
       csvNumber(run.elevationGain, 0),
       csvNumber(run.averageHeartRate, 0),
       csvNumber(run.cadence, 0),
-      csvNumber(run.relativeEffort, 0),
+      csvNumber(run.trainingLoad, 0),
       run.shoeName,
-      run.stravaUrl,
+      run.garminUrl,
     ]),
   };
 }

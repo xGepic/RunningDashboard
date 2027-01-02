@@ -11,7 +11,7 @@ export interface Run {
   distance: number;
   movingTime: number;
   pace: number | null;
-  /** Name of the Shoe logged with the Run, if Strava still lists it. */
+  /** Name of the Shoe the Run was run in; none if it has none. */
   shoeName: string | null;
 }
 
@@ -69,17 +69,20 @@ export interface RunTemperature {
 export interface RunDetail extends Run {
   elapsedTime: number;
   elevationGain: number;
-  relativeEffort: number | null;
+  /** Garmin's Training Load; none for a Run without heart rate, or from before Garmin reckoned it. */
+  trainingLoad: number | null;
   /** Beats per minute; none without a heart-rate recording. */
   averageHeartRate: number | null;
-  stravaUrl: string;
-  /** Whether Best Efforts and Splits are in: still to be fetched, stored, or no longer on Strava. */
+  garminUrl: string;
+  /** The Shoe it was run in, which can be changed on its page. */
+  shoeId: string | null;
+  /** Whether Best Efforts and Splits are in: still to be reckoned from the recording, stored, or Garmin has no recording. */
   detail: 'pending' | 'loaded' | 'unavailable';
   /** Google's encoded polyline of the route; none for a Run without GPS, e.g. on a treadmill. */
   route: string | null;
   bestEfforts: BestEffort[];
   splits: Split[];
-  /** Strava's splits per mile, for an Athlete who reads miles; their pace is still per km. */
+  /** The splits per mile, for an Athlete who reads miles; their pace is still per km. */
   mileSplits: Split[];
   /** None unless it is a Fitness Run: not on a treadmill and not on a Goal Race's race day. */
   fitness: RunFitness | null;
@@ -97,7 +100,7 @@ export interface RunFitness {
   cardiacDrift: number | null;
 }
 
-/** Strava's fastest time over a standard distance within this Run. */
+/** The fastest time over a standard distance within this Run. */
 export interface BestEffort {
   name: string;
   distance: number;

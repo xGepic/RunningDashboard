@@ -24,7 +24,7 @@ public sealed record RunResponse(long Id, string Name, string SportType, DateTim
 /// <param name="MovingTime">Seconds.</param>
 /// <param name="ElapsedTime">Seconds.</param>
 /// <param name="Pace">Seconds per km.</param>
-/// <param name="Detail">"pending", "loaded" or "unavailable": whether Strava's detailed Activity is stored.</param>
+/// <param name="Detail">"pending", "loaded" or "unavailable": whether the Run's recording is in.</param>
 /// <param name="Route">The route as an encoded polyline; none for a Run without GPS.</param>
 public sealed record RunDetailResponse(
     long Id,
@@ -36,9 +36,10 @@ public sealed record RunDetailResponse(
     int ElapsedTime,
     double? Pace,
     double ElevationGain,
-    double? RelativeEffort,
+    double? TrainingLoad,
     double? AverageHeartRate,
-    string StravaUrl,
+    string GarminUrl,
+    string? ShoeId,
     string? ShoeName,
     string Detail,
     string? Route,
@@ -62,7 +63,7 @@ public sealed record RunFitnessResponse(double? AerobicEfficiency, double? Caden
 
 public static class RunApi
 {
-    /// <param name="query">E.g. "shoe=g31444377&amp;sort=distance", without the "?".</param>
+    /// <param name="query">E.g. "shoe=abc&amp;sort=distance", without the "?".</param>
     public static async Task<RunPage> ListRunsAsync(this HttpClient browser, string query = "") =>
         (await browser.GetFromJsonAsync<RunPage>(query == "" ? "/api/runs" : $"/api/runs?{query}"))!;
 

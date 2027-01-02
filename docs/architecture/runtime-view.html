@@ -2,9 +2,9 @@
 <!--
   The runtime view (arc42): the building blocks at work in the four scenarios that matter most. To render it as an
   image (from the repo root):
-  msedge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1600,5042
+  msedge --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1600,4532
          --virtual-time-budget=5000 --screenshot=docs/architecture/runtime-view.png file:///<repo>/docs/architecture/runtime-view.html
-  The steps follow Program.cs, Strava/StravaAuthEndpoints.cs, Sync/ and frontend/src/app/sync/.
+  The steps follow Program.cs, Garmin/ConnectionEndpoints.cs, Sync/ and frontend/src/app/sync/.
 -->
 <html lang="en">
 
@@ -294,7 +294,7 @@
   <div class="page">
     <div class="kicker">arc42 · Section 6 · Runtime view</div>
     <h1>Running Dashboard Runtime</h1>
-    <p class="subtitle">The building blocks at work: starting the backend, connecting Strava, a sync, and opening a page
+    <p class="subtitle">The building blocks at work: starting the backend, connecting Garmin, a sync, and opening a page
       while a sync runs.</p>
     <div class="legend">
       <span><i class="frontend"></i>Frontend</span>
@@ -351,12 +351,12 @@
           ['msg', 'program', 'db', 'Migrate()'],
           ['msg', 'program', 'program', 'map the /api endpoints;\npackaged: also wwwroot and the fallback to index.html'],
           ['msg', 'program', 'sync', 'start', 'async'],
-          ['msg', 'sync', 'db', 'Strava connected?'],
-          ['group', 'opt', 'connected'],
+          ['msg', 'sync', 'db', 'a Garmin API key?'],
+          ['group', 'opt', 'there is one'],
           ['msg', 'sync', 'sync', 'RequestSync(): a sync runs (scenario 3)'],
           ['end'],
           ['group', 'loop', 'every hour (Sync:Interval; 0 turns it off)'],
-          ['msg', 'sync', 'db', 'Strava connected, and no reconnect required?'],
+          ['msg', 'sync', 'db', 'a Garmin API key, and no new one required?'],
           ['group', 'opt', 'yes'],
           ['msg', 'sync', 'sync', 'RequestSync(): a sync runs, unless one already does'],
           ['end'],
@@ -377,86 +377,74 @@
         ],
       },
       {
-        title: '2  Connecting Strava',
-        intro: 'Strava\'s OAuth flow. The browser leaves the dashboard for Strava\'s consent page and comes back to the backend with a code, which the backend trades for tokens with the Strava API app\'s Client Secret. A cookie with a random state makes sure the callback answers this browser\'s own request.',
+        title: '2  Connecting Garmin',
+        intro: 'The Athlete makes a personal API key on Garmin Connect and enters it on the Settings page. There is no login at Garmin and no redirect: the backend checks the key by trading it for an access token, keeps it, and starts a sync (ADR 0006).',
         participants: [
           ['browser', 'Browser', 'Angular app', 'frontend'],
-          ['api', 'Backend', 'Strava/ endpoints', 'backend'],
+          ['api', 'Backend', 'Garmin/ endpoints', 'backend'],
+          ['client', 'GarminClient', 'Garmin/', 'backend'],
+          ['garmin', 'Garmin', 'its Personal API', 'external'],
           ['db', 'Database', 'AppDbContext', 'data'],
-          ['strava', 'Strava', 'www.strava.com', 'external'],
           ['sync', 'SyncWorker', 'Sync/', 'backend'],
         ],
         steps: [
-          ['msg', 'browser', 'browser', 'the Athlete clicks Connect Strava'],
-          ['msg', 'browser', 'api', 'GET /api/strava/connect, as a page', 'http'],
-          ['msg', 'api', 'db', 'Strava API app? From configuration if set, else from Settings'],
-          ['group', 'alt', 'no Strava API app yet'],
-          ['msg', 'api', 'browser', 'redirect to /settings?strava=error&reason=no-strava-app', 'reply'],
-          ['msg', 'browser', 'api', 'PUT /api/strava/app: Client ID and Client Secret', 'http'],
-          ['msg', 'api', 'db', 'store them; then the Athlete clicks Connect Strava again'],
-          ['else', 'a Strava API app'],
-          ['msg', 'api', 'browser', 'redirect to strava.com/oauth/authorize; state cookie for 10 minutes', 'reply'],
-          ['msg', 'browser', 'strava', 'consent page for read, activity:read_all, profile:read_all', 'http'],
-          ['msg', 'strava', 'browser', 'the Athlete approves: redirect to /api/strava/callback?code&state&scope', 'reply'],
-          ['msg', 'browser', 'api', 'GET /api/strava/callback', 'http'],
-          ['msg', 'api', 'api', 'state matches the cookie?\nall three scopes granted?'],
-          ['msg', 'api', 'strava', 'POST /oauth/token: the code, Client ID and Client Secret', 'http'],
-          ['msg', 'strava', 'api', 'access token, refresh token, the Athlete', 'reply'],
-          ['msg', 'api', 'db', 'store the connection (the same Athlete only); Reconnect no longer required'],
+          ['msg', 'browser', 'browser', 'the Athlete enters the API key on Settings'],
+          ['msg', 'browser', 'api', 'PUT /api/garmin/key', 'http'],
+          ['msg', 'api', 'client', 'AcceptsAsync(key)'],
+          ['msg', 'client', 'garmin', 'POST …/personal-api-key/token\nAuthorization: ApiKey …', 'http'],
+          ['group', 'alt', 'Garmin refuses the key'],
+          ['msg', 'api', 'browser', '400: Garmin does not accept this key', 'reply'],
+          ['else', 'Garmin answers an access token'],
+          ['msg', 'api', 'db', 'store the key; a new key is no longer required'],
           ['msg', 'api', 'sync', 'RequestSyncAfterReconnect()', 'async'],
-          ['msg', 'api', 'browser', 'redirect to /?strava=connected', 'reply'],
+          ['msg', 'api', 'browser', 'the connection: connected', 'reply'],
+          ['msg', 'browser', 'api', 'POST /api/sync: joins the sync, to show its progress', 'http'],
           ['end'],
         ],
         notes: [
-          'A failed check redirects to <code>/?strava=error&amp;reason=…</code> instead (invalid-state, access-denied, missing-permissions, strava-rejected or different-athlete), and the page says what went wrong.',
-          'Strava lets only an API app\'s owner connect to it, so every Athlete enters an API app of their own (ADR 0004).',
+          'A key in the backend\'s configuration (the user secret <code>Garmin:ApiKey</code>) wins over one entered on Settings, which then has nothing to enter. The key is never sent back to the browser.',
+          'If Garmin cannot be reached, the key is not stored and the page says so (502).',
+          'The access token lasts a day and is kept in memory only. The Athlete\'s name comes with the Activities, so the top bar shows it once the first Run is in.',
         ],
       },
       {
         title: '3  A sync',
-        intro: 'What SyncWorker does in each sync, one at a time, in the background (ADR 0002). The first import walks back through the whole history and continues where it stopped; later syncs fetch only the new Activities. Every sync rechecks the 20 most recent Activities for edits and deletions.',
+        intro: 'What SyncWorker does in each sync, one at a time, in the background (ADR 0002). The first import lists the whole history; later syncs list only the 99 most recent Activities, which brings the new ones and catches edits and deletions. Then every Activity without its Recording gets it, and the Splits, Best Efforts and route are reckoned from it.',
         participants: [
           ['worker', 'SyncWorker', 'Sync/', 'backend'],
           ['activities', 'ActivityImport', 'Sync/', 'backend'],
-          ['shoes', 'ShoeImport', 'Sync/', 'backend'],
           ['details', 'RunDetailImport', 'Sync/', 'backend'],
-          ['client', 'StravaClient', 'Strava/', 'backend'],
-          ['strava', 'Strava API', 'www.strava.com/api/v3', 'external'],
+          ['recording', 'ActivityRecording', 'Garmin/', 'backend'],
+          ['client', 'GarminClient', 'Garmin/', 'backend'],
+          ['garmin', 'Garmin', 'its Personal API', 'external'],
           ['db', 'Database', 'AppDbContext', 'data'],
         ],
         steps: [
           ['msg', 'worker', 'activities', 'ImportAsync()'],
           ['group', 'alt', 'the first import is not finished'],
-          ['group', 'loop', 'page by page, newest first, until a page is empty'],
-          ['msg', 'activities', 'client', 'Activities before the cursor'],
-          ['msg', 'client', 'strava', 'GET /athlete/activities?before=…', 'http'],
-          ['msg', 'activities', 'db', 'store the Runs, Rides and Swims with the next cursor'],
+          ['group', 'loop', 'page by page, newest first, until a page is short'],
+          ['msg', 'activities', 'client', 'ListActivitiesAsync(start)'],
+          ['msg', 'client', 'garmin', 'GET …/search/activities?start=…&limit=99', 'http'],
           ['end'],
           ['else', 'the first import is done'],
-          ['group', 'loop', 'until a page is empty'],
-          ['msg', 'activities', 'client', 'Activities after the newest one seen'],
-          ['msg', 'client', 'strava', 'GET /athlete/activities?after=…', 'http'],
-          ['msg', 'activities', 'db', 'store them'],
+          ['msg', 'activities', 'client', 'the 99 most recent Activities'],
+          ['msg', 'client', 'garmin', 'GET …/search/activities?start=0&limit=99', 'http'],
           ['end'],
-          ['end'],
-          ['msg', 'activities', 'client', 'the 20 most recent Activities'],
-          ['msg', 'client', 'strava', 'GET /athlete/activities?per_page=20', 'http'],
-          ['msg', 'activities', 'db', 'update them; remove the ones deleted on Strava\nor changed to another sport, within their time span'],
-          ['msg', 'worker', 'shoes', 'ImportAsync()'],
-          ['msg', 'shoes', 'client', 'the Athlete\'s Shoes'],
-          ['msg', 'client', 'strava', 'GET /athlete', 'http'],
-          ['msg', 'shoes', 'db', 'add and update Shoes; retire the ones\nStrava no longer lists'],
+          ['msg', 'activities', 'db', 'add new Runs (with the current Shoe), Rides and Swims; update the known ones;\nremove those deleted on Garmin Connect or changed to another sport, within the time span listed'],
           ['msg', 'worker', 'details', 'ImportAsync()'],
-          ['group', 'loop', 'each Run without its detail, newest first'],
-          ['msg', 'details', 'client', 'the detailed Activity'],
-          ['msg', 'client', 'strava', 'GET /activities/{id}', 'http'],
-          ['msg', 'details', 'db', 'Best Efforts, km and mile Splits; saved Run by Run'],
+          ['group', 'loop', 'each Run without its Recording, newest first; then each Ride and Swim'],
+          ['msg', 'details', 'client', 'DownloadRecordingAsync(id)'],
+          ['msg', 'client', 'garmin', 'GET /download-service/files/activity/{id}', 'http'],
+          ['msg', 'details', 'recording', 'Read(zip): the FIT file\'s records and timer events'],
+          ['msg', 'recording', 'details', 'km and mile Splits, Best Efforts, the route', 'reply'],
+          ['msg', 'details', 'db', 'store them and the zipped Recording; saved Activity by Activity'],
           ['end'],
-          ['msg', 'worker', 'db', 'the outcome: last synced, the error, or Reconnect required'],
+          ['msg', 'worker', 'db', 'the outcome: last synced, the error, or a new API key required'],
         ],
         notes: [
-          'Every request to Strava goes through StravaClient. It waits while StravaRateLimits says a limit is used up (read from Strava\'s headers; after a 429, until the next quarter hour), refreshes the access token 5 minutes before it expires, and on a 401 refreshes once more before it gives up and asks the Athlete to reconnect.',
-          'A Run whose detail fails to load is tried again by the next sync, so it cannot hold up the older ones. Shoes that fail to refresh do not hold up the details either; the sync reports both afterwards.',
+          'Every request to Garmin goes through GarminClient. It trades the API key for an access token, asks for a new one on a 401 before it gives up and asks the Athlete for a new key, and on a 429 waits as long as Garmin says and tries again; about a hundred requests in two minutes are fine.',
+          'An Activity whose Recording fails to load is tried again by the next sync, so it cannot hold up the older ones; the sync reports it afterwards. One Garmin has no Recording of, as when entered by hand, stays without Splits. Of a Ride or Swim only the route is kept.',
+          'The first import after the switch from Strava adopted the stored Activities: one from Garmin that starts within a second of a stored one took its place and kept its name, Shoe and Temperature.',
         ],
       },
       {
@@ -484,9 +472,9 @@
           ['end'],
         ],
         notes: [
-          'When the tab comes back into view more than 15 minutes after the last sync, SyncState first asks for the status, then starts a sync with POST /api/sync unless one runs or Strava waits to be reconnected; the page reloads as above.',
+          'When the tab comes back into view more than 15 minutes after the last sync, SyncState first asks for the status, then starts a sync with POST /api/sync unless one runs or Garmin needs a new API key; the page reloads as above.',
           'The Overview also needs the Breaks (GET /api/breaks) and the Settings (GET /api/settings), which shared services load once for all pages; the Settings say whether the Yearly Goal is shown. For today in the Training Plan it asks for the Goal Races and the upcoming one\'s plan. The Statistics page shows the years and whole-year charts from the same GET /api/overview.',
-          'The sidebar\'s Shoe badge reloads the same way. A Run\'s page also loads Leaflet, and its map loads tiles straight from the tile servers. The first time a Run\'s page is opened, it asks for the Temperature apart from the Run (GET /api/runs/{id}/temperature), and the backend looks it up on Open-Meteo and keeps it.',
+          'The sidebar\'s Shoe badge reloads the same way. A Run\'s page also loads the Shoes, to choose the Run\'s from, and Leaflet, and its map loads tiles straight from the tile servers. The first time a Run\'s page is opened, it asks for the Temperature apart from the Run (GET /api/runs/{id}/temperature), and the backend looks it up on Open-Meteo and keeps it.',
         ],
       },
     ];

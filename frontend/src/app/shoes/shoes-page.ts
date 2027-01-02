@@ -1,9 +1,11 @@
-import { httpResource } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { ChartTheme } from '../shared/chart-theme';
+import { Observable } from 'rxjs';
 import { addDays, monthName, today } from '../shared/dates';
+import { fieldErrorsOf } from '../shared/field-errors';
 import { formatOneDecimal } from '../shared/format';
 import { openUnlessLink } from '../shared/open-unless-link';
 import { shoeWear } from '../shared/shoe-wear';
@@ -12,6 +14,10 @@ import { reloadOnSync } from '../sync/reload-on-sync';
 import { Shoe, recentWeeks } from './shoe';
 import { LocalDate, Translate, t } from '../shared/language';
 
+/**
+ * The Shoes, which are kept here and not on Garmin: added, renamed and retired on this page. One of them is the
+ * current Shoe, which every new Run gets.
+ */
 @Component({
   selector: 'app-shoes-page',
   imports: [LocalDate, RouterLink, Translate],
@@ -25,19 +31,26 @@ export class ShoesPage {
   private readonly settings = inject(AthleteSettings);
   private readonly router = inject(Router);
   private readonly theme = inject(ChartTheme);
+  private readonly http = inject(HttpClient);
 
-  /** Each Shoe with its share of all Shoes' distance; the first active one is the most recently used. */
+  /** The name of a Shoe to add, as typed. */
+  protected readonly newName = signal('');
+  /** The id of the Shoe whose name is being edited. */
+  protected readonly renaming = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  /** Why the last change could not be saved; until the next one. */
+  protected readonly saveError = signal<string | null>(null);
+
+  /** Each Shoe with its share of all Shoes' distance. */
   protected readonly cards = computed(() => {
     const shoes = this.shoes.hasValue() ? this.shoes.value() : [];
     const shoeColors = this.theme.colors().shoes;
     const total = shoes.reduce((sum, s) => sum + s.distance, 0);
-    const latest = shoes.find((s) => !s.retired && s.lastRun);
     return shoes.map((shoe, i) => ({
       shoe,
       distance: formatOneDecimal(this.units.fromMetres(shoe.distance)),
       share: total ? Math.round((shoe.distance / total) * 100) : 0,
       average: shoe.runs ? formatOneDecimal(this.units.fromMetres(shoe.distance / shoe.runs)) : '–',
-      latest: shoe === latest,
       color: shoeColors[i % shoeColors.length],
       wear: shoe.retired ? null : this.wear(shoe),
     }));
@@ -50,6 +63,40 @@ export class ShoesPage {
   /** The whole card opens the Shoe's Runs; its name stays a link of its own. */
   protected open(shoeId: string, event: MouseEvent): void {
     openUnlessLink(event, this.router, ['/runs'], { queryParams: { shoe: shoeId } });
+  }
+
+  protected add(): void {
+    this.save(this.http.post('/api/shoes', { name: this.newName().trim() }), () => this.newName.set(''));
+  }
+
+  protected rename(shoe: Shoe, name: string): void {
+    this.save(this.http.patch(`/api/shoes/${shoe.id}`, { name: name.trim() }), () => this.renaming.set(null));
+  }
+
+  /** A retired Shoe keeps its Runs, but is no longer offered for a Run; retiring the current Shoe leaves none current. */
+  protected retire(shoe: Shoe, retired: boolean): void {
+    this.save(this.http.patch(`/api/shoes/${shoe.id}`, { retired }));
+  }
+
+  /** From now on every new Run gets this Shoe. */
+  protected makeCurrent(shoe: Shoe): void {
+    this.save(this.http.patch('/api/settings', { currentShoeId: shoe.id }));
+  }
+
+  private save(request: Observable<unknown>, saved?: () => void): void {
+    this.saving.set(true);
+    this.saveError.set(null);
+    request.subscribe({
+      next: () => {
+        this.saving.set(false);
+        saved?.();
+        this.shoes.reload();
+      },
+      error: (response: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.saveError.set(Object.values(fieldErrorsOf(response, t('The Shoe could not be saved.')))[0][0]);
+      },
+    });
   }
 
   /** How far a Shoe is towards the Maximum Distance, the same for every Shoe and set in Settings. */

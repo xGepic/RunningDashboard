@@ -12,7 +12,7 @@ export interface SyncStatus {
   importedRuns: number;
   /** Runs whose Best Efforts and splits have been fetched. */
   detailedRuns: number;
-  /** Set while the sync waits for Strava's rate limit to reset. */
+  /** Set while the sync waits because Garmin had too many requests. */
   pausedUntil: string | null;
   lastSyncedAt: string | null;
   lastError: string | null;
@@ -48,14 +48,14 @@ export class SyncState {
   syncNow(): void {
     this.http.post<SyncStatus>('/api/sync', null).subscribe({
       next: (status) => this.update(status),
-      // e.g. 409 when Strava is not connected; show whatever the backend reports now.
+      // e.g. 409 when Garmin is not connected; show whatever the backend reports now.
       error: () => this.refresh(),
     });
   }
 
   /**
-   * Syncs unless a sync runs, the last one is recent, Strava waits to be reconnected (it would only fail again) or
-   * no sync ever finished (Strava may not be connected).
+   * Syncs unless a sync runs, the last one is recent, Garmin needs a new API key (it would only fail again) or
+   * no sync ever finished (Garmin may not be connected).
    */
   private syncIfStale(status: SyncStatus): void {
     if (status.running || status.reconnectRequired || status.lastSyncedAt === null) return;

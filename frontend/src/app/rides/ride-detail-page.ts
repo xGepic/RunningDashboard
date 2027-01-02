@@ -8,7 +8,7 @@ import { RideBadge, RideDetail, rideBadge } from './ride';
 import { LocalDate, LocalNumber, Translate } from '../shared/language';
 
 /**
- * A Ride's own page: its figures and, for an outdoor one, its route. Laid out like a Run's page, but Strava's summary
+ * A Ride's own page: its figures and, for an outdoor one, its route. Laid out like a Run's page, but Garmin's summary
  * is all there is of a Ride, so it has no Splits, and the map has no replay.
  */
 @Component({

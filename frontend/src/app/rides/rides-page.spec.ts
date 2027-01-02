@@ -10,7 +10,7 @@ const rides: RidePage = {
   items: [
     {
       id: 1, name: 'Morning Ride', sportType: 'Ride', startLocal: '2026-10-11T08:00:00', distance: 42000, movingTime: 5400,
-      speed: 28, elevationGain: 310, stravaUrl: 'https://www.strava.com/activities/1',
+      speed: 28, elevationGain: 310, garminUrl: 'https://connect.garmin.com/app/activity/1',
     },
   ],
   page: 1,
@@ -152,7 +152,7 @@ describe('RidesPage', () => {
     expect([request.request.params.get('kind'), request.request.params.get('from'), request.request.params.get('to')]).toEqual(['outdoor', '2025-01-01', '2025-12-31']);
     expect(saves.map((s) => s.name)).toEqual(['rides-2025.csv']);
     const text = await saves[0].blob.text();
-    expect(text).toContain('2026-10-11 08:00;Morning Ride;Ride;42,00;1:30:00;28,0;310;https://www.strava.com/activities/1');
+    expect(text).toContain('2026-10-11 08:00;Morning Ride;Ride;42,00;1:30:00;28,0;310;https://connect.garmin.com/app/activity/1');
   });
 
   it('exports every Ride of every year in the sort order shown, named after today', async () => {

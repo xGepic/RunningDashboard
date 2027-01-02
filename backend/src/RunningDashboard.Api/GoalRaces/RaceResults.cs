@@ -11,7 +11,7 @@ namespace RunningDashboard.Api.GoalRaces;
 public static class RaceResults
 {
     /// <summary>
-    /// How far (metres) a Best Effort's distance may be from the Goal Race's to count as the same: Strava's half
+    /// How far (metres) a Best Effort's distance may be from the Goal Race's to count as the same: the Best Effort's half
     /// marathon is 21,097 m, the official one 21,097.5 m.
     /// </summary>
     private const double DistanceTolerance = 1;

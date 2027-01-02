@@ -7,8 +7,8 @@ public sealed class SyncOptions
 
     /// <summary>
     /// Time between the syncs the backend starts by itself, every hour unless set. A sync after the first import takes
-    /// a few requests, so 24 a day stay far below Strava's daily limit. Zero turns them off, leaving the syncs on start,
-    /// after connecting and on "Sync now".
+    /// one request, and one more for each new Activity. Zero turns them off, leaving the syncs on start, after
+    /// connecting and on "Sync now".
     /// </summary>
     public TimeSpan Interval { get; set; } = TimeSpan.FromHours(1);
 }

@@ -1,5 +1,5 @@
 using RunningDashboard.Api.Persistence;
-using RunningDashboard.Api.Strava;
+using RunningDashboard.Api.Garmin;
 
 namespace RunningDashboard.Api.Swims;
 
@@ -28,7 +28,7 @@ internal sealed record SwimResponse(
     double Distance,
     int MovingTime,
     double? Pace,
-    string StravaUrl);
+    string GarminUrl);
 
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>
@@ -46,7 +46,7 @@ internal sealed record SwimDetailResponse(
     double? Pace,
     double? AverageHeartRate,
     double? MaxHeartRate,
-    string StravaUrl)
+    string GarminUrl)
 {
     public static SwimDetailResponse From(ListedActivity swim)
     {
@@ -61,6 +61,6 @@ internal sealed record SwimDetailResponse(
             ListedActivity.SwimPaceOf(swim.MovingTime, swim.Distance),
             summary.AverageHeartRate,
             summary.MaxHeartRate,
-            StravaLinks.Activity(swim.Id));
+            GarminLinks.Activity(swim.Id));
     }
 }

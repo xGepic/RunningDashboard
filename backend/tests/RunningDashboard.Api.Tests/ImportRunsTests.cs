@@ -1,27 +1,22 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using RunningDashboard.Api.Persistence;
 using RunningDashboard.Api.Tests.Harness;
 
 namespace RunningDashboard.Api.Tests;
 
 public sealed class ImportRunsTests
 {
-    private const string ActivitiesPath = "/api/v3/athlete/activities";
-
     private readonly TestApp _app = new();
-
 
     [TearDown]
     public async Task TearDownAsync() => await _app.DisposeAsync();
 
     [Test]
-    public async Task Connecting_imports_only_the_runs_from_every_page_of_activities_newest_first()
+    public async Task Connecting_imports_only_the_runs_among_the_activities_newest_first()
     {
-        StravaHasTwoPagesOfActivities();
-        var browser = _app.CreateBrowser();
-
-        await _app.ConnectStravaAsync(browser);
-        await TestApp.WaitForSyncAsync(browser);
+        var browser = await _app.ConnectWithActivitiesAsync(TestActivities.All);
 
         var runs = await GetRunsAsync(browser);
         runs.Select(r => r.Name).ShouldBe(
@@ -32,36 +27,49 @@ public sealed class ImportRunsTests
         eveningRun.SportType.ShouldBe("Run");
         eveningRun.StartLocal.ShouldBe(new DateTime(2026, 10, 6, 20, 35, 26));
         eveningRun.Distance.ShouldBe(5081.2);
+        // The time the watch's timer ran, not the few seconds less that Garmin counts as moving.
         eveningRun.MovingTime.ShouldBe(2096);
         eveningRun.Pace!.Value.ShouldBe(412.5, 0.05); // 2096 s over 5.0812 km ≈ 6:52.5 /km
+        runs.Single(r => r.Name == "Wienerwald trail").SportType.ShouldBe("TrailRun");
     }
 
     [Test]
-    public async Task Activities_are_listed_with_the_athletes_access_token()
+    public async Task The_first_import_takes_in_the_whole_history_page_by_page()
     {
-        StravaHasTwoPagesOfActivities();
+        _app.Garmin.Activities.AddRange(ManyRuns(120));
         var browser = _app.CreateBrowser();
 
-        await _app.ConnectStravaAsync(browser);
-        await TestApp.WaitForSyncAsync(browser);
+        await TestApp.ConnectGarminAsync(browser);
+        var finished = await TestApp.WaitForSyncAsync(browser);
 
-        var listRequests = _app.Strava.Requests.Where(r => r.Uri.AbsolutePath == ActivitiesPath).ToList();
-        listRequests.ShouldNotBeEmpty();
-        listRequests.ShouldAllBe(r => r.Authorization == "Bearer a4b945687g1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e");
+        finished.ImportedRuns.ShouldBe(120);
+        ListRequests().Select(r => r.Uri.Query).ShouldBe(["?start=0&limit=99", "?start=99&limit=99"]);
+    }
+
+    [Test]
+    public async Task After_the_first_import_a_sync_lists_only_the_most_recent_activities_with_one_request()
+    {
+        var browser = await _app.ConnectWithActivitiesAsync(ManyRuns(120));
+        var requestsBefore = _app.Garmin.Requests.Count;
+        _app.Garmin.Activities.Add(new TestActivity(1, "Morning Run", new DateTime(2026, 10, 9, 7, 30, 0), 8000, 3300));
+
+        var finished = await _app.SyncAgainAsync(browser);
+
+        finished.ImportedRuns.ShouldBe(121);
+        ListRequests().Skip(2).Select(r => r.Uri.Query).ShouldBe(["?start=0&limit=99"]);
+        // The list, and the new Run's recording.
+        _app.Garmin.Requests.Count.ShouldBe(requestsBefore + 2);
     }
 
     [Test]
     public async Task Syncing_again_does_not_duplicate_runs()
     {
-        StravaHasTwoPagesOfActivities();
-        StravaHasTwoPagesOfActivities();
-        var browser = _app.CreateBrowser();
-        await _app.ConnectStravaAsync(browser);
-        var firstSync = await TestApp.WaitForSyncAsync(browser);
+        var browser = await _app.ConnectWithActivitiesAsync(TestActivities.All);
+        var lastSync = await TestApp.WaitForSyncAsync(browser);
         _app.Clock.Advance(TimeSpan.FromHours(1));
 
         var syncNow = await browser.PostAsync("/api/sync", null);
-        await TestApp.WaitForSyncAsync(browser, finishedAfter: firstSync.LastSyncedAt);
+        await TestApp.WaitForSyncAsync(browser, finishedAfter: lastSync.LastSyncedAt);
 
         syncNow.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await GetRunsAsync(browser)).Count.ShouldBe(5);
@@ -70,41 +78,35 @@ public sealed class ImportRunsTests
     [Test]
     public async Task Sync_now_during_a_running_sync_reports_the_running_sync_instead_of_starting_another()
     {
-        var releaseFirstPage = new TaskCompletionSource();
-        _app.Strava.RespondWithFixtureAfter(releaseFirstPage.Task, HttpMethod.Get, ActivitiesPath, "activities-page-1.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-2.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
+        var releaseList = new TaskCompletionSource();
+        _app.Garmin.Activities.AddRange(TestActivities.All);
+        _app.Garmin.RespondAfter(releaseList.Task, HttpMethod.Get, FakeGarmin.ActivitiesPath);
         var browser = _app.CreateBrowser();
-        await _app.ConnectStravaAsync(browser);
+        await TestApp.ConnectGarminAsync(browser);
 
         var syncNow = await browser.PostAsync("/api/sync", null);
         var status = await syncNow.Content.ReadFromJsonAsync<SyncStatusResponse>();
-        releaseFirstPage.SetResult();
+        releaseList.SetResult();
         await TestApp.WaitForSyncAsync(browser);
 
         status!.Running.ShouldBeTrue();
-        _app.Strava.Requests.Where(r => r.Uri.AbsolutePath == ActivitiesPath && r.Uri.Query.Contains("per_page=200&") && !r.Uri.Query.Contains("before=")).ShouldHaveSingleItem();
+        status.Phase.ShouldBe("importing-activities");
+        ListRequests().ShouldHaveSingleItem();
         (await GetRunsAsync(browser)).Count.ShouldBe(5);
     }
 
     [Test]
-    public async Task The_backend_syncs_when_it_starts_with_strava_connected()
+    public async Task The_backend_syncs_when_it_starts_with_garmin_connected()
     {
         var databasePath = Path.Combine(Path.GetTempPath(), $"running-dashboard-test-{Guid.NewGuid():N}.db");
         try
         {
             await using (var before = new TestApp(databasePath))
-            {
-                before.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
-                var firstBrowser = before.CreateBrowser();
-                await before.ConnectStravaAsync(firstBrowser);
-                await TestApp.WaitForSyncAsync(firstBrowser);
-            }
+                await before.ConnectWithActivitiesAsync();
 
             await using var restarted = new TestApp(databasePath);
             restarted.Clock.Advance(TimeSpan.FromHours(1));
-            restarted.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-1.json");
-            restarted.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
+            restarted.Garmin.Activities.AddRange(TestActivities.Recent);
 
             var browser = restarted.CreateBrowser();
             await TestApp.WaitForSyncAsync(browser, finishedAfter: restarted.Clock.GetUtcNow().AddMinutes(-1));
@@ -118,53 +120,29 @@ public sealed class ImportRunsTests
     }
 
     [Test]
-    public async Task Runs_show_up_while_the_import_is_still_running()
-    {
-        var releaseSecondPage = new TaskCompletionSource();
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-1.json");
-        _app.Strava.RespondWithFixtureAfter(releaseSecondPage.Task, HttpMethod.Get, ActivitiesPath, "activities-page-2.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
-        var browser = _app.CreateBrowser();
-
-        await _app.ConnectStravaAsync(browser);
-        var midImport = await TestApp.WaitForStatusAsync(browser, s => s.ImportedRuns == 2);
-        var runsMidImport = await GetRunsAsync(browser);
-        releaseSecondPage.SetResult();
-        var finished = await TestApp.WaitForSyncAsync(browser);
-
-        midImport.Running.ShouldBeTrue();
-        midImport.Phase.ShouldBe("importing-activities");
-        runsMidImport.Select(r => r.Name).ShouldBe(["Evening Run", "Lauf am Nachmittag"]);
-        finished.ImportedRuns.ShouldBe(5);
-        finished.Phase.ShouldBe("idle");
-    }
-
-    [Test]
-    public async Task An_interrupted_import_continues_after_a_restart_without_fetching_the_imported_activities_again()
+    public async Task A_first_import_that_was_interrupted_takes_in_the_whole_history_after_a_restart()
     {
         var databasePath = Path.Combine(Path.GetTempPath(), $"running-dashboard-test-{Guid.NewGuid():N}.db");
         try
         {
             await using (var interrupted = new TestApp(databasePath))
             {
-                interrupted.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-1.json");
-                interrupted.Strava.RespondWithFixtureAfter(new TaskCompletionSource().Task, HttpMethod.Get, ActivitiesPath, "activities-page-2.json");
+                interrupted.Garmin.Activities.AddRange(ManyRuns(120));
+                // The first page comes, the second never does.
+                interrupted.Garmin.RespondAfter(Task.CompletedTask, HttpMethod.Get, FakeGarmin.ActivitiesPath);
+                interrupted.Garmin.RespondAfter(new TaskCompletionSource().Task, HttpMethod.Get, FakeGarmin.ActivitiesPath);
                 var firstBrowser = interrupted.CreateBrowser();
-                await interrupted.ConnectStravaAsync(firstBrowser);
-                await TestApp.WaitForStatusAsync(firstBrowser, s => s.ImportedRuns == 2);
+                await TestApp.ConnectGarminAsync(firstBrowser);
+                await WaitUntilAsync(() => interrupted.Garmin.Requests.Count(r => r.Uri.AbsolutePath == FakeGarmin.ActivitiesPath) == 2);
             }
 
             await using var restarted = new TestApp(databasePath);
-            restarted.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-2.json");
-            restarted.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
+            restarted.Garmin.Activities.AddRange(ManyRuns(120));
             var browser = restarted.CreateBrowser();
-            var finished = await TestApp.WaitForSyncAsync(browser);
+            // The list is what was interrupted; asking for 120 recordings after it need not be waited for.
+            var listed = await TestApp.WaitForStatusAsync(browser, status => status.ImportedRuns > 0);
 
-            // Continues from the oldest Activity of the first page (Evening Walk, 2026-10-01T17:02:10Z); Strava's
-            // "before" is exclusive, so one second later keeps Activities from that same second.
-            var firstRequestAfterRestart = restarted.Strava.Requests.First(r => r.Uri.AbsolutePath == ActivitiesPath);
-            firstRequestAfterRestart.Uri.Query.ShouldContain("before=1790874131");
-            finished.ImportedRuns.ShouldBe(5);
+            listed.ImportedRuns.ShouldBe(120);
         }
         finally
         {
@@ -173,27 +151,19 @@ public sealed class ImportRunsTests
     }
 
     [Test]
-    public async Task Without_any_runs_yet_later_syncs_still_fetch_only_activities_after_the_newest_one()
+    public async Task An_empty_list_from_garmin_removes_nothing()
     {
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-no-runs.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
-        var browser = _app.CreateBrowser();
-        await _app.ConnectStravaAsync(browser);
-        var firstSync = await TestApp.WaitForSyncAsync(browser);
-        _app.Clock.Advance(TimeSpan.FromHours(1));
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
-        var requestsBefore = _app.Strava.Requests.Count;
+        var browser = await _app.ConnectWithActivitiesAsync(TestActivities.All);
+        _app.Garmin.Activities.Clear();
 
-        await browser.PostAsync("/api/sync", null);
-        await TestApp.WaitForSyncAsync(browser, finishedAfter: firstSync.LastSyncedAt);
+        var finished = await _app.SyncAgainAsync(browser);
 
-        // One second before the Morning Ride (2026-10-05T07:12:03Z), the newest Activity, though not a Run.
-        var newActivitiesRequest = _app.Strava.Requests.Skip(requestsBefore).First(r => r.Uri.AbsolutePath == ActivitiesPath);
-        newActivitiesRequest.Uri.Query.ShouldContain("after=1791184322");
+        finished.LastError.ShouldBeNull();
+        (await GetRunsAsync(browser)).Count.ShouldBe(5);
     }
 
     [Test]
-    public async Task Sync_now_before_connecting_strava_is_refused()
+    public async Task Sync_now_before_connecting_garmin_is_refused()
     {
         var browser = _app.CreateBrowser();
 
@@ -209,20 +179,106 @@ public sealed class ImportRunsTests
             new TestActivity(20479305419, "Evening Run", new DateTime(2026, 10, 6, 20, 35, 26), 5081.2, 2096),
             new TestActivity(20460000001, "Kahlenberg climb", new DateTime(2026, 10, 5, 10, 0, 0), 42300, 5400, "Ride"),
             new TestActivity(20460000011, "Pool 2k", new DateTime(2026, 10, 4, 7, 0, 0), 2000, 2400, "Swim"),
-            new TestActivity(20420000004, "Sunday walk", new DateTime(2026, 9, 27, 15, 0, 0), 4000, 3000, "Walk"));
+            new TestActivity(20420000004, "Sunday walk", new DateTime(2026, 9, 27, 15, 0, 0), 4000, 3000, "Walk"),
+            new TestActivity(20420000005, "E-bike to work", new DateTime(2026, 9, 26, 8, 0, 0), 9000, 1500, "EBikeRide"));
 
         var finished = await TestApp.WaitForSyncAsync(browser);
 
         (finished.ImportedActivities, finished.ImportedRuns, finished.DetailedRuns).ShouldBe((3, 1, 1));
     }
 
-    private void StravaHasTwoPagesOfActivities()
+    /// <summary>
+    /// The switch from Strava: the database holds the Activities as Strava had them, under Strava's ids. Garmin's take
+    /// their place, recognised by their start, and keep what the Athlete gave them.
+    /// </summary>
+    [Test]
+    public async Task An_activity_from_the_time_of_strava_is_replaced_by_garmin_s_and_keeps_its_name_shoe_and_temperature()
     {
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-1.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-2.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
+        const long stravaRun = 111, stravaRide = 222, stravaAppRide = 333;
+        var browser = _app.CreateBrowser();
+        (await browser.GetAsync("/api/connection")).EnsureSuccessStatusCode();
+        using (var scope = _app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Shoes.Add(new Shoe { Id = "g31444377", Name = "Nike Pegasus 41" });
+            db.Runs.Add(FromStrava(new Run { Id = stravaRun, Name = "Regenlauf", SportType = "Run", RawSummaryJson = "" }, TestActivities.EveningRun.StartUtc, run =>
+            {
+                run.ShoeId = "g31444377";
+                run.Temperature = 11.5;
+                run.StartLatitude = 48.3843;
+                run.StartLongitude = 16.2077;
+            }));
+            // Strava's start is up to a second after Garmin's.
+            db.ListedActivities.Add(FromStrava(new ListedActivity { Id = stravaRide, Name = "Donauradweg", SportType = "Ride", RawSummaryJson = "" }, TestActivities.MorningRide.StartUtc.AddSeconds(1)));
+            // Recorded with Strava's own app: Garmin never had it.
+            db.ListedActivities.Add(FromStrava(new ListedActivity { Id = stravaAppRide, Name = "Mit dem Handy", SportType = "Ride", RawSummaryJson = "", Route = "abc" }, new DateTime(2026, 10, 4, 10, 0, 0)));
+            await db.SaveChangesAsync();
+        }
+
+        _app.Garmin.Activities.AddRange(TestActivities.Recent);
+        await TestApp.ConnectGarminAsync(browser);
+        await TestApp.WaitForSyncAsync(browser);
+        var run = await browser.GetRunAsync(TestActivities.EveningRun.Id);
+        var temperature = await browser.GetFromJsonAsync<TemperatureResponse>($"/api/runs/{run.Id}/temperature");
+        var rides = await browser.GetFromJsonAsync<RidePage>("/api/rides");
+
+        (await browser.GetAsync($"/api/runs/{stravaRun}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await GetRunsAsync(browser)).Select(r => r.Name).ShouldBe(["Regenlauf", "Lauf am Nachmittag"]);
+        (run.ShoeName, run.Detail, run.Splits.Count).ShouldBe(("Nike Pegasus 41", "loaded", 6));
+        temperature!.Temperature.ShouldBe(11.5);
+        _app.Weather.Requests.ShouldBeEmpty();
+        rides!.Items.Select(r => (r.Id, r.Name)).ShouldBe([(TestActivities.MorningRide.Id, "Donauradweg"), (stravaAppRide, "Mit dem Handy")]);
+
+        // The name stays through later syncs, until the Athlete renames the Activity on Garmin Connect.
+        await _app.SyncAgainAsync(browser);
+        (await browser.GetRunAsync(run.Id)).Name.ShouldBe("Regenlauf");
+        _app.Garmin.Activities[0] = TestActivities.EveningRun with { Name = "Evening Run in the rain" };
+        await _app.SyncAgainAsync(browser);
+        (await browser.GetRunAsync(run.Id)).Name.ShouldBe("Evening Run in the rain");
+        (await browser.GetFromJsonAsync<RidePage>("/api/rides"))!.Items.Select(r => r.Name).ShouldBe(["Donauradweg", "Mit dem Handy"]);
+    }
+
+    private static Run FromStrava(Run run, DateTime startUtc, Action<Run> more)
+    {
+        (run.StartUtc, run.StartLocal, run.Distance, run.MovingTime, run.ElapsedTime) = (startUtc, startUtc.AddHours(2), 5081, 2090, 2096);
+        run.RawSummaryJson = """{"id":111,"name":"Regenlauf","sport_type":"Run"}""";
+        run.DetailFetchedAt = DateTimeOffset.UnixEpoch;
+        more(run);
+        return run;
+    }
+
+    private static ListedActivity FromStrava(ListedActivity activity, DateTime startUtc)
+    {
+        (activity.StartUtc, activity.StartLocal, activity.Distance, activity.MovingTime, activity.ElapsedTime) = (startUtc, startUtc.AddHours(2), 21000, 3100, 3400);
+        activity.RawSummaryJson = """{"id":222,"name":"Ride","sport_type":"Ride"}""";
+        activity.DetailFetchedAt = DateTimeOffset.UnixEpoch;
+        return activity;
+    }
+
+    /// <summary>One Run a day back from Thu 1 Oct 2026, the newest first.</summary>
+    private static TestActivity[] ManyRuns(int count) =>
+        [.. Enumerable.Range(0, count).Select(i => new TestActivity(5000 + i, $"Run {i}", new DateTime(2026, 10, 1, 7, 0, 0).AddDays(-i), 5000, 1500))];
+
+    private List<RecordedRequest> ListRequests() =>
+        [.. _app.Garmin.Requests.Where(r => r.Uri.AbsolutePath == FakeGarmin.ActivitiesPath)];
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline)
+                throw new TimeoutException("The condition never held.");
+            await Task.Delay(20);
+        }
     }
 
     private static async Task<List<RunResponse>> GetRunsAsync(HttpClient browser) =>
         (await browser.ListRunsAsync()).Items;
+
+    private sealed record TemperatureResponse(double? Temperature);
+
+    private sealed record RidePage(List<RideItem> Items);
+
+    private sealed record RideItem(long Id, string Name);
 }

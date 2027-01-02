@@ -3,32 +3,24 @@ using RunningDashboard.Api.Tests.Harness;
 
 namespace RunningDashboard.Api.Tests;
 
+/// <summary>
+/// Garmin's API lists no splits, Best Efforts or route, so the sync fetches each Run's recording (the watch's FIT file)
+/// and reckons them from it. The Evening Run and Lauf am Nachmittag have a recording.
+/// </summary>
 public sealed class RunDetailsTests
 {
-    private const string ActivitiesPath = "/api/v3/athlete/activities";
-    private const long EveningRun = 20479305419;
-    private const long LaufAmNachmittag = 20436100848;
-
-    /// <summary>The Evening Run's routes: Google's polyline example, standing in for a real one.</summary>
-    private const string FullRoute = "_p~iF~ps|U_ulLnnqC_mqNvxq`@";
-
-    private const string SummaryRoute = "_p~iF~ps|U_ulLnnqC";
+    private static readonly long EveningRun = TestActivities.EveningRun.Id;
+    private static readonly long LaufAmNachmittag = TestActivities.LaufAmNachmittag.Id;
 
     private readonly TestApp _app = new();
-
 
     [TearDown]
     public async Task TearDownAsync() => await _app.DisposeAsync();
 
     [Test]
-    public async Task The_sync_stores_each_runs_best_efforts_and_splits_for_its_detail_page()
+    public async Task The_sync_reckons_each_runs_best_efforts_and_splits_from_its_recording()
     {
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
-        var browser = _app.CreateBrowser();
-
-        await _app.ConnectStravaAsync(browser);
+        var browser = await _app.ConnectWithActivitiesAsync(TestActivities.Recent);
         var finished = await TestApp.WaitForSyncAsync(browser);
         var run = await browser.GetRunAsync(EveningRun);
 
@@ -39,18 +31,22 @@ public sealed class RunDetailsTests
         run.MovingTime.ShouldBe(2096);
         run.ElapsedTime.ShouldBe(2096);
         run.ElevationGain.ShouldBe(11);
-        run.RelativeEffort.ShouldBe(16);
+        run.TrainingLoad.ShouldBe(16);
         run.AverageHeartRate.ShouldBe(151.3);
-        run.StravaUrl.ShouldBe("https://www.strava.com/activities/20479305419");
+        run.GarminUrl.ShouldBe("https://connect.garmin.com/app/activity/20479305419");
 
         run.BestEfforts.Select(e => e.Name).ShouldBe(["400m", "1/2 mile", "1K", "1 mile", "2 mile", "5K"]);
+        // The fourth kilometre was the fastest.
+        run.BestEfforts.Single(e => e.Name == "1K").ElapsedTime.ShouldBe(408);
         var fiveK = run.BestEfforts[^1];
         fiveK.Distance.ShouldBe(5000);
-        fiveK.ElapsedTime.ShouldBe(2058);
-        fiveK.TimePerKm!.Value.ShouldBe(411.6, 0.05); // 2058 s over 5 km = 6:51.6 /km
+        // The last 5 km: all 2096 s but the first 81.2 m at 6:50 /km.
+        fiveK.ElapsedTime.ShouldBe(2063);
+        fiveK.TimePerKm!.Value.ShouldBe(412.6, 0.05);
 
         run.Splits.Select(s => s.Index).ShouldBe([1, 2, 3, 4, 5, 6]);
         run.Splits[0].ShouldBe(new SplitResponse(1, 1000, 410, 410, 1.2));
+        run.Splits.Select(s => s.ElevationDifference).ShouldBe([1.2, -0.8, 2, -1.4, 0.6, -0.2]);
         var lastSplit = run.Splits[^1];
         lastSplit.Distance.ShouldBe(81.2);
         lastSplit.MovingTime.ShouldBe(33);
@@ -58,82 +54,77 @@ public sealed class RunDetailsTests
     }
 
     [Test]
-    public async Task A_run_also_has_strava_s_mile_splits_for_athletes_who_read_miles()
+    public async Task A_run_also_has_mile_splits_for_athletes_who_read_miles()
     {
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
-        var browser = _app.CreateBrowser();
-
-        await _app.ConnectStravaAsync(browser);
-        await TestApp.WaitForSyncAsync(browser);
+        var browser = await _app.ConnectWithActivitiesAsync(TestActivities.Recent);
         var run = await browser.GetRunAsync(EveningRun);
 
-        run.MileSplits.Select(s => (s.Index, s.Distance, s.MovingTime, s.ElevationDifference))
-            .ShouldBe([(1, 1609.3, 661, 2.0), (2, 1609.4, 663, -1.4), (3, 1609.3, 668, 0.6), (4, 253.2, 104, 0.2)]);
-        // Pace is still per kilometre: 661 s over 1609.3 m = 6:50.7 /km.
-        run.MileSplits[0].Pace!.Value.ShouldBe(410.7, 0.05);
+        // The first mile: the first km in 410 s and 609 m of the second at 415 s per km.
+        run.MileSplits.Select(s => (s.Index, s.Distance, s.MovingTime))
+            .ShouldBe([(1, 1609.3, 663), (2, 1609.3, 663), (3, 1609.3, 665), (4, 253.2, 105)]);
+        // Pace is still per kilometre: 663 s over 1609.3 m = 6:52 /km.
+        run.MileSplits[0].Pace!.Value.ShouldBe(412, 0.05);
     }
 
     [Test]
-    public async Task A_run_whose_detail_is_still_to_come_has_no_mile_splits_yet()
+    public async Task A_pause_counts_toward_a_best_effort_but_not_toward_a_splits_moving_time()
     {
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.Respond(HttpMethod.Get, DetailPath(EveningRun), () => new HttpResponseMessage(HttpStatusCode.InternalServerError));
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
-        var browser = _app.CreateBrowser();
+        // 2 km at 5:00 /km, with the timer stopped for a minute after the first.
+        var browser = await _app.ConnectWithActivitiesAsync(
+            new TestActivity(1, "Paused at the lights", new DateTime(2026, 10, 6, 18, 0, 0), 2000, 600, ElapsedTime: 660,
+                Splits: [new(1000, 300, Pause: 60), new(1000, 300)]));
 
-        await _app.ConnectStravaAsync(browser);
-        await TestApp.WaitForStatusAsync(browser, s => !s.Running && s.LastError is not null);
-        var run = await browser.GetRunAsync(EveningRun);
+        var run = await browser.GetRunAsync(1);
 
-        run.MileSplits.ShouldBeEmpty();
+        run.Splits.Select(s => s.MovingTime).ShouldBe([300, 300]);
+        run.BestEfforts.Single(e => e.Name == "1K").ElapsedTime.ShouldBe(300);
+        // Any mile of it has the pause in it: 1609 m at 5:00 /km are 483 s.
+        run.BestEfforts.Single(e => e.Name == "1 mile").ElapsedTime.ShouldBe(543);
     }
 
     [Test]
-    public async Task While_details_load_the_status_shows_how_many_runs_are_detailed()
+    public async Task While_recordings_load_the_status_shows_how_many_runs_are_detailed()
     {
-        var releaseSecondDetail = new TaskCompletionSource();
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-        _app.Strava.RespondWithFixtureAfter(releaseSecondDetail.Task, HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
+        var releaseSecondRecording = new TaskCompletionSource();
+        _app.Garmin.Activities.AddRange(TestActivities.Recent);
+        _app.Garmin.RespondAfter(releaseSecondRecording.Task, HttpMethod.Get, FakeGarmin.RecordingPath(LaufAmNachmittag));
         var browser = _app.CreateBrowser();
 
-        await _app.ConnectStravaAsync(browser);
+        await TestApp.ConnectGarminAsync(browser);
         var midDetails = await TestApp.WaitForStatusAsync(browser, s => s.DetailedRuns == 1);
-        releaseSecondDetail.SetResult();
+        var pending = await browser.GetRunAsync(LaufAmNachmittag);
+        releaseSecondRecording.SetResult();
         var finished = await TestApp.WaitForSyncAsync(browser);
 
         midDetails.Running.ShouldBeTrue();
         midDetails.Phase.ShouldBe("importing-details");
         midDetails.ImportedRuns.ShouldBe(2);
+        (pending.Detail, pending.Splits.Count, pending.MileSplits.Count).ShouldBe(("pending", 0, 0));
         finished.DetailedRuns.ShouldBe(2);
     }
 
     [Test]
-    public async Task An_interrupted_sync_fetches_only_the_details_still_missing_after_a_restart()
+    public async Task An_interrupted_sync_fetches_only_the_recordings_still_missing_after_a_restart()
     {
         var databasePath = Path.Combine(Path.GetTempPath(), $"running-dashboard-test-{Guid.NewGuid():N}.db");
         try
         {
             await using (var interrupted = new TestApp(databasePath))
             {
-                StravaHasTheFirstPageOfActivities(interrupted);
-                interrupted.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-                interrupted.Strava.RespondWithFixtureAfter(new TaskCompletionSource().Task, HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
+                interrupted.Garmin.Activities.AddRange(TestActivities.Recent);
+                interrupted.Garmin.RespondAfter(new TaskCompletionSource().Task, HttpMethod.Get, FakeGarmin.RecordingPath(LaufAmNachmittag));
                 var firstBrowser = interrupted.CreateBrowser();
-                await interrupted.ConnectStravaAsync(firstBrowser);
+                await TestApp.ConnectGarminAsync(firstBrowser);
                 await TestApp.WaitForStatusAsync(firstBrowser, s => s.DetailedRuns == 1);
             }
 
             await using var restarted = new TestApp(databasePath);
-            StravaHasTheFirstPageOfActivities(restarted);
-            restarted.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
+            restarted.Garmin.Activities.AddRange(TestActivities.Recent);
             var browser = restarted.CreateBrowser();
             var finished = await TestApp.WaitForSyncAsync(browser);
 
             finished.DetailedRuns.ShouldBe(2);
-            restarted.Strava.Requests.ShouldNotContain(r => r.Uri.AbsolutePath == DetailPath(EveningRun));
+            restarted.Garmin.Requests.ShouldNotContain(r => r.Uri.AbsolutePath == FakeGarmin.RecordingPath(EveningRun));
             var lauf = await browser.GetRunAsync(LaufAmNachmittag);
             lauf.Splits.Count.ShouldBe(5);
         }
@@ -144,14 +135,9 @@ public sealed class RunDetailsTests
     }
 
     [Test]
-    public async Task A_run_strava_no_longer_has_does_not_hold_up_the_sync()
+    public async Task A_run_garmin_has_no_recording_of_does_not_hold_up_the_sync()
     {
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-        // No response for Lauf am Nachmittag: the fake answers 404 like Strava does for a deleted Activity.
-        var browser = _app.CreateBrowser();
-
-        await _app.ConnectStravaAsync(browser);
+        var browser = await _app.ConnectWithActivitiesAsync(TestActivities.EveningRun, TestActivities.LaufAmNachmittag with { Recorded = false });
         var finished = await TestApp.WaitForSyncAsync(browser);
         var lauf = await browser.GetRunAsync(LaufAmNachmittag);
 
@@ -163,74 +149,55 @@ public sealed class RunDetailsTests
     }
 
     [Test]
-    public async Task A_run_whose_detail_fails_to_load_does_not_hold_up_the_older_runs()
+    public async Task A_recording_that_cannot_be_read_counts_as_none()
     {
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.Respond(HttpMethod.Get, DetailPath(EveningRun), () => new HttpResponseMessage(HttpStatusCode.InternalServerError));
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
+        _app.Garmin.Activities.AddRange(TestActivities.Recent);
+        _app.Garmin.Respond(HttpMethod.Get, FakeGarmin.RecordingPath(EveningRun), () => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new ByteArrayContent("neither a zip nor a FIT file"u8.ToArray()),
+        });
         var browser = _app.CreateBrowser();
 
-        await _app.ConnectStravaAsync(browser);
-        var finished = await TestApp.WaitForStatusAsync(browser, s => !s.Running && s.LastError is not null);
+        await TestApp.ConnectGarminAsync(browser);
+        var finished = await TestApp.WaitForSyncAsync(browser);
+
+        finished.LastError.ShouldBeNull();
+        (await browser.GetRunAsync(EveningRun)).Detail.ShouldBe("unavailable");
+        (await browser.GetRunAsync(LaufAmNachmittag)).Detail.ShouldBe("loaded");
+    }
+
+    [Test]
+    public async Task A_run_whose_recording_fails_to_load_does_not_hold_up_the_older_runs_and_is_tried_again()
+    {
+        _app.Garmin.Activities.AddRange(TestActivities.Recent);
+        _app.Garmin.Respond(HttpMethod.Get, FakeGarmin.RecordingPath(EveningRun), () => new HttpResponseMessage(HttpStatusCode.GatewayTimeout));
+        var browser = _app.CreateBrowser();
+
+        await TestApp.ConnectGarminAsync(browser);
+        var failed = await TestApp.WaitForStatusAsync(browser, s => !s.Running && s.LastError is not null);
         var eveningRun = await browser.GetRunAsync(EveningRun);
         var lauf = await browser.GetRunAsync(LaufAmNachmittag);
+        _app.Clock.Advance(TimeSpan.FromHours(1));
+        await browser.PostAsync("/api/sync", null);
+        var finished = await TestApp.WaitForSyncAsync(browser);
 
-        finished.DetailedRuns.ShouldBe(1);
-        finished.LastError.ShouldNotBeNull().ShouldContain("details of 1 Run");
+        failed.DetailedRuns.ShouldBe(1);
+        failed.LastError.ShouldNotBeNull().ShouldContain("recording of 1 Activity");
         eveningRun.Detail.ShouldBe("pending");
         lauf.Detail.ShouldBe("loaded");
+        (finished.DetailedRuns, finished.LastError).ShouldBe((2, null));
     }
 
     [Test]
-    public async Task A_failed_shoe_refresh_does_not_hold_up_the_details_and_is_reported()
+    public async Task A_run_has_the_route_of_its_recording_and_one_without_gps_has_none()
     {
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.Respond(HttpMethod.Get, "/api/v3/athlete", () => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
-        var browser = _app.CreateBrowser();
+        var browser = await _app.ConnectWithActivitiesAsync(TestActivities.Recent);
 
-        await _app.ConnectStravaAsync(browser);
-        var finished = await TestApp.WaitForStatusAsync(browser, s => !s.Running && s.LastError is not null);
-
-        finished.DetailedRuns.ShouldBe(2);
-        finished.LastError.ShouldNotBeNull().ShouldContain("Shoes");
-    }
-
-    [Test]
-    public async Task A_run_has_the_full_route_of_its_detail_and_one_without_gps_has_none()
-    {
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
-        var browser = _app.CreateBrowser();
-
-        await _app.ConnectStravaAsync(browser);
-        await TestApp.WaitForSyncAsync(browser);
         var withRoute = await browser.GetRunAsync(EveningRun);
         var withoutRoute = await browser.GetRunAsync(LaufAmNachmittag);
 
-        withRoute.Route.ShouldBe(FullRoute);
+        withRoute.Route.ShouldBe(TestActivities.ExampleRoute);
         withoutRoute.Route.ShouldBeNull();
-    }
-
-    [Test]
-    public async Task While_its_detail_is_still_to_come_a_run_has_the_simplified_route_of_its_summary()
-    {
-        var releaseDetail = new TaskCompletionSource();
-        StravaHasTheFirstPageOfActivities(_app);
-        _app.Strava.RespondWithFixtureAfter(releaseDetail.Task, HttpMethod.Get, DetailPath(EveningRun), $"activity-{EveningRun}.json");
-        _app.Strava.RespondWithFixture(HttpMethod.Get, DetailPath(LaufAmNachmittag), $"activity-{LaufAmNachmittag}.json");
-        var browser = _app.CreateBrowser();
-
-        await _app.ConnectStravaAsync(browser);
-        await TestApp.WaitForStatusAsync(browser, s => s.Phase == "importing-details");
-        var pending = await browser.GetRunAsync(EveningRun);
-        releaseDetail.SetResult();
-        await TestApp.WaitForSyncAsync(browser);
-
-        pending.Detail.ShouldBe("pending");
-        pending.Route.ShouldBe(SummaryRoute);
     }
 
     [Test]
@@ -241,14 +208,5 @@ public sealed class RunDetailsTests
         var response = await browser.GetAsync("/api/runs/12345");
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    }
-
-    private static string DetailPath(long activityId) => $"/api/v3/activities/{activityId}";
-
-    /// <summary>Evening Run and Lauf am Nachmittag, plus a ride and a walk.</summary>
-    private static void StravaHasTheFirstPageOfActivities(TestApp app)
-    {
-        app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-page-1.json");
-        app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
     }
 }

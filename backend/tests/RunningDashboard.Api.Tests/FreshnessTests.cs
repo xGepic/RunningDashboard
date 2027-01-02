@@ -25,12 +25,12 @@ public sealed class FreshnessTests
     public async Task Each_day_carries_fitness_and_fatigue_towards_the_runs_relative_effort_up_to_today()
     {
         var browser = await _app.ConnectWithActivitiesAsync(
-            new TestActivity(1, "Tempo", new DateTime(2026, 10, 7, 18, 0, 0), 10000, 2700, RelativeEffort: 42),
-            new TestActivity(2, "Morning", new DateTime(2026, 10, 8, 7, 0, 0), 6000, 2100, RelativeEffort: 21),
+            new TestActivity(1, "Tempo", new DateTime(2026, 10, 7, 18, 0, 0), 10000, 2700, TrainingLoad: 42),
+            new TestActivity(2, "Morning", new DateTime(2026, 10, 8, 7, 0, 0), 6000, 2100, TrainingLoad: 21),
             // A treadmill Run loads the body as much as any other.
-            new TestActivity(3, "Evening treadmill", new DateTime(2026, 10, 8, 19, 0, 0), 3000, 1000, Trainer: true, RelativeEffort: 7),
+            new TestActivity(3, "Evening treadmill", new DateTime(2026, 10, 8, 19, 0, 0), 3000, 1000, Trainer: true, TrainingLoad: 7),
             // Rides count toward nothing.
-            new TestActivity(4, "Ride", new DateTime(2026, 10, 8, 12, 0, 0), 40000, 5400, "Ride", RelativeEffort: 80),
+            new TestActivity(4, "Ride", new DateTime(2026, 10, 8, 12, 0, 0), 40000, 5400, "Ride", TrainingLoad: 80),
             // Recorded without heart rate: no Relative Effort, so no load.
             new TestActivity(5, "No strap", new DateTime(2026, 10, 9, 7, 0, 0), 5000, 1800));
         await browser.CreateGoalRaceAsync(new GoalRaceRequest("Spring Half", new DateOnly(2027, 4, 11), 21097, null, 12));

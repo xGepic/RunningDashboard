@@ -5,13 +5,13 @@ import { formatDay, t } from '../shared/language';
 export interface FreshnessDay {
   /** yyyy-MM-dd. */
   date: string;
-  /** The day's Training Load: the Relative Effort of its Runs, summed. */
+  /** The day's Training Load: that of its Runs, summed. */
   load: number;
   fitness: number;
   fatigue: number;
   /** Fitness minus Fatigue. */
   form: number;
-  /** The day's hardest Run, by Relative Effort; none on a day without a Run. */
+  /** The day's hardest Run, by Training Load; none on a day without a Run. */
   runId: number | null;
   runName: string | null;
 }

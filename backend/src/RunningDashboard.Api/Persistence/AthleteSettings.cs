@@ -2,7 +2,7 @@ namespace RunningDashboard.Api.Persistence;
 
 /// <summary>
 /// How the Athlete wants the dashboard shown (the Language, the Distance Unit, the Theme and which goals the Overview
-/// shows), and the Shoes' Maximum Distance. There is at most one row; without it, the defaults apply.
+/// shows), the Shoes' Maximum Distance and the current Shoe. There is at most one row; without it, the defaults apply.
 /// </summary>
 public sealed class AthleteSettings
 {
@@ -18,6 +18,9 @@ public sealed class AthleteSettings
 
     /// <summary>Metres after which every Shoe is due to be retired.</summary>
     public double ShoeMaximumDistance { get; set; } = 700_000;
+
+    /// <summary>The current Shoe, which every Run that comes in is logged with; none if the Athlete named none.</summary>
+    public string? CurrentShoeId { get; set; }
 
     public const string Blue = "blue";
     public const string Teal = "teal";

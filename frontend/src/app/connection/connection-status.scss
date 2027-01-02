@@ -36,10 +36,6 @@
   }
 }
 
-.message {
-  max-width: 28rem;
-}
-
 .avatar {
   display: flex;
   align-items: center;
@@ -60,14 +56,14 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 8px;
-  background: var(--strava);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 12.5px;
   font-weight: 600;
 
   &:hover {
-    color: #fff;
-    filter: brightness(1.08);
+    background: var(--accent-hover);
+    color: var(--on-accent);
   }
 }
 

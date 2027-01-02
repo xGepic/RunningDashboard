@@ -9,14 +9,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     /// <summary>Day Kinds by name, so the stored plans survive a reordering of the enum.</summary>
     private static readonly JsonSerializerOptions TrainingPlanJson = new() { Converters = { new JsonStringEnumConverter() } };
 
-    public DbSet<StravaConnection> StravaConnections => Set<StravaConnection>();
-
-    public DbSet<StravaApp> StravaApps => Set<StravaApp>();
+    public DbSet<GarminConnection> GarminConnections => Set<GarminConnection>();
 
     public DbSet<Run> Runs => Set<Run>();
 
     /// <summary>The Rides and Swims.</summary>
     public DbSet<ListedActivity> ListedActivities => Set<ListedActivity>();
+
+    /// <summary>The recordings of the Runs and Listed Activities, as Garmin sent them.</summary>
+    public DbSet<ActivityRecordingFile> ActivityRecordingFiles => Set<ActivityRecordingFile>();
 
     public DbSet<SyncState> SyncStates => Set<SyncState>();
 
@@ -38,12 +39,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public async Task<IReadOnlySet<DateOnly>> GetRaceDaysAsync(CancellationToken cancellationToken) =>
         (await GoalRaces.Select(r => r.Date).ToListAsync(cancellationToken)).ToHashSet();
 
-    /// <summary>Each Shoe's name by its Strava gear id.</summary>
+    /// <summary>Each Shoe's name by its id.</summary>
     public Task<Dictionary<string, string>> GetShoeNamesAsync(CancellationToken cancellationToken) =>
         Shoes.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
-
-    public Task<bool> IsStravaConnectedAsync(CancellationToken cancellationToken) =>
-        StravaConnections.AnyAsync(cancellationToken);
 
     /// <summary>
     /// The single sync state row, created (and tracked) on first use.
@@ -62,18 +60,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
-        model.Entity<StravaConnection>(connection =>
+        model.Entity<GarminConnection>(connection =>
         {
             connection.Property(c => c.Id).ValueGeneratedNever();
-            connection.Property(c => c.FirstName).HasMaxLength(200);
-            connection.Property(c => c.LastName).HasMaxLength(200);
+            connection.Property(c => c.ApiKey).HasMaxLength(GarminConnection.MaxApiKeyLength);
         });
 
-        model.Entity<StravaApp>(stravaApp =>
+        model.Entity<ActivityRecordingFile>(file =>
         {
-            stravaApp.Property(a => a.Id).ValueGeneratedNever();
-            stravaApp.Property(a => a.ClientId).HasMaxLength(20);
-            stravaApp.Property(a => a.ClientSecret).HasMaxLength(100);
+            file.HasKey(f => f.ActivityId);
+            file.Property(f => f.ActivityId).ValueGeneratedNever();
         });
 
         model.Entity<Run>(run =>
@@ -123,12 +119,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             settings.Property(s => s.DistanceUnit).HasMaxLength(2);
             settings.Property(s => s.Theme).HasMaxLength(10);
             settings.Property(s => s.Language).HasMaxLength(2);
+            settings.Property(s => s.CurrentShoeId).HasMaxLength(50);
         });
 
         model.Entity<Shoe>(shoe =>
         {
             shoe.Property(s => s.Id).HasMaxLength(50);
-            shoe.Property(s => s.Name).HasMaxLength(200);
+            shoe.Property(s => s.Name).HasMaxLength(Shoe.MaxNameLength);
         });
 
         model.Entity<GoalRace>(race =>

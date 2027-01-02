@@ -129,7 +129,7 @@ internal sealed record ReviewMonthResponse(int Month, int Runs, double Distance)
             .FirstOrDefault();
 }
 
-/// <param name="Name">Strava's name for the distance, e.g. "5K".</param>
+/// <param name="Name">The distance's name, e.g. "5K".</param>
 /// <param name="Distance">Metres.</param>
 /// <param name="ElapsedTime">Seconds.</param>
 /// <param name="PreviousElapsedTime">The Personal Best the year started with; none if the year set the first.</param>

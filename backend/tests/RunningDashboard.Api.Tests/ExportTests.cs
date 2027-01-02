@@ -11,7 +11,7 @@ namespace RunningDashboard.Api.Tests;
 
 /// <summary>
 /// The Runs, Rides and Swims a history list would show, all on one "page" for a CSV export: the same search, date range
-/// and sort order, and for Runs also heart rate, Cadence, Relative Effort and the Strava link.
+/// and sort order, and for Runs also heart rate, Cadence, Training Load and the Garmin link.
 ///
 /// | Activity         | Type        | Date       | Distance | Moving Time | Elevation | Heart rate | Cadence (one foot) |
 /// |------------------|-------------|------------|----------|-------------|-----------|------------|--------------------|
@@ -32,8 +32,8 @@ public sealed class ExportTests
 
     [OneTimeSetUp]
     public async Task OneTimeSetUpAsync() => _browser = await _app.ConnectWithActivitiesAsync(
-        new TestActivity(EveningRun, "Evening Run", new DateTime(2026, 10, 6, 20, 35, 26), 5081, 2096, ElevationGain: 12, RelativeEffort: 41,
-            AverageHeartRate: 151.4, AverageCadence: 82.5),
+        new TestActivity(EveningRun, "Evening Run", new DateTime(2026, 10, 6, 20, 35, 26), 5081, 2096, ElevationGain: 12, TrainingLoad: 41,
+            AverageHeartRate: 151.4, AverageCadence: 165),
         new TestActivity(20470000001, "Kahlenberg climb", new DateTime(2026, 10, 5, 10, 0, 0), 42300, 5400, "Ride", ElevationGain: 620),
         new TestActivity(20460000002, "Lunch Swim", new DateTime(2026, 10, 2, 12, 0, 0), 1500, 1930, "Swim"),
         new TestActivity(20450000003, "Zwift Watopia", new DateTime(2026, 10, 1, 19, 0, 0), 30000, 3600, "VirtualRide", ElevationGain: 310),
@@ -44,16 +44,16 @@ public sealed class ExportTests
     public async Task OneTimeTearDownAsync() => await _app.DisposeAsync();
 
     [Test]
-    public async Task Runs_are_exported_newest_first_with_heart_rate_cadence_relative_effort_and_their_strava_link()
+    public async Task Runs_are_exported_newest_first_with_heart_rate_cadence_training_load_and_their_garmin_link()
     {
         var runs = await ExportAsync<RunExport>("/api/runs/export");
 
         runs.Select(r => r.Name).ShouldBe(["Evening Run", "Lauf im Prater", "Treadmill"]);
         runs[0].ShouldBe(new RunExport(
             EveningRun, "Evening Run", "Run", new DateTime(2026, 10, 6, 20, 35, 26), 5081, 2096, runs[0].Pace, 12, 151.4, 165, 41, null,
-            $"https://www.strava.com/activities/{EveningRun}"));
+            $"https://connect.garmin.com/app/activity/{EveningRun}"));
         runs[0].Pace!.Value.ShouldBe(412.52, 0.005); // 2,096 s over 5.081 km
-        (runs[1].AverageHeartRate, runs[1].Cadence, runs[1].RelativeEffort).ShouldBe((null, null, null));
+        (runs[1].AverageHeartRate, runs[1].Cadence, runs[1].TrainingLoad).ShouldBe((null, null, null));
     }
 
     [Test]
@@ -80,7 +80,7 @@ public sealed class ExportTests
         rides.Select(r => (r.Name, r.SportType, r.Distance, r.MovingTime, r.ElevationGain)).ShouldBe(
             [("Kahlenberg climb", "Ride", 42300, 5400, 620), ("Zwift Watopia", "VirtualRide", 30000, 3600, 310)]);
         rides[1].Speed!.Value.ShouldBe(30, 0.0005);
-        rides[1].StravaUrl.ShouldBe("https://www.strava.com/activities/20450000003");
+        rides[1].GarminUrl.ShouldBe("https://connect.garmin.com/app/activity/20450000003");
     }
 
     [Test]
@@ -89,7 +89,7 @@ public sealed class ExportTests
         var swims = await ExportAsync<SwimExport>("/api/swims/export");
 
         swims.ShouldHaveSingleItem().ShouldBe(new SwimExport(
-            20460000002, "Lunch Swim", new DateTime(2026, 10, 2, 12, 0, 0), 1500, 1930, swims[0].Pace, "https://www.strava.com/activities/20460000002"));
+            20460000002, "Lunch Swim", new DateTime(2026, 10, 2, 12, 0, 0), 1500, 1930, swims[0].Pace, "https://connect.garmin.com/app/activity/20460000002"));
         swims[0].Pace!.Value.ShouldBe(128.67, 0.005); // 1,930 s per 15 × 100 m
     }
 
@@ -106,13 +106,13 @@ public sealed class ExportTests
         double ElevationGain,
         double? AverageHeartRate,
         double? Cadence,
-        double? RelativeEffort,
+        double? TrainingLoad,
         string? ShoeName,
-        string StravaUrl);
+        string GarminUrl);
 
-    private sealed record RideExport(long Id, string Name, string SportType, DateTime StartLocal, double Distance, int MovingTime, double? Speed, double ElevationGain, string StravaUrl);
+    private sealed record RideExport(long Id, string Name, string SportType, DateTime StartLocal, double Distance, int MovingTime, double? Speed, double ElevationGain, string GarminUrl);
 
-    private sealed record SwimExport(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime, double? Pace, string StravaUrl);
+    private sealed record SwimExport(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime, double? Pace, string GarminUrl);
 }
 
 /// <summary>Runs imported before heart rate and Cadence had columns get them from their stored summary, without asking Strava.</summary>

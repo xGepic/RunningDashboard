@@ -15,7 +15,7 @@ namespace RunningDashboard.Api.Tests;
 ///
 /// | Run            | Date           | Distance | Splits (km)                                   | Notes                     |
 /// |----------------|----------------|----------|-----------------------------------------------|---------------------------|
-/// | Easy           | Tue 2026-09-08 |  8,000 m | 8 × 360 s, 2.5 m/s grade-adjusted, 140 bpm     | not the week's Long Run   |
+/// | Easy           | Tue 2026-09-08 |  8,000 m | 8 × 360 s on the flat, 140 bpm                  | not the week's Long Run   |
 /// | Long           | Sun 2026-09-13 | 12,000 m | 12 × 400 s, 2.5 m/s; 140 bpm, then 147 bpm      | the Long Run              |
 /// | Treadmill      | Wed 2026-09-16 |  8,000 m |                                               | no Fitness Run            |
 /// | Short Long Run | Sat 2026-09-19 |  9,000 m | 9 × 400 s, 2.5 m/s, 150 bpm                    | Long Run, but under 10 km |
@@ -40,12 +40,12 @@ public sealed class FitnessTests
     public async Task OneTimeSetUpAsync()
     {
         static TestSplit[] Splits(int count, int movingTime, double? heartRate) =>
-            [.. Enumerable.Range(0, count).Select(_ => new TestSplit(1000, movingTime, heartRate, 2.5))];
+            [.. Enumerable.Range(0, count).Select(_ => new TestSplit(1000, movingTime, heartRate))];
 
         _browser = await _app.ConnectWithActivitiesAsync(
-            new TestActivity(Easy, "Easy", new DateTime(2026, 9, 8, 18, 0, 0), 8000, 2880, AverageHeartRate: 140, AverageCadence: 84, BestEfforts: [],
-                Splits: [.. Enumerable.Range(0, 8).Select(_ => new TestSplit(1000, 360, 140, 1000.0 / 360))]),
-            new TestActivity(Long, "Long", new DateTime(2026, 9, 13, 8, 0, 0), 12000, 4800, AverageHeartRate: 143.5, AverageCadence: 82, BestEfforts: [],
+            new TestActivity(Easy, "Easy", new DateTime(2026, 9, 8, 18, 0, 0), 8000, 2880, AverageHeartRate: 140, AverageCadence: 168, BestEfforts: [],
+                Splits: [.. Enumerable.Range(0, 8).Select(_ => new TestSplit(1000, 360, 140))]),
+            new TestActivity(Long, "Long", new DateTime(2026, 9, 13, 8, 0, 0), 12000, 4800, AverageHeartRate: 143.5, AverageCadence: 164, BestEfforts: [],
                 Splits: [.. Splits(6, 400, 140), .. Splits(6, 400, 147)]),
             new TestActivity(Treadmill, "Treadmill", new DateTime(2026, 9, 16, 19, 0, 0), 8000, 2900, AverageHeartRate: 150, Trainer: true),
             new TestActivity(ShortLongRun, "Short Long Run", new DateTime(2026, 9, 19, 8, 0, 0), 9000, 3600, AverageHeartRate: 150, BestEfforts: [],
@@ -53,7 +53,7 @@ public sealed class FitnessTests
             new TestActivity(Shakeout, "Shakeout", new DateTime(2026, 9, 25, 7, 0, 0), 5000, 2000, BestEfforts: [], Splits: Splits(5, 400, null)),
             new TestActivity(6, "Marathon", new DateTime(2026, 9, 27, 9, 0, 0), 42195, 17000, AverageHeartRate: 160),
             new TestActivity(Straddle, "Straddle", new DateTime(2026, 10, 4, 8, 0, 0), 10500, 4200, AverageHeartRate: 147, BestEfforts: [],
-                Splits: [.. Splits(5, 400, 140), .. Splits(5, 400, 150), new TestSplit(500, 200, 150, 2.5)]));
+                Splits: [.. Splits(5, 400, 140), .. Splits(5, 400, 150), new TestSplit(500, 200, 150)]));
 
         await _browser.CreateGoalRaceAsync(new GoalRaceRequest("Autumn Marathon", new DateOnly(2026, 9, 27), 42195, null, 12));
     }

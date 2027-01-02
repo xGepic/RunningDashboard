@@ -26,6 +26,8 @@ public static class SettingsEndpoints
                 errors["theme"] = ["The Theme is blue, teal, green, orange, red, pink or purple."];
             if (request.Language is not null && !AthleteSettings.IsLanguage(request.Language))
                 errors["language"] = ["The Language is en or de."];
+            if (request.CurrentShoeId is { Length: > 0 } shoeId && !await db.Shoes.AnyAsync(s => s.Id == shoeId && !s.Retired, cancellationToken))
+                errors["currentShoeId"] = ["The current Shoe is one that is not retired."];
             if (errors.Count > 0)
                 return Results.ValidationProblem(errors);
 
@@ -41,6 +43,7 @@ public static class SettingsEndpoints
             settings.Theme = request.Theme ?? settings.Theme;
             settings.ShowYearlyGoal = request.ShowYearlyGoal ?? settings.ShowYearlyGoal;
             settings.Language = request.Language ?? settings.Language;
+            settings.CurrentShoeId = request.CurrentShoeId switch { null => settings.CurrentShoeId, "" => null, var shoe => shoe };
             await db.SaveChangesAsync(cancellationToken);
             return Results.Ok(SettingsResponse.From(settings));
         });

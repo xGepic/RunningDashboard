@@ -10,7 +10,7 @@ const swims: SwimPage = {
   items: [
     {
       id: 1, name: 'Lunch Swim', startLocal: '2026-10-11T12:00:00', distance: 2000, movingTime: 2400, pace: 120,
-      stravaUrl: 'https://www.strava.com/activities/1',
+      garminUrl: 'https://connect.garmin.com/app/activity/1',
     },
   ],
   page: 1,

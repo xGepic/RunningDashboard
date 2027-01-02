@@ -25,18 +25,20 @@ public static class FitnessEndpoints
             return new FitnessResponse(points, FitnessMonthResponse.Of(points));
         });
 
-        // Fitness & Freshness from every Run's Relative Effort, treadmill and race day alike: they load the body all
-        // the same. Rides and Swims count toward nothing. A Run without Relative Effort (recorded without heart rate)
-        // adds no load.
+        // Fitness & Freshness from every Run's Training Load, treadmill and race day alike: they load the body all
+        // the same. Rides and Swims count toward nothing. A Run without Training Load (recorded without heart rate, or
+        // before October 2025, when Garmin began to reckon it) adds no load, so the curves start with the first that has one.
         app.MapGet("/api/fitness/freshness", async (AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
         {
-            var runs = await db.Runs.Select(r => new { r.Id, r.Name, r.StartLocal, r.RelativeEffort }).ToListAsync(cancellationToken);
+            var runs = await db.Runs.Select(r => new { r.Id, r.Name, r.StartLocal, r.TrainingLoad }).ToListAsync(cancellationToken);
+            var firstLoad = runs.Where(r => r.TrainingLoad != null).Min(r => (DateTime?)r.StartLocal);
+            runs.RemoveAll(r => firstLoad is null || r.StartLocal < firstLoad);
             var byDay = runs.GroupBy(r => DateOnly.FromDateTime(r.StartLocal)).ToList();
-            var loadByDay = byDay.ToDictionary(g => g.Key, g => g.Sum(r => r.RelativeEffort ?? 0));
+            var loadByDay = byDay.ToDictionary(g => g.Key, g => g.Sum(r => r.TrainingLoad ?? 0));
             // Of equally hard Runs, the first.
             var hardestByDay = byDay.ToDictionary(
                 g => g.Key,
-                g => g.OrderByDescending(r => r.RelativeEffort ?? 0).ThenBy(r => r.StartLocal).ThenBy(r => r.Id).Select(r => (r.Id, r.Name)).First());
+                g => g.OrderByDescending(r => r.TrainingLoad ?? 0).ThenBy(r => r.StartLocal).ThenBy(r => r.Id).Select(r => (r.Id, r.Name)).First());
             var races = await db.GoalRaces
                 .OrderBy(r => r.Date)
                 .Select(r => new FreshnessRaceResponse(r.Date, r.Name))

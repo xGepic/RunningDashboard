@@ -2,7 +2,7 @@
 export type LatLng = [number, number];
 
 /**
- * The points of a route in Google's encoded polyline format, as Strava gives routes: each coordinate is the difference
+ * The points of a route in Google's encoded polyline format, as the API gives routes: each coordinate is the difference
  * from the previous point, in 1e-5 degrees, written as base-64 chunks of 5 bits.
  */
 export function decodePolyline(encoded: string): LatLng[] {

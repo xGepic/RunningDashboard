@@ -13,7 +13,7 @@ internal sealed record GoalRaceRequest(string? Name, DateOnly? Date, double? Dis
     /// <summary>Two years: longer than any real block.</summary>
     private const int MaxTrainingBlockWeeks = 104;
 
-    /// <summary>Far beyond any running career on Strava, and keeps every Training Block's dates valid.</summary>
+    /// <summary>Far beyond any running career, and keeps every Training Block's dates valid.</summary>
     private static readonly DateOnly EarliestDate = new(1900, 1, 1);
 
     private static readonly DateOnly LatestDate = new(2099, 12, 31);

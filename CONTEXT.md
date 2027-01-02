@@ -1,6 +1,6 @@
 # Running Dashboard
 
-A personal dashboard for one runner. It shows their long-term running history and their progress toward an upcoming goal race, using data from Strava.
+A personal dashboard for one runner. It shows their long-term running history and their progress toward an upcoming goal race, using data from their Garmin watch.
 
 ## Language
 
@@ -11,22 +11,22 @@ The single person whose running data the dashboard shows.
 _Avoid_: User, runner, account
 
 **Run**:
-A Strava activity with a running sport type (road, trail or treadmill). Races are Runs and are not treated differently.
+A Garmin activity with a running activity type (road, trail or treadmill). Races are Runs and are not treated differently.
 _Avoid_: Activity (when only runs are meant), workout, session
 
 **Activity**:
-Any entry recorded on Strava, of any sport. The dashboard ignores Activities that are not Runs, Rides or Swims.
+Any entry on Garmin Connect, of any sport. The dashboard ignores Activities that are not Runs, Rides or Swims.
 
 **Ride**:
-A Strava activity with a cycling sport type: road, virtual, gravel or mountain bike (e-bike rides are not Rides). Rides are listed in the Ride history, with their Avg Speed, and each has a page of its own; they never count toward totals, Training Weeks, Streaks, Records or goals, and only show in Training Time and in their day on the Calendar beside the Runs.
+A Garmin activity with a cycling activity type: road, virtual, gravel or mountain bike (e-bike rides are not Rides). Rides are listed in the Ride history, with their Avg Speed, and each has a page of its own; they never count toward totals, Training Weeks, Streaks, Records or goals, and only show in Training Time and in their day on the Calendar beside the Runs.
 _Avoid_: Cycle, bike ride, workout
 
 **Virtual Ride**:
-A Ride with Strava's virtual sport type, e.g. on Zwift. All other Rides are outdoor Rides, by their sport type alone, so a trainer session recorded as an ordinary Ride counts as outdoor. The Ride history can list only the one or the other.
+A Ride recorded as virtual or indoor cycling, e.g. on Zwift. All other Rides are outdoor Rides, by their sport type alone, so a trainer session recorded as an ordinary Ride counts as outdoor. The Ride history can list only the one or the other.
 _Avoid_: Indoor ride, trainer ride
 
 **Swim**:
-A Strava activity with the swimming sport type, in a pool or open water. Swims are listed in the Swim history, with their Swim Pace, and each has a page of its own; like Rides, they never count toward totals, Training Weeks, Streaks, Records or goals, and only show in Training Time and in their day on the Calendar beside the Runs.
+A Garmin activity with a swimming activity type, in a pool or open water. Swims are listed in the Swim history, with their Swim Pace, and each has a page of its own; like Rides, they never count toward totals, Training Weeks, Streaks, Records or goals, and only show in Training Time and in their day on the Calendar beside the Runs.
 _Avoid_: Swim workout, session
 
 **Swim Pace**:
@@ -42,7 +42,7 @@ A Ride's distance per Moving Time, in km/h (mph when the Distance Unit is miles)
 _Avoid_: Pace (for Rides), velocity
 
 **Moving Time**:
-The time during a Run (or Ride or Swim) when the Athlete was actually moving, without pauses. It is used for Pace, Avg Speed, Swim Pace and for weekly time totals.
+The time during a Run (or Ride or Swim) when the Athlete was actually moving, without pauses: for a Run the time the watch's timer ran, for a Ride or Swim the time Garmin counts as moving. It is used for Pace, Avg Speed, Swim Pace and for weekly time totals.
 _Avoid_: Duration, time (on its own)
 
 **Long Run**:
@@ -51,7 +51,7 @@ _Avoid_: LSD, long one
 
 **Pace**:
 Moving Time per kilometre, written as min:ss/km, or per mile (min:ss/mi) when the Distance Unit is miles.
-_Avoid_: Speed (except when talking about Strava's raw data)
+_Avoid_: Speed (except when talking about Garmin's raw data)
 
 **Distance Unit**:
 Kilometres or miles, chosen by the Athlete in Settings: the unit for distances, Pace and Avg Speed wherever the dashboard shows them, and for distances the Athlete types in. Everything is still stored in metres. Swims and elevation stay in metres.
@@ -62,25 +62,28 @@ The dashboard's colours, picked by the Athlete in Settings: Blue (unless the Ath
 _Avoid_: Skin, colour scheme, dark/light mode (the dashboard is always dark)
 
 **Shoe**:
-A pair of running shoes registered on Strava. Each Run is logged with at most one Shoe. A Shoe is retired once Strava no longer lists it, which is when the Athlete retires (or deletes) it there; it is kept with its last distance.
+A pair of running shoes, kept in the dashboard: the Athlete adds, renames and retires Shoes on the Shoes page, since Garmin does not send them. Each Run is logged with at most one Shoe, which its page can change. A Shoe's distance is that of its Runs. A retired Shoe keeps its Runs but is not offered for new ones.
 _Avoid_: Gear (when only shoes are meant), sneaker
 
+**Current Shoe**:
+The Shoe every newly imported Run gets, picked on the Shoes page; at most one, never a retired one. A Run already imported keeps its Shoe when another becomes current.
+
 **Temperature**:
-The air temperature halfway through a Run where it started, in °C, from Open-Meteo's weather history (Strava has no weather). Treadmill Runs and Runs without GPS have none.
-_Avoid_: Weather (on its own), average temp (Strava's watch reading)
+The air temperature halfway through a Run where it started, in °C, from Open-Meteo's weather history (Garmin's list has no weather). Treadmill Runs and Runs without GPS have none.
+_Avoid_: Weather (on its own), average temp (the watch's own reading)
 
 **Maximum Distance**:
-The distance after which a Shoe is due to be retired, the same for every Shoe: 700 km unless the Athlete sets another in Settings. Strava does not know it.
+The distance after which a Shoe is due to be retired, the same for every Shoe: 700 km unless the Athlete sets another in Settings.
 _Avoid_: Lifespan, mileage limit, retirement threshold
 
 ### Records
 
 **Best Effort**:
-Strava's fastest time over a standard distance (e.g. 1k, 5k, 10k, half marathon, marathon) within a single Run, including parts of longer Runs.
+The fastest time over a standard distance (e.g. 1k, 5k, 10k, half marathon, marathon) within a single Run, including parts of longer Runs. Reckoned from the Run's recording by elapsed time, so a pause inside the stretch counts; the thirteen distances and their names are the ones Strava had.
 _Avoid_: Split, segment
 
 **Split**:
-One kilometre of a single Run as Strava divides it (one mile when the Distance Unit is miles), with its own Moving Time and Pace; the last Split is usually shorter. Not the same as a Best Effort.
+One kilometre of a single Run, reckoned from its recording (one mile when the Distance Unit is miles), with its own Moving Time and Pace; the last Split is usually shorter. Not the same as a Best Effort.
 _Avoid_: Lap, km segment
 
 **Personal Best**:
@@ -105,9 +108,9 @@ _Avoid_: Best streak, record streak
 Days the Athlete marked as off, or as easier, for a reason: an Injury, Illness, Holiday or Other, with an optional note (e.g. "Calf strain"). A Break only explains: it is shown on the Calendar, in the weekly charts of the Statistics, on the Fitness charts and in the Streak's weeks, but totals, Training Weeks, the Streak, Records and goals count as they would without it. Two Breaks never overlap, and one is at most 366 days long.
 _Avoid_: Pause, time off, rest period, rest day (that is a planned Plan Day)
 
-**Relative Effort**:
-Strava's heart-rate-based score for how hard a Run was. Summing it over a week gives the week's training load.
-_Avoid_: Suffer score, load (on its own)
+**Recording**:
+What the watch wrote during an Activity, second by second: time, distance, position, altitude and heart rate. Garmin serves it as a FIT file; the dashboard keeps it and reckons the Run's Splits, Best Efforts and route from it. A treadmill Run's has no positions; an Activity entered by hand has none at all.
+_Avoid_: FIT file (except when talking about the format), track, stream
 
 **Training Time**:
 The Moving Time of a Training Week's Runs, Rides and Swims, each sport on its own and together: how much the Athlete trained, whatever the sport. It is shown beside the running figures, never added to them, so Rides and Swims still count toward nothing.
@@ -156,8 +159,8 @@ The distance the Athlete wants to run in a calendar year, set for the current on
 _Avoid_: Annual target, mileage goal
 
 **Heatmap**:
-Every outdoor Run's route drawn on one map, of all years or one, thin and see-through, so the roads the Athlete runs most often add up and glow. It uses each Run's simplified route from Strava's summary; treadmill and virtual Runs, and Runs without GPS, are left out. Rides and Swims are never on it.
-_Avoid_: Route map, Strava heatmap (that is everyone's)
+Every outdoor Run's route drawn on one map, of all years or one, thin and see-through, so the roads the Athlete runs most often add up and glow. It uses each Run's simplified route, from its Recording; treadmill and virtual Runs, and Runs without GPS, are left out. Rides and Swims are never on it.
+_Avoid_: Route map, global heatmap (that is everyone's)
 
 ### Fitness
 
@@ -174,15 +177,15 @@ How much heart rate per grade-adjusted speed rises from the first half of a Long
 _Avoid_: Decoupling, Pa:HR
 
 **Cadence**:
-Steps per minute, both feet together: twice the per-foot value Strava stores.
+Steps per minute, both feet together, as Garmin reports it.
 _Avoid_: SPM, stride rate
 
 **Training Load**:
-The Relative Effort of a day's Runs, summed; treadmill Runs and race days count like any other. A Run without Relative Effort (recorded without heart rate) adds none. Rides and Swims never do.
-_Avoid_: TSS, load (on its own)
+Garmin's score for how hard a Run was, from its heart rate; for a day, that of its Runs, summed. Treadmill Runs and race days count like any other. A Run without one (recorded without heart rate, or before October 2025, when Garmin began to reckon it) adds none. Rides and Swims never do.
+_Avoid_: Relative Effort (Strava's figure, on another scale), TSS, load (on its own)
 
 **Fitness**:
-The Training Load averaged over about the last six weeks, recent days weighing more: each day moves it a 42nd of the way towards that day's load, from zero on the first day with a Run.
+The Training Load averaged over about the last six weeks, recent days weighing more: each day moves it a 42nd of the way towards that day's load, from zero on the day of the first Run with a Training Load.
 _Avoid_: CTL, chronic load
 
 **Fatigue**:

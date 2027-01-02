@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SyncIndicator } from './sync-indicator';
 import { SyncStatus } from './sync-state';
 
@@ -20,7 +21,7 @@ describe('SyncIndicator', () => {
   async function render(status: SyncStatus, compact = false): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       imports: [SyncIndicator],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     const fixture = TestBed.createComponent(SyncIndicator);
     fixture.componentRef.setInput('compact', compact);
@@ -42,7 +43,7 @@ describe('SyncIndicator', () => {
 
     // Runs, Rides and Swims alike.
     expect(element.textContent).toContain('Importing activities… 337 activities');
-    expect(element.textContent).toContain('Paused for Strava’s rate limit until');
+    expect(element.textContent).toContain('Garmin had too many requests; waiting until');
     expect(element.querySelector('button')?.disabled).toBe(true);
   });
 
@@ -59,19 +60,19 @@ describe('SyncIndicator', () => {
     expect(element.textContent).toContain('312 of 540 Runs detailed');
   });
 
-  it('asks to reconnect Strava when access was lost', async () => {
-    const element = await render({ ...idle, reconnectRequired: true, lastError: 'Strava no longer accepts the app’s access.' });
+  it('asks for a new API key when Garmin no longer accepts it, without Sync now', async () => {
+    const element = await render({ ...idle, reconnectRequired: true, lastError: 'Garmin no longer accepts the API key. Enter a new one.' });
 
-    const link = element.querySelector('a');
-    expect(link?.textContent).toContain('Reconnect Strava');
-    expect(link?.getAttribute('href')).toBe('/api/strava/connect');
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Enter a new one.');
+    // On the Settings page, where the key is entered right below.
+    expect(element.querySelector('a')).toBeNull();
     expect(element.querySelector('button')).toBeNull();
   });
 
   it('shows the last error next to Sync now when idle', async () => {
-    const element = await render({ ...idle, lastError: 'Sync failed: Strava answered 500.' });
+    const element = await render({ ...idle, lastError: 'Sync failed: Garmin answered 500.' });
 
-    expect(element.textContent).toContain('Sync failed: Strava answered 500.');
+    expect(element.textContent).toContain('Sync failed: Garmin answered 500.');
     expect(element.querySelector('button')?.textContent).toContain('Sync now');
   });
 
@@ -90,12 +91,13 @@ describe('SyncIndicator', () => {
       expect(element.querySelector('button')).toBeNull();
     });
 
-    it('shows the last error, and asks to reconnect Strava when access was lost', async () => {
-      expect((await render({ ...idle, lastError: 'Sync failed: Strava answered 500.' }, true)).textContent).toContain('Sync failed');
+    it('shows the last error, and leads to the Settings page when Garmin no longer accepts the API key', async () => {
+      expect((await render({ ...idle, lastError: 'Sync failed: Garmin answered 500.' }, true)).textContent).toContain('Sync failed');
 
       TestBed.resetTestingModule();
-      const lost = await render({ ...idle, reconnectRequired: true, lastError: 'Strava no longer accepts the app’s access.' }, true);
-      expect(lost.querySelector('a')?.getAttribute('href')).toBe('/api/strava/connect');
+      const lost = await render({ ...idle, reconnectRequired: true, lastError: 'Garmin no longer accepts the API key. Enter a new one.' }, true);
+      expect(lost.querySelector('a')?.textContent).toContain('Enter a new key');
+      expect(lost.querySelector('a')?.getAttribute('href')).toBe('/settings');
     });
   });
 });

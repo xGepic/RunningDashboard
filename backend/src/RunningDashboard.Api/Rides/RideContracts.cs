@@ -1,5 +1,5 @@
 using RunningDashboard.Api.Persistence;
-using RunningDashboard.Api.Strava;
+using RunningDashboard.Api.Garmin;
 
 namespace RunningDashboard.Api.Rides;
 
@@ -31,7 +31,7 @@ internal sealed record RideResponse(
     int MovingTime,
     double? Speed,
     double ElevationGain,
-    string StravaUrl);
+    string GarminUrl);
 
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>
@@ -41,7 +41,7 @@ internal sealed record RideResponse(
 /// <param name="ElevationGain">Metres.</param>
 /// <param name="AverageHeartRate">Beats per minute; none without a heart-rate recording.</param>
 /// <param name="MaxHeartRate">Beats per minute; none without a heart-rate recording.</param>
-/// <param name="AveragePower">Watts, measured or estimated by Strava.</param>
+/// <param name="AveragePower">Watts, measured with a power meter or by a trainer; none without one.</param>
 /// <param name="AverageCadence">Pedal revolutions per minute; none without a cadence sensor.</param>
 /// <param name="Route">
 /// Google's encoded polyline of the route; none for a Ride without GPS, and for a virtual Ride, whose route lies in an
@@ -63,7 +63,7 @@ internal sealed record RideDetailResponse(
     double? AveragePower,
     double? AverageCadence,
     string? Route,
-    string StravaUrl)
+    string GarminUrl)
 {
     public static RideDetailResponse From(ListedActivity ride)
     {
@@ -83,7 +83,7 @@ internal sealed record RideDetailResponse(
             summary.MaxHeartRate,
             summary.AveragePower,
             summary.AverageCadence,
-            ride.SportType == Sports.VirtualRide ? null : summary.Route,
-            StravaLinks.Activity(ride.Id));
+            ride.SportType == Sports.VirtualRide ? null : ride.Route,
+            GarminLinks.Activity(ride.Id));
     }
 }

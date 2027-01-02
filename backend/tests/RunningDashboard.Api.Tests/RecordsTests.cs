@@ -5,12 +5,16 @@ namespace RunningDashboard.Api.Tests;
 
 /// <summary>
 /// Three years of 5K Best Efforts: a 5K race, a faster 5K inside a half marathon, a parkrun in exactly the same time
-/// and a slower easy run.
+/// and a slower easy run. Each recording is run as its Best Efforts say, and so yields a Best Effort over every
+/// standard distance it is long enough for.
 /// </summary>
 public sealed class RecordsTests
 {
-    // As Strava has it.
+    // The distance of the Best Effort.
     private const double HalfMarathon = 21097;
+
+    private static readonly string[] UpTo5K = ["400m", "1/2 mile", "1K", "1 mile", "2 mile", "5K"];
+    private static readonly string[] UpToHalfMarathon = [.. UpTo5K, "10K", "15K", "10 mile", "20K", "Half-Marathon"];
 
     private static readonly TestActivity CityRace = new(
         1, "City 5K", new DateTime(2024, 4, 14, 9, 0, 0), 5010, 1500,
@@ -61,29 +65,26 @@ public sealed class RecordsTests
     }
 
     [Test]
-    public async Task Every_distance_strava_provides_is_listed_shortest_first()
+    public async Task Every_standard_distance_a_recording_reaches_is_listed_shortest_first()
     {
         var records = await GetRecordsAsync();
 
-        records.Select(r => r.Name).ShouldBe(["400m", "1K", "5K", "10K", "Half-Marathon"]);
+        records.Select(r => r.Name).ShouldBe(UpToHalfMarathon);
         records[^1].Distance.ShouldBe(HalfMarathon);
     }
 
     [Test]
-    public async Task A_run_removed_on_strava_disappears_from_the_history()
+    public async Task A_run_removed_on_garmin_disappears_from_the_history()
     {
-        var firstSync = await TestApp.WaitForSyncAsync(_browser);
-        _app.Clock.Advance(TimeSpan.FromHours(1));
-        _app.Strava.RespondWithFixture(HttpMethod.Get, "/api/v3/athlete/activities", "activities-empty.json");
-        // The half marathon was deleted on Strava; it is missing from the recent Activities.
-        _app.Strava.RespondWithActivities(FakeStrava.RecentActivitiesPath, EasyRun, Parkrun, CityRace);
+        // The half marathon was deleted on Garmin Connect; it is missing from the recent Activities.
+        _app.Garmin.Activities.Clear();
+        _app.Garmin.Activities.AddRange(EasyRun, Parkrun, CityRace);
 
-        await _browser.PostAsync("/api/sync", null);
-        await TestApp.WaitForSyncAsync(_browser, finishedAfter: firstSync.LastSyncedAt);
+        await _app.SyncAgainAsync(_browser);
         var records = await GetRecordsAsync();
 
-        records.Select(r => r.Name).ShouldBe(["1K", "5K"]);
-        var fiveK = records[1];
+        records.Select(r => r.Name).ShouldBe(UpTo5K);
+        var fiveK = records[^1];
         fiveK.Progression.Select(r => r.RunId).ShouldBe([1, 3]);
         fiveK.PersonalBest.ShouldBe(new PersonalBestResponse(3, "Parkrun", new DateTime(2026, 3, 7, 9, 0, 0), 1470, 294));
     }
@@ -91,11 +92,10 @@ public sealed class RecordsTests
     [Test]
     public async Task A_runs_best_efforts_are_marked_when_they_were_a_personal_best_at_the_time()
     {
-        (await PersonalBestMarksAsync(CityRace)).ShouldBe([("1K", true), ("5K", true)]);
-        (await PersonalBestMarksAsync(HalfMarathonRace)).ShouldBe(
-            [("400m", true), ("1K", true), ("5K", true), ("10K", true), ("Half-Marathon", true)]);
-        (await PersonalBestMarksAsync(Parkrun)).ShouldBe([("1K", false), ("5K", false)]);
-        (await PersonalBestMarksAsync(EasyRun)).ShouldBe([("1K", false), ("5K", false)]);
+        (await PersonalBestMarksAsync(CityRace)).ShouldBe([.. UpTo5K.Select(name => (name, true))]);
+        (await PersonalBestMarksAsync(HalfMarathonRace)).ShouldBe([.. UpToHalfMarathon.Select(name => (name, true))]);
+        (await PersonalBestMarksAsync(Parkrun)).ShouldBe([.. UpTo5K.Select(name => (name, false))]);
+        (await PersonalBestMarksAsync(EasyRun)).ShouldBe([.. UpTo5K.Select(name => (name, false))]);
     }
 
     private async Task<List<(string, bool)>> PersonalBestMarksAsync(TestActivity activity)

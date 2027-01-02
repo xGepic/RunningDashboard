@@ -2,16 +2,6 @@
   gap: 24px;
 }
 
-.strava {
-  border-color: rgb(252 76 2 / 45%);
-  color: var(--strava);
-
-  &:hover:not(:disabled) {
-    background: rgb(252 76 2 / 10%);
-    color: var(--strava);
-  }
-}
-
 /* Rows of --per-row facts (set by the page so they come out even); the last row's facts widen to fill it. */
 .summary {
   display: flex;

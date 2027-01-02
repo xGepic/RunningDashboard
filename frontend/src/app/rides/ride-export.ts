@@ -9,7 +9,7 @@ export function rideTable(rides: Ride[], unit: DistanceUnit): CsvTable {
   return {
     header: [
       t('Date'), t('Name'), t('Sport Type'), t('Distance ({unit})', { unit }), t('Moving Time'),
-      t('Avg Speed ({unit})', { unit: unit === 'km' ? 'km/h' : 'mph' }), t('Elevation Gain (m)'), 'Strava',
+      t('Avg Speed ({unit})', { unit: unit === 'km' ? 'km/h' : 'mph' }), t('Elevation Gain (m)'), 'Garmin Connect',
     ],
     rows: rides.map((ride) => [
       csvDateTime(ride.startLocal),
@@ -19,7 +19,7 @@ export function rideTable(rides: Ride[], unit: DistanceUnit): CsvTable {
       csvDuration(ride.movingTime),
       csvNumber(ride.speed === null ? null : ride.speed * perKm, 1),
       csvNumber(ride.elevationGain, 0),
-      ride.stravaUrl,
+      ride.garminUrl,
     ]),
   };
 }

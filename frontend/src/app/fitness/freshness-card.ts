@@ -12,7 +12,7 @@ import { Translate } from '../shared/language';
 
 /**
  * Fitness & Freshness: where the Athlete is in their training, in words, and how Fitness and Fatigue went over the
- * range picked, from the Runs' Relative Effort. Loads its own figures, apart from the rest of the
+ * range picked, from the Runs' Training Load. Loads its own figures, apart from the rest of the
  * Fitness page.
  */
 @Component({

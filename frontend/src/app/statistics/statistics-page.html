@@ -3,7 +3,7 @@
     <div class="titles">
       <span class="eyebrow">{{ 'Statistics' | t }}</span>
       <h1>{{ 'All-time performance' | t }}</h1>
-      <p class="subtitle">{{ 'Every Run synced from Strava.' | t }}</p>
+      <p class="subtitle">{{ 'Every Run synced from Garmin.' | t }}</p>
     </div>
   </header>
 
@@ -11,7 +11,7 @@
     <p class="error" role="alert">{{ 'The statistics could not be loaded.' | t }}</p>
   } @else if (overview.value(); as overview) {
     @if (overview.totals.runs === 0) {
-      <div class="card empty-card"><p class="empty">{{ 'No Runs yet. Connect Strava and sync to import them.' | t }}</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'No Runs yet. Connect Garmin on Settings to import them.' | t }}</p></div>
     } @else {
       <section class="kpis" [attr.aria-label]="'All-time totals' | t">
         @for (kpi of kpis(); track kpi.label) {
