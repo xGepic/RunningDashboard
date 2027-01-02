@@ -34,7 +34,7 @@ describe('YearlyGoalCard', () => {
   it('compares the distance so far with the goal spread evenly over the year', async () => {
     const { element, stats } = await render({ year: 2026, distance: 2_000_000 }, 1_642_000);
 
-    expect(element.querySelector('.done .value')!.textContent).toBe('1,642');
+    expect(element.querySelector('.done .value')!.textContent).toBe('1,642.0');
     expect(element.querySelector('.done .of')!.textContent).toBe('/ 2,000 km');
     expect(element.querySelector('.percent')!.textContent!.trim()).toBe('82 %');
     // By the schedule, 2000 km × 281 / 365 = 1539.7 km; and 358 km to go over the last 84 days, which are 12 weeks.
@@ -94,7 +94,7 @@ describe('YearlyGoalCard', () => {
       // 1,200 mi = 1,931,212.8 m; 1,000 mi done.
       const { element, stats } = await render({ year: 2026, distance: 1_931_212.8 }, 1_609_344, 'mi');
 
-      expect(element.querySelector('.done .value')!.textContent).toBe('1,000');
+      expect(element.querySelector('.done .value')!.textContent).toBe('1,000.0');
       expect(element.querySelector('.done .of')!.textContent).toBe('/ 1,200 mi');
       // By the schedule, 1200 mi × 281 / 365 = 923.8 mi; and 200 mi to go over the last 12 weeks.
       expect(stats()).toEqual(['Ahead of schedule: 76 mi', 'To go: 200 mi', 'Needed / week: 16.7 mi']);

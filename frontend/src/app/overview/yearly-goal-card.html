@@ -35,7 +35,7 @@
   } @else if (progress(); as p) {
     <div class="figures">
       <p class="done">
-        <span class="value">{{ whole(p.done) }}</span>
+        <span class="value">{{ oneDecimal(p.done) }}</span>
         <span class="of">/ {{ whole(p.goal) }} {{ units.unit() }}</span>
       </p>
       <span class="percent mono">{{ p.percent | number: '1.0-0' }} %</span>
