@@ -77,9 +77,9 @@ export class YearReviewPanel {
     }
   }
 
-  /** The Athlete's first name from Strava; none when it can't be had, and the title is then "2026 in Runs". */
+  /** The Athlete's first name as Garmin has it; none when it can't be had, and the title is then "2026 in Runs". */
   private async athleteName(): Promise<string | null> {
     const connection = await firstValueFrom(this.http.get<Connection>('/api/connection')).catch(() => null);
-    return connection?.athlete?.firstName ?? null;
+    return connection?.athleteName?.trim().split(/\s+/)[0] || null;
   }
 }

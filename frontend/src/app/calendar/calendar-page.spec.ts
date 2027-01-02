@@ -52,11 +52,11 @@ const septemberWeeks: Run[] = [
 ];
 
 const ride = (id: number, name: string, startLocal: string): Ride => ({
-  id, name, sportType: 'VirtualRide', startLocal, distance: 30000, movingTime: 3600, speed: 30, elevationGain: 0, stravaUrl: '',
+  id, name, sportType: 'VirtualRide', startLocal, distance: 30000, movingTime: 3600, speed: 30, elevationGain: 0, garminUrl: '',
 });
 
 const swim = (id: number, name: string, startLocal: string): Swim => ({
-  id, name, startLocal, distance: 2000, movingTime: 2400, pace: 120, stravaUrl: '',
+  id, name, startLocal, distance: 2000, movingTime: 2400, pace: 120, garminUrl: '',
 });
 
 /** The text of an element's parts, one space between them: "September 60.7 km 7h 17m". */
@@ -595,7 +595,7 @@ describe('CalendarPage', () => {
     describe('as an image', () => {
       /** What the image was drawn from, copied when it was saved, and under which file name. */
       let saved: { image: HTMLElement; fileName: string }[];
-      const stefan: Connection = { connected: true, athlete: { id: 1, firstName: 'Stefan', lastName: 'Simanek' }, connectedAt: null, stravaApp: null };
+      const stefan: Connection = { connected: true, inConfiguration: false, connectedAt: null, athleteName: 'Stefan Simanek' };
 
       beforeEach(() => {
         saved = [];
@@ -643,7 +643,7 @@ describe('CalendarPage', () => {
         vi.setSystemTime(new Date(2026, 11, 11, 9));
         const page = await openReview('/calendar?view=review', { ...review2025, year: 2026, from: '2026-01-01', until: '2026-12-11' }, year2026);
 
-        const { image, fileName } = await download(page, { connected: false, athlete: null, connectedAt: null, stravaApp: null });
+        const { image, fileName } = await download(page, { connected: false, inConfiguration: false, connectedAt: null, athleteName: null });
 
         expect(fileName).toBe('Year in Review 2026.png');
         expect(image.querySelector('.hero h2')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('2026 in Runs · so far');

@@ -3,7 +3,7 @@ using RunningDashboard.Api.Fitness;
 using RunningDashboard.Api.Lists;
 using RunningDashboard.Api.Persistence;
 using RunningDashboard.Api.Records;
-using RunningDashboard.Api.Strava;
+using RunningDashboard.Api.Garmin;
 using RunningDashboard.Api.Training;
 using RunningDashboard.Api.Weather;
 
@@ -11,7 +11,7 @@ namespace RunningDashboard.Api.Runs;
 
 public static class RunEndpoints
 {
-    /// <summary>The Runs list and export; with a shoe (Strava's gear id), only the Runs logged with that Shoe.</summary>
+    /// <summary>The Runs list and export; with a shoe (its id), only the Runs logged with that Shoe.</summary>
     private static readonly ActivityHistory<RunExportResponse, RunResponse, RunTotalsResponse> History = new(
         "Runs",
         r => r.Name,
@@ -105,13 +105,13 @@ public static class RunEndpoints
                 .Select(r => new
                 {
                     r.Id, r.Name, r.SportType, r.StartLocal, r.Distance, r.MovingTime, r.ElevationGain, r.AverageHeartRate, r.Cadence,
-                    r.RelativeEffort, r.ShoeId,
+                    r.TrainingLoad, r.ShoeId,
                 })
                 .ToListAsync(cancellationToken))
             .Select(r => new RunExportResponse(
                 r.Id, r.Name, r.SportType, r.StartLocal, r.Distance, r.MovingTime, Run.PaceOf(r.MovingTime, r.Distance), r.ElevationGain,
-                r.AverageHeartRate, r.Cadence, r.RelativeEffort, r.ShoeId is null ? null : shoeNames.GetValueOrDefault(r.ShoeId),
-                StravaLinks.Activity(r.Id)))];
+                r.AverageHeartRate, r.Cadence, r.TrainingLoad, r.ShoeId is null ? null : shoeNames.GetValueOrDefault(r.ShoeId),
+                GarminLinks.Activity(r.Id)))];
     }
 
     /// <summary>

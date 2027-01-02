@@ -4,12 +4,9 @@ namespace RunningDashboard.Api.Tests.Harness;
 
 // The JSON of /api/connection, as the tests read it.
 
-public sealed record ConnectionResponse(bool Connected, ConnectedAthlete? Athlete, DateTimeOffset? ConnectedAt, StravaAppResponse? StravaApp);
-
-public sealed record ConnectedAthlete(long Id, string FirstName, string LastName);
-
-/// <param name="InConfiguration">Set in the backend's configuration rather than on the Settings page.</param>
-public sealed record StravaAppResponse(string ClientId, bool InConfiguration);
+/// <param name="InConfiguration">The API key is set in the backend's configuration rather than on the Settings page.</param>
+/// <param name="AthleteName">As Garmin sends it with each Activity; none before the first Run is in.</param>
+public sealed record ConnectionResponse(bool Connected, bool InConfiguration, DateTimeOffset? ConnectedAt, string? AthleteName = null);
 
 public static class ConnectionApi
 {

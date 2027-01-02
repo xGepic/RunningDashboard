@@ -1,14 +1,13 @@
-using System.Text.Json;
-using RunningDashboard.Api.Strava;
+using RunningDashboard.Api.Garmin;
 
 namespace RunningDashboard.Api.Persistence;
 
 /// <summary>
-/// A Strava activity with a running sport type (see <see cref="Sports.Runs"/>). Rides and Swims are stored apart (see <see cref="ListedActivity"/>); other Activities never.
+/// A Garmin activity with a running sport type (see <see cref="Sports.Runs"/>). Rides and Swims are stored apart (see <see cref="ListedActivity"/>); other Activities never.
 /// </summary>
 public sealed class Run
 {
-    /// <summary>Strava's activity id.</summary>
+    /// <summary>Garmin's activity id.</summary>
     public long Id { get; set; }
 
     public required string Name { get; set; }
@@ -23,7 +22,7 @@ public sealed class Run
     /// <summary>Metres.</summary>
     public double Distance { get; set; }
 
-    /// <summary>Seconds.</summary>
+    /// <summary>Seconds the watch's timer ran: pauses, by hand or automatic, left out.</summary>
     public int MovingTime { get; set; }
 
     /// <summary>Seconds.</summary>
@@ -32,7 +31,8 @@ public sealed class Run
     /// <summary>Metres.</summary>
     public double ElevationGain { get; set; }
 
-    public double? RelativeEffort { get; set; }
+    /// <summary>Garmin's Training Load; none for a Run from before Garmin reckoned it (October 2025), or without heart rate.</summary>
+    public double? TrainingLoad { get; set; }
 
     /// <summary>Beats per minute; none for a Run recorded without heart rate.</summary>
     public double? AverageHeartRate { get; set; }
@@ -40,7 +40,7 @@ public sealed class Run
     /// <summary>Cadence: steps per minute, both feet together; none for a Run recorded without it.</summary>
     public double? Cadence { get; set; }
 
-    /// <summary>Recorded indoors, as Strava marks it, e.g. on a treadmill.</summary>
+    /// <summary>Recorded indoors, on a treadmill.</summary>
     public bool Trainer { get; set; }
 
     /// <summary>On a treadmill or virtual: its Pace is unreliable, so it is no Fitness Run.</summary>
@@ -48,7 +48,7 @@ public sealed class Run
 
     public static bool IsTreadmillRun(bool trainer, string sportType) => trainer || sportType == Sports.VirtualRun;
 
-    /// <summary>Strava's gear id of the Shoe, if one was logged.</summary>
+    /// <summary>The Shoe it was run in, if any: the current Shoe when the Run came in, unless the Athlete picked another.</summary>
     public string? ShoeId { get; set; }
 
     /// <summary>
@@ -60,7 +60,7 @@ public sealed class Run
     /// <summary>Halfway through the Run, in UTC: when its temperature is looked up.</summary>
     public DateTime MidpointUtc => StartUtc.AddSeconds(ElapsedTime / 2.0);
 
-    /// <summary>Where the Run started, as Strava recorded it; none for a Run without GPS.</summary>
+    /// <summary>Where the Run started; none for a Run without GPS.</summary>
     public double? StartLatitude { get; set; }
 
     /// <inheritdoc cref="StartLatitude"/>
@@ -75,11 +75,17 @@ public sealed class Run
 
     public required string RawSummaryJson { get; set; }
 
-    /// <summary>When the detailed Activity was fetched; null while it is still to be fetched.</summary>
+    /// <summary>When the Run's recording was asked for; null while that is still to come.</summary>
     public DateTimeOffset? DetailFetchedAt { get; set; }
 
-    /// <summary>Strava's detailed Activity; null if not fetched yet or Strava no longer had it.</summary>
-    public string? RawDetailJson { get; set; }
+    /// <summary>Whether Garmin had a recording that could be read; Best Efforts, splits and the route come from it.</summary>
+    public bool HasRecording { get; set; }
+
+    /// <summary>
+    /// The route as Google's encoded polyline, from the recording. None while that is still to come, and for a Run
+    /// without GPS, e.g. on a treadmill.
+    /// </summary>
+    public string? Route { get; set; }
 
     public List<BestEffort> BestEfforts { get; } = [];
 
@@ -93,95 +99,76 @@ public sealed class Run
     /// <summary>Seconds per kilometre for <paramref name="seconds"/> over <paramref name="distance"/> metres.</summary>
     public static double? PerKilometre(int seconds, double distance) => distance > 0 ? seconds / (distance / 1000) : null;
 
-    /// <summary>
-    /// The route as Strava encodes it (Google's encoded polyline): the detailed Activity's full one, or else the
-    /// simplified one from the summary while the detail is still to come. None for a Run without GPS, e.g. on a
-    /// treadmill.
-    /// </summary>
-    public string? Route => RouteIn(RawDetailJson, "polyline", "summary_polyline") ?? RouteIn(RawSummaryJson, "summary_polyline");
-
-    /// <summary>
-    /// The summary's simplified route in a Run's stored summary (<see cref="RawSummaryJson"/>), as Strava encodes it; none
-    /// for a Run without GPS. Small enough to draw many Runs at once.
-    /// </summary>
-    public static string? SummaryRouteIn(string summaryJson) => RouteIn(summaryJson, "summary_polyline");
-
-    /// <summary>The first route found under map.<paramref name="properties"/>, in that order; none without JSON.</summary>
-    private static string? RouteIn(string? activityJson, params string[] properties)
-    {
-        if (activityJson is null)
-            return null;
-        using var json = JsonDocument.Parse(activityJson);
-        return properties.Select(p => ActivityJson.PolylineIn(json.RootElement, p)).FirstOrDefault(route => route is not null);
-    }
-
-    public RunDetailStatus DetailStatus => (DetailFetchedAt, RawDetailJson) switch
+    public RunDetailStatus DetailStatus => (DetailFetchedAt, HasRecording) switch
     {
         (null, _) => RunDetailStatus.Pending,
-        (_, null) => RunDetailStatus.Unavailable,
+        (_, false) => RunDetailStatus.Unavailable,
         _ => RunDetailStatus.Loaded,
     };
 
-    public static Run From(StravaActivity activity)
+    /// <param name="activity">One with a running sport type.</param>
+    public static Run From(GarminActivity activity)
     {
-        var run = new Run { Id = activity.Id, Name = activity.Name, SportType = activity.SportType, RawSummaryJson = activity.RawJson };
+        var run = new Run { Id = activity.Id, Name = activity.Name, SportType = activity.SportType!, RawSummaryJson = activity.RawJson };
         run.UpdateFrom(activity);
         return run;
     }
 
     /// <summary>
-    /// Replaces Best Efforts and splits with those of the detailed Activity; null when Strava no longer has it.
+    /// A Run from Garmin in the place of <paramref name="former"/>, the same Run as another source had it: what the
+    /// Athlete gave it stays (its name, its Shoe), and so does its temperature.
     /// </summary>
-    public void UseDetail(StravaActivityDetail? detail, DateTimeOffset now)
+    public static Run Replacing(Run former, GarminActivity activity)
     {
-        DetailFetchedAt = now;
-        RawDetailJson = detail?.RawJson;
-        BestEfforts.Clear();
-        Splits.Clear();
-        if (detail is null)
-            return;
-
-        BestEfforts.AddRange(detail.BestEfforts.Select(e => new BestEffort { Name = e.Name, Distance = e.Distance, ElapsedTime = e.ElapsedTime }));
-        Splits.AddRange(SplitsOf(detail.KilometreSplits, SplitUnit.Kilometre));
-        Splits.AddRange(SplitsOf(detail.MileSplits, SplitUnit.Mile));
+        var run = From(activity);
+        run.Name = former.Name;
+        run.ShoeId = former.ShoeId;
+        run.Temperature = former.Temperature;
+        return run;
     }
 
-    private static IEnumerable<Split> SplitsOf(IEnumerable<StravaSplit> splits, SplitUnit unit) =>
-        splits.Select(s => new Split
-        {
-            Unit = unit,
-            Index = s.Index,
-            Distance = s.Distance,
-            MovingTime = s.MovingTime,
-            ElapsedTime = s.ElapsedTime,
-            ElevationDifference = s.ElevationDifference,
-            HeartRate = s.HeartRate,
-            GradeAdjustedSpeed = s.GradeAdjustedSpeed,
-        });
+    /// <summary>
+    /// Replaces Best Efforts, splits and the route with those reckoned from the recording; null when Garmin has none
+    /// that can be read.
+    /// </summary>
+    public void UseRecording(ActivityRecording? recording, DateTimeOffset now)
+    {
+        DetailFetchedAt = now;
+        HasRecording = recording is not null;
+        Route = recording?.Route();
+        BestEfforts.Clear();
+        Splits.Clear();
+        if (recording is null)
+            return;
+
+        BestEfforts.AddRange(recording.BestEfforts());
+        Splits.AddRange(recording.KilometreSplits());
+        Splits.AddRange(recording.MileSplits());
+    }
 
     /// <summary>
-    /// Takes over the summary. If the distance or times changed (e.g. the Athlete cropped the Activity on Strava),
-    /// Best Efforts and splits no longer fit, so the detail is fetched again.
+    /// Takes over the summary. If the distance or times changed (e.g. the Athlete cropped the Activity on Garmin
+    /// Connect), Best Efforts and splits no longer fit, so the recording is fetched again.
     /// </summary>
-    public void UpdateFrom(StravaActivity activity)
+    public void UpdateFrom(GarminActivity activity)
     {
-        if (Distance != activity.Distance || MovingTime != activity.MovingTime || ElapsedTime != activity.ElapsedTime)
+        if (Distance != activity.Distance || MovingTime != activity.TimerTime || ElapsedTime != activity.ElapsedTime)
             DetailFetchedAt = null;
 
-        Name = activity.Name;
-        SportType = activity.SportType;
+        // Only a name changed on Garmin Connect: a Run from the time of Strava keeps the title it had there.
+        if (activity.Name != ActivityJson.GarminNameIn(RawSummaryJson))
+            Name = activity.Name;
+        SportType = activity.SportType!;
         StartUtc = activity.StartUtc;
         StartLocal = activity.StartLocal;
         Distance = activity.Distance;
-        MovingTime = activity.MovingTime;
+        MovingTime = activity.TimerTime;
         ElapsedTime = activity.ElapsedTime;
         ElevationGain = activity.ElevationGain;
-        RelativeEffort = activity.RelativeEffort;
+        TrainingLoad = activity.TrainingLoad;
         AverageHeartRate = activity.AverageHeartRate;
-        // Strava counts one foot's steps.
-        Cadence = activity.AverageCadence * 2;
+        Cadence = activity.Cadence;
         Trainer = activity.Trainer;
-        ShoeId = activity.GearId;
         StartLatitude = activity.StartLatitude;
         StartLongitude = activity.StartLongitude;
         RawSummaryJson = activity.RawJson;

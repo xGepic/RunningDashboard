@@ -10,7 +10,7 @@
         <h1>{{ run.name }}</h1>
         <p class="subtitle">{{ run.startLocal | date: 'EEEE d MMMM y, HH:mm' }}</p>
       </div>
-      <a class="btn strava" [href]="run.stravaUrl" target="_blank" rel="noopener">{{ 'View on Strava ↗' | t }}</a>
+      <a class="btn" [href]="run.garminUrl" target="_blank" rel="noopener">{{ 'View on Garmin Connect ↗' | t }}</a>
     </header>
 
     <dl class="facts summary" [style.--per-row]="factsPerRow(run, 6)" [style.--per-row-narrow]="factsPerRow(run, 4)">
@@ -19,7 +19,7 @@
       <div><dt class="label">{{ 'Elapsed time' | t }}</dt><dd class="value">{{ formatDuration(run.elapsedTime) }}</dd></div>
       <div><dt class="label">{{ 'Pace' | t }}</dt><dd class="value">{{ units.pace(run.pace) }}</dd></div>
       <div><dt class="label">{{ 'Elevation gain' | t }}</dt><dd class="value">{{ run.elevationGain | number: '1.0-0' }} m</dd></div>
-      <div><dt class="label">{{ 'Relative Effort' | t }}</dt><dd class="value">{{ run.relativeEffort ?? '–' }}</dd></div>
+      <div><dt class="label">{{ 'Training Load' | t }}</dt><dd class="value">{{ run.trainingLoad === null ? '–' : formatLoad(run.trainingLoad) }}</dd></div>
       <div><dt class="label">{{ 'Avg heart rate' | t }}</dt><dd class="value">{{ run.averageHeartRate === null ? '–' : (run.averageHeartRate | number: '1.0-0') + ' bpm' }}</dd></div>
       <div [title]="&quot;Air temperature halfway through the Run where it started, from Open-Meteo's weather history&quot; | t">
         <dt class="label">{{ 'Temperature' | t }}</dt><dd class="value">
@@ -32,7 +32,20 @@
           }
         </dd>
       </div>
-      <div><dt class="label">{{ 'Shoe' | t }}</dt><dd class="value shoe">{{ run.shoeName ?? '–' }}</dd></div>
+      <div>
+        <dt class="label">{{ 'Shoe' | t }}</dt>
+        <dd class="value shoe">
+          <select [attr.aria-label]="'Shoe' | t" [attr.aria-invalid]="shoeError()" (change)="wear($any($event.target).value)">
+            <option value="" [selected]="run.shoeId === null">–</option>
+            @for (shoe of shoeOptions(); track shoe.id) {
+              <option [value]="shoe.id" [selected]="shoe.id === run.shoeId">{{ shoe.name }}</option>
+            }
+          </select>
+          @if (shoeError()) {
+            <span class="field-error" role="alert">{{ 'The Shoe could not be saved.' | t }}</span>
+          }
+        </dd>
+      </div>
       @if (run.fitness; as fitness) {
         <div><dt class="label">{{ 'Aerobic Efficiency' | t }}</dt><dd class="value">{{ fitness.aerobicEfficiency === null ? '–' : formatEfficiency(fitness.aerobicEfficiency) }}</dd></div>
         <div><dt class="label">{{ 'Cadence' | t }}</dt><dd class="value">{{ fitness.cadence === null ? '–' : formatCadence(fitness.cadence) }}</dd></div>
@@ -50,9 +63,9 @@
     }
 
     @if (run.detail === 'pending') {
-      <div class="card empty-card"><p class="empty">{{ 'Best Efforts and Splits are still being loaded from Strava.' | t }}</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'Best Efforts and Splits are still being loaded from Garmin.' | t }}</p></div>
     } @else if (run.detail === 'unavailable') {
-      <div class="card empty-card"><p class="empty">{{ 'Strava no longer has the details of this Run, so there are no Best Efforts or Splits.' | t }}</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'Garmin has no recording of this Run, so there are no Best Efforts or Splits.' | t }}</p></div>
     } @else {
       @if (splitPace(); as options) {
         <section class="card">

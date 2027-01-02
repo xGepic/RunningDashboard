@@ -6,7 +6,7 @@ import { SwimDetail } from './swim';
 import { LocalDate, LocalNumber, Translate } from '../shared/language';
 
 /**
- * A Swim's own page: its figures. Laid out like a Run's page, but Strava's summary is all there is of a Swim, so it
+ * A Swim's own page: its figures. Laid out like a Run's page, but Garmin's summary is all there is of a Swim, so it
  * has no Splits; and the Athlete swims in pools only, so it has no route either.
  */
 @Component({

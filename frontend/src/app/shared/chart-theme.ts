@@ -100,7 +100,7 @@ export function tooltipHtml(colors: ChartColors, title: string, value: string, u
   );
 }
 
-/** Run names come from Strava and end up in a tooltip's HTML. */
+/** Run names come from Garmin and end up in a tooltip's HTML. */
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }

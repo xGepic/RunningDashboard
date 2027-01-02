@@ -72,7 +72,7 @@ export interface ReviewMonth {
 }
 
 export interface ReviewPersonalBest {
-  /** Strava's name for the distance, e.g. "5K". */
+  /** The distance's name, e.g. "5K". */
   name: string;
   distance: number;
   elapsedTime: number;

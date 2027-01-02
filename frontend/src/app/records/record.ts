@@ -1,6 +1,6 @@
 /** One Best Effort distance as returned by GET /api/records, shortest first. Distances in metres, times in seconds. */
 export interface RecordDistance {
-  /** Strava's name for the distance, e.g. "5K" or "Half-Marathon". */
+  /** The distance's name, e.g. "5K" or "Half-Marathon". */
   name: string;
   distance: number;
   /** 1k, 5k, 10k, half marathon and marathon; the others are shown when the Athlete picks them. */

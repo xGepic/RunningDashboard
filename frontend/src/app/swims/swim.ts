@@ -10,7 +10,7 @@ export interface Swim {
   movingTime: number;
   /** Swim Pace: Moving Time per 100 m. */
   pace: number | null;
-  stravaUrl: string;
+  garminUrl: string;
 }
 
 /** One page of GET /api/swims. */
@@ -43,5 +43,5 @@ export interface SwimDetail {
   /** Beats per minute; none without a heart-rate recording. */
   averageHeartRate: number | null;
   maxHeartRate: number | null;
-  stravaUrl: string;
+  garminUrl: string;
 }

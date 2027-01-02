@@ -1,12 +1,14 @@
-import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { EChartsCoreOption } from 'echarts/core';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { formatCadence, formatDrift, formatEfficiency } from '../fitness/fitness';
+import { formatLoad } from '../fitness/freshness';
 import { ChartColors, ChartTheme, tooltipHtml } from '../shared/chart-theme';
 import { paceChart, paceLabel } from '../shared/charts';
 import { DistanceUnit, distanceIn, formatDistance, formatDuration } from '../shared/format';
+import { Shoe } from '../shoes/shoe';
 import { Units } from '../shared/units';
 import { RunDetail, RunTemperature, Split } from './run';
 import { RunMap } from './run-map';
@@ -24,6 +26,7 @@ export class RunDetailPage {
   readonly id = input.required<string>();
 
   private readonly theme = inject(ChartTheme);
+  private readonly http = inject(HttpClient);
 
   protected readonly run = httpResource<RunDetail>(() => `/api/runs/${this.id()}`);
   /** Looked up on Open-Meteo the first time, so it may come after the Run. */
@@ -34,10 +37,28 @@ export class RunDetailPage {
   protected readonly formatEfficiency = formatEfficiency;
   protected readonly formatCadence = formatCadence;
   protected readonly formatDrift = formatDrift;
+  /** Garmin reckons the Training Load in fractions; it is shown whole, as on Garmin Connect. */
+  protected readonly formatLoad = formatLoad;
   /** Distances, Pace and Splits in the Distance Unit; elevation stays in metres. */
   protected readonly units = inject(Units);
 
-  /** The Splits per km, or per mile when the Distance Unit is miles and Strava has them; `unit` is what each one is. */
+  private readonly shoes = httpResource<Shoe[]>(() => '/api/shoes');
+  /** The Shoes the Run can be said to be run in: those not retired, and its own even if it is. Its own alone until the Shoes are in. */
+  protected readonly shoeOptions = computed<{ id: string; name: string }[]>(() => {
+    if (!this.run.hasValue()) return [];
+    const { shoeId, shoeName } = this.run.value();
+    if (this.shoes.hasValue()) return this.shoes.value().filter((shoe) => !shoe.retired || shoe.id === shoeId);
+    return shoeId && shoeName ? [{ id: shoeId, name: shoeName }] : [];
+  });
+  protected readonly shoeError = signal(false);
+
+  /** Says which Shoe the Run was run in; '' for none. */
+  protected wear(shoeId: string): void {
+    this.shoeError.set(false);
+    this.http.put(`/api/runs/${this.id()}/shoe`, { shoeId: shoeId || null }).subscribe({ error: () => this.shoeError.set(true) });
+  }
+
+  /** The Splits per km, or per mile when the Distance Unit is miles and there are some; `unit` is what each one is. */
   protected readonly splits = computed<{ unit: DistanceUnit; splits: Split[] }>(() => {
     if (!this.run.hasValue()) return { unit: 'km', splits: [] };
     const run = this.run.value();

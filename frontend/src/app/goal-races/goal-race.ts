@@ -34,7 +34,7 @@ export interface RaceResult {
   elapsedTime: number | null;
   /**
    * The Run's Best Effort over the race distance, the whole Run's elapsed time when it has none, or pending while the
-   * Run's Best Efforts are still being loaded from Strava.
+   * Run's Best Efforts are still being loaded from Garmin.
    */
   source: 'bestEffort' | 'elapsedTime' | 'pending';
   /** Seconds over (positive) or under (negative) the Target Time; none without one. */

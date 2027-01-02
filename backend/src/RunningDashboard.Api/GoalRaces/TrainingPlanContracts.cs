@@ -164,7 +164,7 @@ internal sealed record PlanWeekResponse(
 /// <param name="Kind">"rest", "easy", "quality", "long", "swim" or "race".</param>
 /// <param name="Distance">Metres to run, or none.</param>
 /// <param name="RunId">The longest Run of the day, whatever its distance, which makes the day done; never for "rest" and "swim".</param>
-/// <param name="RunName">That Run's name on Strava.</param>
+/// <param name="RunName">That Run's name.</param>
 /// <param name="RunDistance">Metres of that Run.</param>
 /// <param name="Done">Whether the day went as planned: a Run was on it, or, for "rest", it is over without a Run, a Ride or a Swim. Never for "swim".</param>
 internal sealed record PlanDayResponse(string Kind, string? Title, string? Note, double? Distance, long? RunId, string? RunName, double? RunDistance, bool Done);

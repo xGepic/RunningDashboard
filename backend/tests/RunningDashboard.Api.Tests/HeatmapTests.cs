@@ -20,13 +20,13 @@ public sealed class HeatmapTests
     public async Task Lists_every_run_with_a_route_outdoors_oldest_first()
     {
         var browser = await _app.ConnectWithActivitiesAsync(
-            new TestActivity(1, "Prater loop", new DateTime(2026, 3, 1, 9, 0, 0), 10000, 3000, SummaryRoute: OtherRoute),
-            new TestActivity(2, "Trail", new DateTime(2025, 6, 1, 8, 0, 0), 15000, 6000, "TrailRun", SummaryRoute: Route),
+            new TestActivity(1, "Prater loop", new DateTime(2026, 3, 1, 9, 0, 0), 10000, 3000, Route: OtherRoute),
+            new TestActivity(2, "Trail", new DateTime(2025, 6, 1, 8, 0, 0), 15000, 6000, "TrailRun", Route: Route),
             new TestActivity(3, "Without GPS", new DateTime(2026, 3, 2, 9, 0, 0), 5000, 1500),
             // A treadmill can still record a route, e.g. where the watch picked up GPS; it says nothing about where the Athlete ran.
-            new TestActivity(4, "Treadmill", new DateTime(2026, 3, 3, 9, 0, 0), 8000, 2400, Trainer: true, SummaryRoute: Route),
-            new TestActivity(5, "Zwift run", new DateTime(2026, 3, 4, 9, 0, 0), 8000, 2400, "VirtualRun", SummaryRoute: Route),
-            new TestActivity(6, "Danube Ride", new DateTime(2026, 3, 5, 9, 0, 0), 60000, 7200, "Ride", SummaryRoute: Route));
+            new TestActivity(4, "Treadmill", new DateTime(2026, 3, 3, 9, 0, 0), 8000, 2400, Trainer: true, Route: Route),
+            new TestActivity(5, "Zwift run", new DateTime(2026, 3, 4, 9, 0, 0), 8000, 2400, "VirtualRun", Route: Route),
+            new TestActivity(6, "Danube Ride", new DateTime(2026, 3, 5, 9, 0, 0), 60000, 7200, "Ride", Route: Route));
 
         var heatmap = (await browser.GetFromJsonAsync<HeatmapResponse>("/api/heatmap"))!;
 

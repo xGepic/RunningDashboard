@@ -5,7 +5,7 @@ import { t } from '../shared/language';
 export interface Ride {
   id: number;
   name: string;
-  /** Strava's sport type: Ride, VirtualRide, GravelRide or MountainBikeRide. */
+  /** The kind of Ride: Ride, VirtualRide, GravelRide or MountainBikeRide. */
   sportType: string;
   /** Wall-clock start where the Ride happened, without a time zone. */
   startLocal: string;
@@ -14,7 +14,7 @@ export interface Ride {
   /** Avg Speed: distance ÷ Moving Time. */
   speed: number | null;
   elevationGain: number;
-  stravaUrl: string;
+  garminUrl: string;
 }
 
 /** One page of GET /api/rides. */
@@ -40,7 +40,7 @@ export type RideKind = 'outdoor' | 'virtual';
 export interface RideDetail {
   id: number;
   name: string;
-  /** Strava's sport type: Ride, VirtualRide, GravelRide or MountainBikeRide. */
+  /** The kind of Ride: Ride, VirtualRide, GravelRide or MountainBikeRide. */
   sportType: string;
   /** Wall-clock start where the Ride happened, without a time zone. */
   startLocal: string;
@@ -54,13 +54,13 @@ export interface RideDetail {
   /** Beats per minute; none without a heart-rate recording. */
   averageHeartRate: number | null;
   maxHeartRate: number | null;
-  /** Watts, measured or estimated by Strava. */
+  /** Watts, as Garmin has them. */
   averagePower: number | null;
   /** Pedal revolutions per minute; none without a cadence sensor. */
   averageCadence: number | null;
   /** Google's encoded polyline; none without GPS, and for a virtual Ride. */
   route: string | null;
-  stravaUrl: string;
+  garminUrl: string;
 }
 
 export interface RideBadge {
@@ -69,7 +69,7 @@ export interface RideBadge {
   tone: string;
 }
 
-/** The badge each kind of Ride gets, by Strava's sport type. */
+/** The badge each kind of Ride gets, by its sport type. */
 const badges: Record<string, RideBadge> = {
   Ride: { get label() { return t('Road'); }, tone: '' },
   VirtualRide: { get label() { return t('Virtual'); }, tone: 'muted' },
@@ -77,7 +77,7 @@ const badges: Record<string, RideBadge> = {
   MountainBikeRide: { label: 'MTB', tone: 'green' },
 };
 
-/** The badge for a Ride of Strava's <code>sportType</code>. */
+/** The badge for a Ride of <code>sportType</code>. */
 export function rideBadge(sportType: string): RideBadge {
   return badges[sportType] ?? { label: sportType, tone: 'muted' };
 }

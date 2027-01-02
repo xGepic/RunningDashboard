@@ -1,20 +1,12 @@
-import { formatDate } from '@angular/common';
-import { TestBed } from '@angular/core/testing';
 import { configurePage, renderPage } from '../../testing/page';
 import { Connection } from '../connection/connection';
-import { SyncState, SyncStatus } from '../sync/sync-state';
+import { SyncStatus } from '../sync/sync-state';
 import { Backup } from './backup';
 import { SettingsPage } from './settings-page';
-import { StravaUsage } from './strava-usage';
 
-const connected: Connection = {
-  connected: true,
-  athlete: { id: 1, firstName: 'Stefan', lastName: 'Simanek' },
-  connectedAt: '2026-10-09T08:00:00+00:00',
-  stravaApp: { clientId: '12345', inConfiguration: true },
-};
+const connected: Connection = { connected: true, inConfiguration: false, connectedAt: '2026-10-09T08:00:00+00:00', athleteName: 'Stefan Simanek' };
 
-const notConnected: Connection = { connected: false, athlete: null, connectedAt: null, stravaApp: { clientId: '12345', inConfiguration: true } };
+const notConnected: Connection = { connected: false, inConfiguration: false, connectedAt: null, athleteName: null };
 
 const idle: SyncStatus = {
   running: false,
@@ -30,16 +22,6 @@ const idle: SyncStatus = {
 
 const backedUp: Backup = { folder: 'E:\\Backups\\RunningDashboard', lastBackupAt: '2026-10-14T07:05:00+00:00', lastError: null };
 
-const reported: StravaUsage = {
-  observedAt: '2026-10-14T18:07:00+00:00',
-  limits: [
-    { requests: 'read', period: 'fifteen-minutes', used: 85, limit: 100, resetsAt: '2026-10-14T18:15:00+00:00' },
-    { requests: 'read', period: 'day', used: 350, limit: 1000, resetsAt: '2026-10-15T00:00:00+00:00' },
-    { requests: 'all', period: 'fifteen-minutes', used: 86, limit: 200, resetsAt: '2026-10-14T18:15:00+00:00' },
-    { requests: 'all', period: 'day', used: 2000, limit: 2000, resetsAt: '2026-10-15T00:00:00+00:00' },
-  ],
-};
-
 describe('SettingsPage', () => {
   afterEach(() => delete document.documentElement.dataset['theme']);
 
@@ -49,15 +31,12 @@ describe('SettingsPage', () => {
     shoeMaximumDistance = 700_000,
     theme = 'blue',
     backup = backedUp,
-    usage = reported,
   ) {
     configurePage();
-    // The sync status is asked for once the connection shows, and a new one reads Strava's usage again.
     const { fixture, http, element } = await renderPage(SettingsPage, {
       '/api/settings': { distanceUnit: unit, shoeMaximumDistance, theme },
       '/api/connection': connection,
       '/api/backup': backup,
-      '/api/strava/rate-limits': usage,
       '/api/sync': idle,
     });
     return { fixture, http, element };
@@ -142,78 +121,75 @@ describe('SettingsPage', () => {
     });
   });
 
-  it('shows who Strava is connected as, since when, and the last sync', async () => {
+  it('shows who Garmin is connected as, since when, and the last sync', async () => {
     const { element } = await render('km');
 
-    const strava = element.querySelector('.strava')!.textContent!;
-    expect(strava).toContain('Connected as Stefan Simanek');
-    expect(strava).toContain('since 9 Oct 2026');
-    expect(strava).toContain('Last synced');
+    const garmin = element.querySelector('.garmin')!.textContent!;
+    expect(garmin).toContain('Connected as Stefan Simanek');
+    expect(garmin).toContain('since 9 Oct 2026');
+    expect(garmin).toContain('Last synced');
   });
 
-  it('offers to connect Strava when it is not connected', async () => {
-    const { element } = await render('km', notConnected);
-
-    expect(element.querySelector<HTMLAnchorElement>('.strava a[href="/api/strava/connect"]')?.textContent?.trim()).toBe('Connect Strava');
-    // The Strava API app is in the backend's configuration: nothing to enter.
-    expect(element.querySelector('.strava form')).toBeNull();
-  });
-
-  describe('the Strava API app', () => {
-    const connectLink = (element: HTMLElement) => element.querySelector('.strava a[href="/api/strava/connect"]');
-    const input = (element: HTMLElement, label: string) =>
-      [...element.querySelectorAll<HTMLLabelElement>('.strava label')].find((l) => l.textContent!.includes(label))!.querySelector('input')!;
-    const enter = (element: HTMLElement, clientId: string, clientSecret: string) => {
-      input(element, 'Client ID').value = clientId;
-      input(element, 'Client ID').dispatchEvent(new Event('input'));
-      input(element, 'Client Secret').value = clientSecret;
-      input(element, 'Client Secret').dispatchEvent(new Event('input'));
-      element.querySelector<HTMLFormElement>('.strava form')!.dispatchEvent(new Event('submit'));
+  describe('the Garmin API key', () => {
+    const input = (element: HTMLElement) => element.querySelector<HTMLInputElement>('.garmin input')!;
+    const enter = (element: HTMLElement, apiKey: string) => {
+      input(element).value = apiKey;
+      input(element).dispatchEvent(new Event('input'));
+      element.querySelector<HTMLFormElement>('.garmin form')!.dispatchEvent(new Event('submit'));
     };
+    const putKey = (r: { method: string; url: string }) => r.method === 'PUT' && r.url === '/api/garmin/key';
 
-    it('asks for one before Strava can be connected', async () => {
-      const { element } = await render('km', { ...notConnected, stravaApp: null });
+    it('asks for one while Garmin is not connected, and says where to get it', async () => {
+      const { element } = await render('km', notConnected);
 
-      expect(element.querySelector('.strava')!.textContent).toContain('localhost');
-      expect(input(element, 'Client ID').value).toBe('');
-      expect(connectLink(element)).toBeNull();
+      expect(element.querySelector('.garmin')!.textContent).toContain('Not connected yet.');
+      expect(element.querySelector<HTMLAnchorElement>('.garmin a')!.href).toBe('https://connect.garmin.com/app/settings/personalApiToken');
+      expect(element.querySelector('.garmin button[type="submit"]')!.textContent!.trim()).toBe('Connect Garmin');
     });
 
-    it('saves the one entered, then offers to connect Strava', async () => {
-      const { fixture, http, element } = await render('km', { ...notConnected, stravaApp: null });
+    it('saves the one entered, shows Garmin as connected and joins the sync that follows', async () => {
+      const { fixture, http, element } = await render('km', notConnected);
 
-      enter(element, '67890', 'entered-secret');
+      enter(element, 'entered-key');
       fixture.detectChanges();
-      const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/strava/app');
-      expect(put.request.body).toEqual({ clientId: '67890', clientSecret: 'entered-secret' });
-      put.flush({ clientId: '67890', inConfiguration: false });
+      const put = http.expectOne(putKey);
+      expect(put.request.body).toEqual({ apiKey: 'entered-key' });
+      put.flush({ ...connected, athleteName: null });
+      http.expectOne((r) => r.method === 'POST' && r.url === '/api/sync').flush(idle);
       fixture.detectChanges();
 
-      expect(connectLink(element)?.textContent?.trim()).toBe('Connect Strava');
-      expect(input(element, 'Client ID').value).toBe('67890');
-      expect(input(element, 'Client Secret').value).toBe('');
+      expect(element.querySelector('.garmin .who')!.textContent).toContain('Connected');
+      // The key is never shown again; another one replaces it.
+      expect(input(element).value).toBe('');
+      expect(input(element).placeholder).toContain('Saved');
     });
 
-    it('shows the one entered before, to change it if Strava does not accept it', async () => {
-      const { element } = await render('km', { ...notConnected, stravaApp: { clientId: '67890', inConfiguration: false } });
+    it('shows why the key was refused', async () => {
+      const { fixture, http, element } = await render('km', notConnected);
 
-      expect(input(element, 'Client ID').value).toBe('67890');
-      expect(input(element, 'Client Secret').placeholder).toContain('Saved');
-      expect(connectLink(element)).not.toBeNull();
-    });
-
-    it('shows what the backend refused, by field', async () => {
-      const { fixture, http, element } = await render('km', { ...notConnected, stravaApp: null });
-
-      enter(element, 'my app', '');
-      http.expectOne((r) => r.method === 'PUT').flush(
-        { errors: { clientId: ['The Client ID is the number Strava shows for the API app.'] } },
-        { status: 400, statusText: 'Bad Request' },
-      );
+      enter(element, 'wrong-key');
+      http.expectOne(putKey).flush({ errors: { apiKey: ['Garmin does not accept this key.'] } }, { status: 400, statusText: 'Bad Request' });
       fixture.detectChanges();
 
-      expect(input(element, 'Client ID').closest('label')!.textContent).toContain('The Client ID is the number Strava shows');
-      expect(connectLink(element)).toBeNull();
+      expect(input(element).closest('label')!.textContent).toContain('Garmin does not accept this key.');
+      expect(element.querySelector('.garmin .who')!.textContent).toContain('Not connected yet.');
+    });
+
+    it('says when Garmin could not be reached to check it', async () => {
+      const { fixture, http, element } = await render('km', notConnected);
+
+      enter(element, 'entered-key');
+      http.expectOne(putKey).flush({ detail: 'Garmin could not be reached to check the key.' }, { status: 502, statusText: 'Bad Gateway' });
+      fixture.detectChanges();
+
+      expect(element.querySelector('.garmin [role="alert"]')!.textContent).toContain('Garmin could not be reached');
+    });
+
+    it("has nothing to enter when the key is in the backend's configuration", async () => {
+      const { element } = await render('km', { ...connected, inConfiguration: true, connectedAt: null });
+
+      expect(element.querySelector('.garmin form')).toBeNull();
+      expect(element.querySelector('.garmin')!.textContent).toContain("set in the backend's configuration");
     });
   });
 
@@ -271,61 +247,6 @@ describe('SettingsPage', () => {
 
       expect(element.querySelector('.shoes [role="alert"]')?.textContent).toContain('could not be saved');
       expect(field(element).value).toBe('700');
-    });
-  });
-
-  describe('the Strava API usage', () => {
-    const rows = (element: HTMLElement) =>
-      [...element.querySelectorAll('.usage tbody tr')].map((row) =>
-        [...row.querySelectorAll('th, td')].map((cell) =>
-          [...cell.childNodes].map((part) => part.textContent!.trim()).filter((text) => text).join(' '),
-        ),
-      );
-    const tracks = (element: HTMLElement) => [...element.querySelectorAll('.usage .track')].map((t) => t.className.replace('track', '').trim());
-    const time = (iso: string) => formatDate(iso, 'HH:mm', 'en-US');
-
-    it('shows how much of each of Strava\'s limits is used, and when it resets', async () => {
-      const { element } = await render('km');
-
-      expect(element.querySelector('.usage thead')!.textContent).toContain('15 minutes');
-      expect(element.querySelector('.usage thead')!.textContent).toContain('Day (UTC)');
-      expect(rows(element)).toEqual([
-        ['Reads', `85 / 100 resets ${time('2026-10-14T18:15:00+00:00')}`, `350 / 1,000 resets ${time('2026-10-15T00:00:00+00:00')}`],
-        ['All requests', `86 / 200 resets ${time('2026-10-14T18:15:00+00:00')}`, `2,000 / 2,000 resets ${time('2026-10-15T00:00:00+00:00')}`],
-      ]);
-      expect(element.querySelector('.usage')!.textContent).toContain(`as Strava reported it at ${time('2026-10-14T18:07:00+00:00')}`);
-    });
-
-    it('marks a limit nearly used up, and one used up', async () => {
-      const { element } = await render('km');
-
-      expect(tracks(element)).toEqual(['near', '', '', 'over']);
-    });
-
-    it('says it is not known before Strava has answered', async () => {
-      const { element } = await render('km', connected, 700_000, 'blue', backedUp, { observedAt: null, limits: [] });
-
-      expect(element.querySelector('.usage table')).toBeNull();
-      expect(element.querySelector('.usage')!.textContent).toContain('Not known yet');
-    });
-
-    it('reads it again with each new sync status, as a sync uses it up', async () => {
-      const { fixture, http, element } = await render('km');
-
-      TestBed.inject(SyncState).status.set({ ...idle, running: true, phase: 'importing-details' });
-      fixture.detectChanges();
-      const nearlyUsedUp = { ...reported.limits[0], used: 99 };
-      http.expectOne('/api/strava/rate-limits').flush({ ...reported, limits: [nearlyUsedUp, ...reported.limits.slice(1)] });
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(rows(element)[0][1]).toContain('99 / 100');
-    });
-
-    it('is not shown before Strava is connected', async () => {
-      const { element } = await render('km', notConnected);
-
-      expect(element.querySelector('.usage')).toBeNull();
     });
   });
 

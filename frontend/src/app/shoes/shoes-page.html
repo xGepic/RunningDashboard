@@ -3,25 +3,42 @@
     <div class="titles">
       <span class="eyebrow">{{ 'Shoes' | t }}</span>
       <h1>{{ 'Gear' | t }}</h1>
-      <p class="subtitle">{{ 'Distance as Strava counts it, including any distance entered there by hand.' | t }}</p>
+      <p class="subtitle">{{ 'The distance of the Runs in each Shoe. A new Run gets the current Shoe; on the Run it can be changed.' | t }}</p>
     </div>
+    <form class="add" (submit)="$event.preventDefault(); add()" novalidate>
+      <input maxlength="200" [attr.aria-label]="'Name of a new Shoe' | t" [placeholder]="'Name of a new Shoe' | t"
+             [value]="newName()" (input)="newName.set($any($event.target).value)" />
+      <button type="submit" class="btn" [disabled]="saving() || !newName().trim()">{{ 'Add Shoe' | t }}</button>
+    </form>
   </header>
+
+  @if (saveError(); as error) {
+    <p class="field-error" role="alert">{{ error }}</p>
+  }
 
   @if (shoes.error()) {
     <p class="error" role="alert">{{ 'Shoes could not be loaded.' | t }}</p>
   } @else if (shoes.value(); as shoes) {
     @if (shoes.length === 0) {
-      <div class="card empty-card"><p class="empty">{{ 'No Shoes on Strava yet. Add them under Gear in your Strava settings, then sync.' | t }}</p></div>
+      <div class="card empty-card"><p class="empty">{{ 'No Shoes yet. Add the first one above.' | t }}</p></div>
     } @else {
       <section class="shoes">
         @for (card of cards(); track card.shoe.id) {
           <article class="card shoe" [class.retired]="card.shoe.retired" (click)="open(card.shoe.id, $event)">
             <div class="head">
-              <h2><a routerLink="/runs" [queryParams]="{ shoe: card.shoe.id }" [title]="'The Runs in this Shoe' | t">{{ card.shoe.name }}</a></h2>
-              @if (card.shoe.retired) {
-                <span class="badge muted">{{ 'Retired' | t }}</span>
-              } @else if (card.latest) {
-                <span class="badge green">{{ 'Most recent' | t }}</span>
+              @if (renaming() === card.shoe.id) {
+                <form class="rename" (submit)="$event.preventDefault(); rename(card.shoe, name.value)" novalidate>
+                  <input #name maxlength="200" [attr.aria-label]="'Name' | t" [value]="card.shoe.name" />
+                  <button type="submit" class="btn" [disabled]="saving() || !name.value.trim()">{{ 'Save' | t }}</button>
+                  <button type="button" class="btn" (click)="renaming.set(null)">{{ 'Cancel' | t }}</button>
+                </form>
+              } @else {
+                <h2><a routerLink="/runs" [queryParams]="{ shoe: card.shoe.id }" [title]="'The Runs in this Shoe' | t">{{ card.shoe.name }}</a></h2>
+                @if (card.shoe.retired) {
+                  <span class="badge muted">{{ 'Retired' | t }}</span>
+                } @else if (card.shoe.current) {
+                  <span class="badge green" [title]="'Every new Run gets this Shoe' | t">{{ 'Current' | t }}</span>
+                }
               }
             </div>
             <div class="distance"><span class="value">{{ card.distance }}</span><span class="unit">{{ units.unit() }}</span></div>
@@ -46,6 +63,13 @@
               <div><dt>{{ 'Avg / Run' | t }}</dt><dd>{{ card.average }} {{ card.average === '–' ? '' : units.unit() }}</dd></div>
               <div><dt>{{ 'Last Run' | t }}</dt><dd>{{ card.shoe.lastRun ? (card.shoe.lastRun | date: 'd MMM y') : '–' }}</dd></div>
             </dl>
+            <div class="actions">
+              @if (!card.shoe.retired && !card.shoe.current) {
+                <button type="button" [disabled]="saving()" (click)="makeCurrent(card.shoe)">{{ 'Use for new Runs' | t }}</button>
+              }
+              <button type="button" (click)="renaming.set(card.shoe.id)">{{ 'Rename' | t }}</button>
+              <button type="button" [disabled]="saving()" (click)="retire(card.shoe, !card.shoe.retired)">{{ card.shoe.retired ? ('Bring back' | t) : ('Retire' | t) }}</button>
+            </div>
           </article>
         }
       </section>

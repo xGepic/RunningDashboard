@@ -1,4 +1,5 @@
 import { Component, booleanAttribute, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SyncState } from './sync-state';
 import { LocalDate, Translate, t } from '../shared/language';
 
@@ -8,7 +9,7 @@ import { LocalDate, Translate, t } from '../shared/language';
  */
 @Component({
   selector: 'app-sync-indicator',
-  imports: [LocalDate, Translate],
+  imports: [LocalDate, RouterLink, Translate],
   templateUrl: './sync-indicator.html',
   styleUrl: './sync-indicator.scss',
 })

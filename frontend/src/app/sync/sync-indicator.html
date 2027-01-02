@@ -1,7 +1,10 @@
 @if (sync.status(); as status) {
   @if (status.reconnectRequired) {
-    <span class="error" role="alert">{{ status.lastError ? errorText(status.lastError) : ('Strava access was lost.' | t) }}</span>
-    <a class="reconnect" href="/api/strava/connect">{{ 'Reconnect Strava' | t }}</a>
+    <span class="error" role="alert">{{ status.lastError ? errorText(status.lastError) : ('Garmin no longer accepts the API key. Enter a new one.' | t) }}</span>
+    <!-- The key is entered on the Settings page, where the full indicator already is. -->
+    @if (compact()) {
+      <a class="reconnect" routerLink="/settings">{{ 'Enter a new key' | t }}</a>
+    }
   } @else {
     @if (status.running) {
       @if (status.phase === 'importing-details') {
@@ -10,7 +13,7 @@
         <span class="progress">{{ 'Importing activities… {count} activities' | t: { count: status.importedActivities } }}</span>
       }
       @if (status.pausedUntil) {
-        <span class="paused">{{ 'Paused for Strava’s rate limit until {time}' | t: { time: (status.pausedUntil | date: 'd MMM, HH:mm') } }}</span>
+        <span class="paused">{{ 'Garmin had too many requests; waiting until {time}' | t: { time: (status.pausedUntil | date: 'HH:mm:ss') } }}</span>
       }
     } @else {
       @if (!compact()) {

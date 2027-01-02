@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RunningDashboard.Api.Lists;
 using RunningDashboard.Api.Persistence;
-using RunningDashboard.Api.Strava;
+using RunningDashboard.Api.Garmin;
 
 namespace RunningDashboard.Api.Swims;
 
@@ -43,5 +43,5 @@ public static class SwimEndpoints
             .ToListAsync(cancellationToken))
         .Select(a => new SwimResponse(
             a.Id, a.Name, a.StartLocal, a.Distance, a.MovingTime, ListedActivity.SwimPaceOf(a.MovingTime, a.Distance),
-            StravaLinks.Activity(a.Id)))];
+            GarminLinks.Activity(a.Id)))];
 }

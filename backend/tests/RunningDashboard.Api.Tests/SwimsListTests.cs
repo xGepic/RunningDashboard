@@ -59,7 +59,7 @@ public sealed class SwimsListTests
         (swim.Id, swim.StartLocal).ShouldBe((Pool2K, new DateTime(2026, 10, 5, 7, 0, 0)));
         (swim.Distance, swim.MovingTime).ShouldBe((2000, 2400));
         swim.Pace!.Value.ShouldBe(120, 0.0005); // 40 minutes for 20 × 100 m
-        swim.StravaUrl.ShouldBe($"https://www.strava.com/activities/{Pool2K}");
+        swim.GarminUrl.ShouldBe($"https://connect.garmin.com/app/activity/{Pool2K}");
     }
 
     [TestCase("donau", new[] { "Open water Alte Donau" })]
@@ -150,7 +150,7 @@ public sealed class SwimsListTests
         (swim.Distance, swim.MovingTime, swim.ElapsedTime).ShouldBe((2000, 2400, 2700));
         swim.Pace!.Value.ShouldBe(120, 0.0005);
         (swim.AverageHeartRate, swim.MaxHeartRate).ShouldBe((132.4, 158));
-        swim.StravaUrl.ShouldBe($"https://www.strava.com/activities/{Pool2K}");
+        swim.GarminUrl.ShouldBe($"https://connect.garmin.com/app/activity/{Pool2K}");
     }
 
     [Test]
@@ -182,7 +182,7 @@ public sealed class SwimsListTests
     private sealed record SwimTotals(int Swims, double Distance, int MovingTime, double? Pace);
 
     /// <param name="Pace">Seconds per 100 metres.</param>
-    private sealed record SwimItem(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime, double? Pace, string StravaUrl);
+    private sealed record SwimItem(long Id, string Name, DateTime StartLocal, double Distance, int MovingTime, double? Pace, string GarminUrl);
 
     /// <param name="Pace">Seconds per 100 metres.</param>
     private sealed record SwimDetail(
@@ -195,5 +195,5 @@ public sealed class SwimsListTests
         double? Pace,
         double? AverageHeartRate,
         double? MaxHeartRate,
-        string StravaUrl);
+        string GarminUrl);
 }

@@ -10,7 +10,7 @@
         <h1>{{ ride.name }}</h1>
         <p class="subtitle">{{ ride.startLocal | date: 'EEEE d MMMM y, HH:mm' }}</p>
       </div>
-      <a class="btn strava" [href]="ride.stravaUrl" target="_blank" rel="noopener">{{ 'View on Strava ↗' | t }}</a>
+      <a class="btn" [href]="ride.garminUrl" target="_blank" rel="noopener">{{ 'View on Garmin Connect ↗' | t }}</a>
     </header>
 
     <dl class="facts summary" [style.--per-row]="factsPerRow(ride, 6)" [style.--per-row-narrow]="factsPerRow(ride, 4)">

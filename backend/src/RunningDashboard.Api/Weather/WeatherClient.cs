@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace RunningDashboard.Api.Weather;
 
 /// <summary>
-/// The only place that talks to Open-Meteo (open-meteo.com, free and without an API key) for the weather, which Strava
+/// The only place that talks to Open-Meteo (open-meteo.com, free and without an API key) for the weather, which Garmin's list
 /// does not have. Only a place and a time are sent.
 /// </summary>
 public sealed class WeatherClient(HttpClient http, TimeProvider clock, ILogger<WeatherClient> logger)

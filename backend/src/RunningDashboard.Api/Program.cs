@@ -4,6 +4,7 @@ using RunningDashboard.Api;
 using RunningDashboard.Api.Backup;
 using RunningDashboard.Api.Breaks;
 using RunningDashboard.Api.Fitness;
+using RunningDashboard.Api.Garmin;
 using RunningDashboard.Api.GoalRaces;
 using RunningDashboard.Api.Heatmap;
 using RunningDashboard.Api.Overview;
@@ -14,7 +15,6 @@ using RunningDashboard.Api.Rides;
 using RunningDashboard.Api.Runs;
 using RunningDashboard.Api.Settings;
 using RunningDashboard.Api.Shoes;
-using RunningDashboard.Api.Strava;
 using RunningDashboard.Api.Swims;
 using RunningDashboard.Api.Sync;
 using RunningDashboard.Api.Weather;
@@ -33,15 +33,14 @@ if (packaged && builder.Configuration["urls"] is null)
 builder.Services.AddSingleton<TimeProvider>(new OffsetClock(builder.Configuration.GetValue<TimeSpan>("Clock:Offset")));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("RunningDashboard")));
-builder.Services.AddOptions<StravaOptions>().Bind(builder.Configuration.GetSection(StravaOptions.Section));
-builder.Services.AddScoped<StravaAppCredentials>();
-builder.Services.AddHttpClient<StravaClient>();
-builder.Services.AddSingleton<StravaRateLimits>();
+builder.Services.AddOptions<GarminOptions>().Bind(builder.Configuration.GetSection(GarminOptions.Section));
+builder.Services.AddScoped<GarminKey>();
+builder.Services.AddSingleton<GarminSession>();
+builder.Services.AddHttpClient<GarminClient>();
 // A Run's page waits for the temperature, so not for long.
 builder.Services.AddHttpClient<WeatherClient>(client => client.Timeout = TimeSpan.FromSeconds(5));
 builder.Services.AddScoped<ActivityImport>();
 builder.Services.AddScoped<RunDetailImport>();
-builder.Services.AddScoped<ShoeImport>();
 builder.Services.AddOptions<SyncOptions>().Bind(builder.Configuration.GetSection(SyncOptions.Section));
 builder.Services.AddSingleton<SyncWorker>();
 builder.Services.AddHostedService(services => services.GetRequiredService<SyncWorker>());
@@ -61,7 +60,6 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.MapConnectionEndpoints();
-app.MapStravaAuthEndpoints();
 app.MapSyncEndpoints();
 app.MapRunEndpoints();
 app.MapRideEndpoints();

@@ -8,7 +8,7 @@ import { SwimDetailPage } from './swim-detail-page';
 
 const poolSwim: SwimDetail = {
   id: 1, name: 'Lunch Swim', startLocal: '2026-10-11T12:00:00', distance: 2000, movingTime: 2400, elapsedTime: 2700, pace: 120,
-  averageHeartRate: 132.4, maxHeartRate: 158, stravaUrl: 'https://www.strava.com/activities/1',
+  averageHeartRate: 132.4, maxHeartRate: 158, garminUrl: 'https://connect.garmin.com/app/activity/1',
 };
 
 describe('SwimDetailPage', () => {

@@ -1,5 +1,5 @@
 using RunningDashboard.Api.Persistence;
-using RunningDashboard.Api.Strava;
+using RunningDashboard.Api.Garmin;
 
 namespace RunningDashboard.Api.Runs;
 
@@ -33,7 +33,7 @@ internal sealed record RunTotalsResponse(int Runs, double Distance, int MovingTi
 /// <param name="Distance">Metres.</param>
 /// <param name="MovingTime">Seconds.</param>
 /// <param name="Pace">Seconds per kilometre.</param>
-/// <param name="ShoeName">Name of the Shoe logged with the Run, if Strava still lists it.</param>
+/// <param name="ShoeName">Name of the Shoe the Run was run in, if any.</param>
 internal sealed record RunResponse(long Id, string Name, string SportType, DateTime StartLocal, double Distance, int MovingTime, double? Pace, string? ShoeName)
 {
     public static RunResponse From(RunExportResponse run) =>
@@ -58,14 +58,15 @@ internal sealed record RunExportResponse(
     double ElevationGain,
     double? AverageHeartRate,
     double? Cadence,
-    double? RelativeEffort,
+    double? TrainingLoad,
     string? ShoeName,
-    string StravaUrl);
+    string GarminUrl);
 
 /// <param name="AverageHeartRate">Beats per minute; none without a heart-rate recording.</param>
 /// <param name="Detail">"pending", "loaded" or "unavailable": whether Best Efforts and splits are in.</param>
 /// <param name="Route">Google's encoded polyline of the route; none for a Run without GPS.</param>
-/// <param name="MileSplits">Strava's splits per mile, for an Athlete who reads miles; Pace is still per kilometre.</param>
+/// <param name="ShoeId">The Shoe the Run was run in, if any.</param>
+/// <param name="MileSplits">The splits per mile, for an Athlete who reads miles; Pace is still per kilometre.</param>
 internal sealed record RunDetailResponse(
     long Id,
     string Name,
@@ -76,9 +77,10 @@ internal sealed record RunDetailResponse(
     int ElapsedTime,
     double? Pace,
     double ElevationGain,
-    double? RelativeEffort,
+    double? TrainingLoad,
     double? AverageHeartRate,
-    string StravaUrl,
+    string GarminUrl,
+    string? ShoeId,
     string? ShoeName,
     string Detail,
     string? Route,
@@ -99,9 +101,10 @@ internal sealed record RunDetailResponse(
         run.ElapsedTime,
         Run.PaceOf(run.MovingTime, run.Distance),
         run.ElevationGain,
-        run.RelativeEffort,
+        run.TrainingLoad,
         run.AverageHeartRate,
-        StravaLinks.Activity(run.Id),
+        GarminLinks.Activity(run.Id),
+        run.ShoeId,
         shoeName,
         run.DetailStatus.ToString().ToLowerInvariant(),
         run.Route,

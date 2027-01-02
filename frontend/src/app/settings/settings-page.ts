@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
-import { Connection, StravaApp } from '../connection/connection';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { Connection } from '../connection/connection';
 import { AthleteSettings } from '../shared/athlete-settings';
 import { FieldErrors, fieldErrorsOf, formError } from '../shared/field-errors';
 import { DistanceUnit, formatWhole, unitName } from '../shared/format';
@@ -9,7 +9,6 @@ import { Units } from '../shared/units';
 import { SyncIndicator } from '../sync/sync-indicator';
 import { SyncState } from '../sync/sync-state';
 import { Backup } from './backup';
-import { RateLimit, StravaUsage } from './strava-usage';
 import { LocalDate, Translate, languages, t } from '../shared/language';
 
 /** Metres; the most the API takes as the Shoes' Maximum Distance. */
@@ -18,19 +17,9 @@ const maxShoeMaximumDistance = 5_000_000;
 /** For "Enter the distance in miles, e.g. 435." */
 const examples: Record<DistanceUnit, string> = { km: '700', mi: '435' };
 
-/** The rows of the Strava API usage, each with its 15 minutes and then its day. */
-const usageRows: { requests: RateLimit['requests']; readonly label: string }[] = [
-  { requests: 'read', get label() { return t('Reads'); } },
-  { requests: 'all', get label() { return t('All requests'); } },
-];
-const usagePeriods: RateLimit['period'][] = ['fifteen-minutes', 'day'];
-
-/** From this share of a limit on, it is nearly used up. */
-const nearlyUsedUp = 0.8;
-
 /**
- * How the dashboard is shown (the Language, the Distance Unit and the Theme), the Shoes' Maximum Distance, the link to Strava with how much
- * of its rate limits is used, and the backups.
+ * How the dashboard is shown (the Language, the Distance Unit and the Theme), the Shoes' Maximum Distance, the Garmin API key
+ * with the sync, and the backups.
  */
 @Component({
   selector: 'app-settings-page',
@@ -43,8 +32,8 @@ export class SettingsPage {
   protected readonly units = inject(Units);
   protected readonly connection = httpResource<Connection>(() => '/api/connection');
   protected readonly backup = httpResource<Backup>(() => '/api/backup');
-  protected readonly rateLimits = httpResource<StravaUsage>(() => '/api/strava/rate-limits');
   private readonly http = inject(HttpClient);
+  private readonly sync = inject(SyncState);
 
   protected readonly distanceUnits: DistanceUnit[] = ['km', 'mi'];
 
@@ -57,47 +46,15 @@ export class SettingsPage {
   protected readonly maximumDistanceError = signal<string | null>(null);
   protected readonly saving = signal(false);
 
-  /** The Strava API app as typed; the Client ID starts as the one entered before, the secret is never sent back. */
-  protected readonly clientId = linkedSignal(() => this.connection.hasValue() ? (this.connection.value().stravaApp?.clientId ?? '') : '');
-  protected readonly clientSecret = signal('');
-  protected readonly stravaAppErrors = signal<FieldErrors>({});
-  protected readonly savingStravaApp = signal(false);
+  /** The Garmin API key as typed; one saved before is never sent back. */
+  protected readonly apiKey = signal('');
+  protected readonly garminKeyErrors = signal<FieldErrors>({});
+  protected readonly savingGarminKey = signal(false);
   protected readonly formError = formError;
 
   protected readonly backingUp = signal(false);
   /** Why "Back up now" failed, as the backend says; until the next try. */
   protected readonly backupError = signal<string | null>(null);
-
-  protected readonly formatWhole = formatWhole;
-
-  /** Reads and all requests, each with its 15 minutes and its day, and how close each is to its limit. */
-  protected readonly usageRows = computed(() => {
-    const limits = this.rateLimits.hasValue() ? this.rateLimits.value().limits : [];
-    return usageRows
-      .map(({ requests, label }) => ({
-        label,
-        cells: usagePeriods
-          .map((period) => limits.find((l) => l.requests === requests && l.period === period))
-          .filter((limit) => limit !== undefined)
-          .map((limit) => ({
-            ...limit,
-            share: Math.min(100, (limit.used / limit.limit) * 100),
-            level: limit.used >= limit.limit ? 'over' : limit.used >= limit.limit * nearlyUsedUp ? 'near' : null,
-          })),
-      }))
-      .filter((row) => row.cells.length > 0);
-  });
-
-  constructor() {
-    // A sync uses the limits up as it goes: read them again with every new sync status after the first.
-    const sync = inject(SyncState);
-    let first = true;
-    effect(() => {
-      sync.status();
-      if (!first) untracked(() => this.rateLimits.reload());
-      first = false;
-    });
-  }
 
   /** Shown at once; if it cannot be saved, the Theme before comes back, unless another has been picked since. */
   protected pickTheme(theme: Theme): void {
@@ -122,18 +79,21 @@ export class SettingsPage {
     if (!saved) this.maximumDistanceError.set(t('The Maximum Distance could not be saved.'));
   }
 
-  protected saveStravaApp(): void {
-    this.savingStravaApp.set(true);
-    this.stravaAppErrors.set({});
-    this.http.put<StravaApp>('/api/strava/app', { clientId: this.clientId(), clientSecret: this.clientSecret() }).subscribe({
-      next: (stravaApp) => {
-        this.savingStravaApp.set(false);
-        this.clientSecret.set('');
-        this.connection.update((current) => current && { ...current, stravaApp });
+  /** The backend asks Garmin whether it accepts the key before it keeps it, and then starts a sync. */
+  protected saveGarminKey(): void {
+    this.savingGarminKey.set(true);
+    this.garminKeyErrors.set({});
+    this.http.put<Connection>('/api/garmin/key', { apiKey: this.apiKey() }).subscribe({
+      next: (connection) => {
+        this.savingGarminKey.set(false);
+        this.apiKey.set('');
+        this.connection.set(connection);
+        // The backend syncs right after; asking for a sync joins it and starts showing its progress.
+        this.sync.syncNow();
       },
       error: (response: HttpErrorResponse) => {
-        this.savingStravaApp.set(false);
-        this.stravaAppErrors.set(fieldErrorsOf(response, t('The Strava API app could not be saved.')));
+        this.savingGarminKey.set(false);
+        this.garminKeyErrors.set(fieldErrorsOf(response, response.error?.detail ? t(response.error.detail) : t('The API key could not be saved.')));
       },
     });
   }

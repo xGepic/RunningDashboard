@@ -8,7 +8,7 @@ namespace RunningDashboard.Api.Fitness;
 public sealed record FitnessSplit(int Index, double Distance, int MovingTime, double? HeartRate, double? GradeAdjustedSpeed);
 
 /// <summary>One day of Fitness &amp; Freshness.</summary>
-/// <param name="Load">The day's Training Load: the Relative Effort of its Runs, summed.</param>
+/// <param name="Load">The day's Training Load: that of its Runs, summed.</param>
 /// <param name="Fitness">The Training Load averaged over about the last six weeks, recent days weighing more.</param>
 /// <param name="Fatigue">The same over about the last week.</param>
 public sealed record FreshnessDay(DateOnly Date, double Load, double Fitness, double Fatigue)

@@ -4,13 +4,11 @@ using RunningDashboard.Api.Tests.Harness;
 namespace RunningDashboard.Api.Tests;
 
 /// <summary>
-/// While the backend runs, it syncs by itself every hour (Sync:Interval), so a Run uploaded to Strava shows up
+/// While the backend runs, it syncs by itself every hour (Sync:Interval), so a Run the watch uploaded to Garmin shows up
 /// without "Sync now".
 /// </summary>
 public sealed class AutoSyncTests
 {
-    private const string ActivitiesPath = "/api/v3/athlete/activities";
-
     private static readonly TestActivity EveningRun = new(20412345678, "Evening Run", new DateTime(2026, 10, 8, 18, 30, 0), 8000, 2880);
     private static readonly TestActivity MorningRun = new(20512345678, "Morning Run", new DateTime(2026, 10, 9, 7, 0, 0), 6000, 2160);
 
@@ -24,8 +22,7 @@ public sealed class AutoSyncTests
     {
         var browser = await _app.ConnectWithActivitiesAsync(EveningRun);
         var firstSync = await TestApp.WaitForSyncAsync(browser);
-        _app.Strava.RespondWithActivities(ActivitiesPath, MorningRun);
-        _app.Strava.RespondWithFixture(HttpMethod.Get, ActivitiesPath, "activities-empty.json");
+        _app.Garmin.Activities.Add(MorningRun);
 
         _app.Clock.Advance(TimeSpan.FromHours(1));
         await TestApp.WaitForSyncAsync(browser, finishedAfter: firstSync.LastSyncedAt);
@@ -44,11 +41,10 @@ public sealed class AutoSyncTests
     }
 
     [Test]
-    public async Task No_sync_starts_by_itself_while_Strava_needs_to_be_reconnected()
+    public async Task No_sync_starts_by_itself_while_garmin_needs_a_new_key()
     {
         var browser = await _app.ConnectWithActivitiesAsync(EveningRun);
-        _app.Strava.Respond(HttpMethod.Get, ActivitiesPath, () => new HttpResponseMessage(HttpStatusCode.Unauthorized));
-        _app.Strava.Respond(HttpMethod.Post, "/oauth/token", () => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+        _app.Garmin.Key = null;
         await browser.PostAsync("/api/sync", null);
         await TestApp.WaitForStatusAsync(browser, s => !s.Running && s.ReconnectRequired);
 
@@ -72,11 +68,11 @@ public sealed class AutoSyncTests
     /// <summary>Waits a moment (real time) and checks that no sync started in it.</summary>
     private async Task NoSyncStartsAsync(HttpClient browser)
     {
-        var requests = _app.Strava.Requests.Count;
+        var requests = _app.Garmin.Requests.Count;
 
         await Task.Delay(300);
 
-        _app.Strava.Requests.Count.ShouldBe(requests);
+        _app.Garmin.Requests.Count.ShouldBe(requests);
         (await TestApp.WaitForStatusAsync(browser, _ => true)).Running.ShouldBeFalse();
     }
 }

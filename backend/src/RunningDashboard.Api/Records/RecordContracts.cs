@@ -2,7 +2,7 @@ using RunningDashboard.Api.Persistence;
 
 namespace RunningDashboard.Api.Records;
 
-/// <param name="Name">Strava's name for the distance, e.g. "5K" or "Half-Marathon".</param>
+/// <param name="Name">The distance's name, e.g. "5K" or "Half-Marathon".</param>
 /// <param name="Distance">Metres.</param>
 /// <param name="Progression">Each Best Effort that improved the Personal Best, oldest first.</param>
 internal sealed record RecordDistanceResponse(

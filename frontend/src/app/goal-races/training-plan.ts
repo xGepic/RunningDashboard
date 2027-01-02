@@ -34,7 +34,7 @@ export interface PlanDay {
   distance: number | null;
   /** The longest Run of the day, as the API tells it, which makes the day done; never for a rest or swimming day. */
   runId?: number | null;
-  /** That Run's name on Strava, and its metres. */
+  /** That Run's name, and its metres. */
   runName?: string | null;
   runDistance?: number | null;
   /** Whether the day went as planned, as the API tells it: a Run was on it, or a rest day is over without an Activity. */

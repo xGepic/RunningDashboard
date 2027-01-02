@@ -11,7 +11,7 @@
     <p class="error" role="alert">{{ 'Records could not be loaded.' | t }}</p>
   } @else if (records.value(); as records) {
     @if (records.length === 0) {
-      <div class="card empty-card"><p class="empty">{{ "No Best Efforts yet. They come in with each Run's details from Strava." | t }}</p></div>
+      <div class="card empty-card"><p class="empty">{{ "No Best Efforts yet. They are reckoned from each Run's recording." | t }}</p></div>
     } @else {
       @if (featured().length) {
         <section class="featured" [attr.aria-label]="'Main distances' | t">

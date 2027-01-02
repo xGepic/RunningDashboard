@@ -137,3 +137,51 @@
     white-space: nowrap;
   }
 }
+
+.add,
+.rename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.add input {
+  width: 220px;
+}
+
+.rename {
+  flex: 1;
+  flex-wrap: wrap;
+
+  input {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+}
+
+/* What can be done with a Shoe: quiet, under its figures. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--divider);
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: var(--accent-light);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+  }
+}

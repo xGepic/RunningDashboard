@@ -61,7 +61,7 @@ describe('SyncState', () => {
     http.expectNone('/api/sync');
   });
 
-  it('does not sync when the tab comes back into view while Strava waits to be reconnected', () => {
+  it('does not sync when the tab comes back into view while Garmin needs a new API key', () => {
     http.expectOne('/api/sync').flush(idle);
 
     backInViewAt('20:00');

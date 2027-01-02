@@ -10,7 +10,7 @@
         <h1>{{ swim.name }}</h1>
         <p class="subtitle">{{ swim.startLocal | date: 'EEEE d MMMM y, HH:mm' }}</p>
       </div>
-      <a class="btn strava" [href]="swim.stravaUrl" target="_blank" rel="noopener">{{ 'View on Strava ↗' | t }}</a>
+      <a class="btn" [href]="swim.garminUrl" target="_blank" rel="noopener">{{ 'View on Garmin Connect ↗' | t }}</a>
     </header>
 
     <dl class="facts summary" style="--per-row: 6; --per-row-narrow: 3">

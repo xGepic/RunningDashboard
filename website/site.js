@@ -6,7 +6,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const html = document.documentElement;
 const clamp = v => Math.min(1, Math.max(0, v));
 const sstep = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-const TITLE = { de: 'Running Dashboard: meine Läufe von Strava, Woche für Woche', en: 'Running Dashboard: my runs from Strava, week by week' };
+const TITLE = { de: 'Running Dashboard: meine Läufe von Garmin, Woche für Woche', en: 'Running Dashboard: my runs from Garmin, week by week' };
 const isDe = () => html.lang === 'de';
 const phone = matchMedia('(max-width: 760px)');
 export const type = () => phone.matches ? 21 : 13;   // the size of the charts' labels: a phone shows a chart at half the width

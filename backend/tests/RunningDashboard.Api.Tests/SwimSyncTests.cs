@@ -22,16 +22,13 @@ public sealed class SwimSyncTests
     public async Task SetUpAsync()
     {
         _browser = await _app.ConnectWithActivitiesAsync(Pool2K, OpenWater, AquaJogging, Lake3K);
-        var firstSync = await TestApp.WaitForSyncAsync(_browser);
 
-        _app.Clock.Advance(TimeSpan.FromHours(1));
-        _app.Strava.RespondWithFixture(HttpMethod.Get, "/api/v3/athlete/activities", "activities-empty.json");
-        _app.Strava.RespondWithActivities(
-            FakeStrava.RecentActivitiesPath,
+        // Lake 3k is no longer listed either, but it is older than all that are.
+        _app.Garmin.Activities.Clear();
+        _app.Garmin.Activities.AddRange(
             Pool2K with { Name = "Pool 2k, 50 m lane" },
             AquaJogging with { SportType = "Run" });
-        await _browser.PostAsync("/api/sync", null);
-        await TestApp.WaitForSyncAsync(_browser, finishedAfter: firstSync.LastSyncedAt);
+        await _app.SyncAgainAsync(_browser);
     }
 
     [TearDown]
@@ -44,7 +41,7 @@ public sealed class SwimSyncTests
     }
 
     [Test]
-    public async Task A_swim_deleted_on_strava_is_removed()
+    public async Task A_swim_deleted_on_garmin_is_removed()
     {
         (await NamesAsync("/api/swims")).ShouldNotContain("Open water");
     }

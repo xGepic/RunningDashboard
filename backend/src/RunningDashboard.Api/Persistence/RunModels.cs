@@ -8,6 +8,6 @@ public enum RunDetailStatus
     /// <summary>Best Efforts and splits are stored.</summary>
     Loaded,
 
-    /// <summary>Strava no longer had the detailed Activity (it answered 404).</summary>
+    /// <summary>Garmin has no recording of the Activity, or one that cannot be read.</summary>
     Unavailable,
 }

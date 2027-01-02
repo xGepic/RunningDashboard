@@ -21,13 +21,12 @@ namespace RunningDashboard.Api.Tests;
 ///
 /// Silvesterlauf and New Year Run share a Training Week (Mon 30 Dec 2024 to Sun 5 Jan 2025); so do Last Run and the
 /// first days of 2026. The Half Race is the Goal Race "Spring Half" on 15 Mar 2025, Target Time 2:00:00. Also a Ride
-/// and a Swim in 2025, and a Swim in 2024.
+/// and a Swim in 2025, and a Swim in 2024. A recording yields the other standard distances it is long enough for
+/// too; the tests look at the 5K and the Half-Marathon.
 /// </summary>
 [FixtureLifeCycle(LifeCycle.SingleInstance)]
 public sealed class YearReviewTests
 {
-    private const string Pegasus = "g31444377";
-    private const string Adizero = "g33395946";
     private const long FirstRun = 1;
     private const long SundayRun = 5;
     private const long HalfRace = 6;
@@ -39,27 +38,43 @@ public sealed class YearReviewTests
     [OneTimeSetUp]
     public async Task OneTimeSetUpAsync()
     {
-        _app.Strava.RespondWithFixture(HttpMethod.Get, "/api/v3/athlete", "athlete.json");
         _browser = await _app.ConnectWithActivitiesAsync(
             new TestActivity(FirstRun, "First Run", new DateTime(2024, 12, 10, 18, 0, 0), 10000, 3600, BestEfforts: [new("5K", 5000, 1560)]),
             new TestActivity(2, "Silvesterlauf", new DateTime(2024, 12, 31, 14, 0, 0), 12000, 4320),
             new TestActivity(20, "Old Swim", new DateTime(2024, 7, 1, 12, 0, 0), 1000, 1500, "Swim"),
-            new TestActivity(3, "New Year Run", new DateTime(2025, 1, 2, 10, 0, 0), 12000, 4200, GearId: Pegasus),
-            new TestActivity(4, "Tuesday Run", new DateTime(2025, 1, 7, 18, 0, 0), 15000, 5400, GearId: Adizero),
-            new TestActivity(SundayRun, "Sunday Run", new DateTime(2025, 1, 12, 9, 0, 0), 16000, 5700, GearId: Adizero,
+            new TestActivity(3, "New Year Run", new DateTime(2025, 1, 2, 10, 0, 0), 12000, 4200),
+            new TestActivity(4, "Tuesday Run", new DateTime(2025, 1, 7, 18, 0, 0), 15000, 5400),
+            new TestActivity(SundayRun, "Sunday Run", new DateTime(2025, 1, 12, 9, 0, 0), 16000, 5700,
                 BestEfforts: [new("5K", 5000, 1500)]),
-            new TestActivity(HalfRace, "Half Race", new DateTime(2025, 3, 15, 9, 0, 0), 30000, 10800, GearId: Pegasus,
+            new TestActivity(HalfRace, "Half Race", new DateTime(2025, 3, 15, 9, 0, 0), 30000, 10800,
                 BestEfforts: [new("5K", 5000, 1520), new("Half-Marathon", 21097, 7000)]),
             new TestActivity(21, "Danube Ride", new DateTime(2025, 5, 1, 10, 0, 0), 50000, 7200, "Ride"),
             new TestActivity(22, "Lake Swim", new DateTime(2025, 6, 1, 10, 0, 0), 1500, 2000, "Swim"),
             new TestActivity(7, "Last Run", new DateTime(2025, 12, 30, 8, 0, 0), 5000, 1800),
             new TestActivity(8, "Spring Run", new DateTime(2026, 2, 1, 9, 0, 0), 10000, 3500));
 
+        await WearAsync("Nike Pegasus 41", 3, HalfRace);
+        await WearAsync("Adidas Adizero SL2", 4, SundayRun);
         _goalRaceId = (await _browser.CreateGoalRaceAsync(new GoalRaceRequest("Spring Half", new DateOnly(2025, 3, 15), 21097, 7200, 12))).Id;
     }
 
     [OneTimeTearDown]
     public async Task OneTimeTearDownAsync() => await _app.DisposeAsync();
+
+    /// <summary>Adds a Shoe and says that <paramref name="runs"/> were run in it.</summary>
+    private async Task WearAsync(string shoe, params long[] runs)
+    {
+        var added = await _browser.PostAsJsonAsync("/api/shoes", new { name = shoe });
+        var id = (await added.Content.ReadFromJsonAsync<AddedShoe>())!.Id;
+        foreach (var run in runs)
+            (await _browser.PutAsJsonAsync($"/api/runs/{run}/shoe", new { shoeId = id })).EnsureSuccessStatusCode();
+    }
+
+    private sealed record AddedShoe(string Id);
+
+    /// <summary>The Personal Bests over the distances the Runs above name.</summary>
+    private static List<PersonalBest> Named(IEnumerable<PersonalBest> personalBests) =>
+        [.. personalBests.Where(b => b.Name is "5K" or "Half-Marathon")];
 
     [Test]
     public async Task A_finished_year_is_compared_with_the_whole_year_before()
@@ -90,7 +105,7 @@ public sealed class YearReviewTests
     [Test]
     public async Task Personal_bests_are_the_years_fastest_best_efforts_that_were_one_when_run_with_the_one_before()
     {
-        (await ReviewAsync(2025)).PersonalBests.ShouldBe([
+        Named((await ReviewAsync(2025)).PersonalBests).ShouldBe([
             new PersonalBest("5K", 5000, 1500, 1560, SundayRun, "Sunday Run", new DateTime(2025, 1, 12, 9, 0, 0)),
             new PersonalBest("Half-Marathon", 21097, 7000, null, HalfRace, "Half Race", new DateTime(2025, 3, 15, 9, 0, 0)),
         ]);
@@ -124,7 +139,7 @@ public sealed class YearReviewTests
 
         review.From.ShouldBe(new DateOnly(2024, 12, 10));
         review.PreviousYear.ShouldBeNull();
-        review.PersonalBests.ShouldBe([new PersonalBest("5K", 5000, 1560, null, FirstRun, "First Run", new DateTime(2024, 12, 10, 18, 0, 0))]);
+        Named(review.PersonalBests).ShouldBe([new PersonalBest("5K", 5000, 1560, null, FirstRun, "First Run", new DateTime(2024, 12, 10, 18, 0, 0))]);
         review.BiggestWeek.ShouldBe(new Week(new DateOnly(2024, 12, 30), new DateOnly(2024, 12, 31), 1, 12000));
         (review.Rides, review.Swims).ShouldBe((0, 1));
     }

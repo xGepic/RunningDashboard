@@ -1,7 +1,7 @@
 namespace RunningDashboard.Api.Persistence;
 
 /// <summary>
-/// Strava's fastest time over a standard distance within one Run, including parts of longer Runs.
+/// The fastest time over a standard distance within one Run, including parts of longer Runs, reckoned from its recording.
 /// </summary>
 public sealed class BestEffort
 {
@@ -9,7 +9,7 @@ public sealed class BestEffort
 
     public long RunId { get; set; }
 
-    /// <summary>Strava's name for the distance, e.g. "5K" or "Half-Marathon".</summary>
+    /// <summary>The distance's name, e.g. "5K" or "Half-Marathon".</summary>
     public required string Name { get; set; }
 
     /// <summary>Metres.</summary>

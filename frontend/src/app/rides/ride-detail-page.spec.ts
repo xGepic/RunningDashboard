@@ -9,7 +9,7 @@ import { RideDetailPage } from './ride-detail-page';
 const zwiftRide: RideDetail = {
   id: 1, name: 'Zwift Watopia', sportType: 'VirtualRide', startLocal: '2026-10-11T19:00:00', distance: 30000, movingTime: 3600,
   elapsedTime: 3700, speed: 30, maxSpeed: 52.3, elevationGain: 310, averageHeartRate: null, maxHeartRate: null, averagePower: 182.5,
-  averageCadence: null, route: null, stravaUrl: 'https://www.strava.com/activities/1',
+  averageCadence: null, route: null, garminUrl: 'https://connect.garmin.com/app/activity/1',
 };
 
 describe('RideDetailPage', () => {

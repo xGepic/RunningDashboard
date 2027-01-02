@@ -31,8 +31,8 @@ internal sealed record FitnessMonthResponse(int Year, int Month, double? Cadence
 internal sealed record FreshnessResponse(IReadOnlyList<FreshnessDayResponse> Days, IReadOnlyList<FreshnessRaceResponse> Races);
 
 /// <summary>One day of Fitness &amp; Freshness, each figure to one decimal.</summary>
-/// <param name="Load">The day's Training Load: the Relative Effort of its Runs, summed.</param>
-/// <param name="RunId">The day's hardest Run, by Relative Effort; none on a day without a Run.</param>
+/// <param name="Load">The day's Training Load: that of its Runs, summed.</param>
+/// <param name="RunId">The day's hardest Run, by Training Load; none on a day without a Run.</param>
 /// <param name="RunName">Its name.</param>
 internal sealed record FreshnessDayResponse(DateOnly Date, double Load, double Fitness, double Fatigue, double Form, long? RunId, string? RunName)
 {

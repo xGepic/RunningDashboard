@@ -4,8 +4,8 @@ using RunningDashboard.Api.Tests.Harness;
 namespace RunningDashboard.Api.Tests;
 
 /// <summary>
-/// Like Runs, Rides among the 20 most recent Activities are rechecked on every sync (ADR 0002). The scenario: since
-/// the first import, the Athlete, on Strava, renamed the Kahlenberg climb, deleted the Zwift Watopia ride, turned the
+/// Like Runs, Rides among the most recent Activities are rechecked on every sync (ADR 0002). The scenario: since
+/// the first import, the Athlete, on Garmin Connect, renamed the Kahlenberg climb, deleted the Zwift Watopia ride, turned the
 /// Commute ride into a Run and the Evening Run into a Ride.
 /// </summary>
 public sealed class RideSyncTests
@@ -23,17 +23,14 @@ public sealed class RideSyncTests
     public async Task SetUpAsync()
     {
         _browser = await _app.ConnectWithActivitiesAsync(KahlenbergClimb, EveningRun, ZwiftWatopia, Commute, GravelMarchfeld);
-        var firstSync = await TestApp.WaitForSyncAsync(_browser);
 
-        _app.Clock.Advance(TimeSpan.FromHours(1));
-        _app.Strava.RespondWithFixture(HttpMethod.Get, "/api/v3/athlete/activities", "activities-empty.json");
-        _app.Strava.RespondWithActivities(
-            FakeStrava.RecentActivitiesPath,
+        // Gravel Marchfeld is no longer listed either, but it is older than all that are.
+        _app.Garmin.Activities.Clear();
+        _app.Garmin.Activities.AddRange(
             KahlenbergClimb with { Name = "Kahlenberg climb in the rain" },
             EveningRun with { SportType = "Ride" },
             Commute with { SportType = "Run" });
-        await _browser.PostAsync("/api/sync", null);
-        await TestApp.WaitForSyncAsync(_browser, finishedAfter: firstSync.LastSyncedAt);
+        await _app.SyncAgainAsync(_browser);
     }
 
     [TearDown]
@@ -46,7 +43,7 @@ public sealed class RideSyncTests
     }
 
     [Test]
-    public async Task A_ride_deleted_on_strava_is_removed()
+    public async Task A_ride_deleted_on_garmin_is_removed()
     {
         (await RideNamesAsync()).ShouldNotContain("Zwift Watopia");
     }

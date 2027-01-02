@@ -72,7 +72,7 @@ public sealed class RaceResultTests
     [Test]
     public async Task The_official_half_marathon_distance_matches_stravas_half_marathon_best_effort()
     {
-        // Strava's half marathon is 21,097 m; the Goal Race has the official 21,097.5 m.
+        // The half marathon Best Effort is over 21,097 m; the Goal Race has the official 21,097.5 m.
         var halfMarathon = new TestActivity(
             1, "Half marathon", new DateTime(2026, 4, 12, 9, 0, 0), 21150, 6640,
             BestEfforts: [new("20K", 20000, 6290), new("Half-Marathon", 21097, 6620)]);
@@ -87,12 +87,11 @@ public sealed class RaceResultTests
     [Test]
     public async Task While_the_race_runs_best_efforts_are_still_loading_the_race_result_is_pending()
     {
-        _app.Strava.RespondWithActivities("/api/v3/athlete/activities", Finisher);
-        _app.Strava.RespondWithFixture(HttpMethod.Get, "/api/v3/athlete/activities", "activities-empty.json");
-        // Strava has not answered with the marathon's detail yet.
-        _app.Strava.RespondWithFixtureAfter(new TaskCompletionSource().Task, HttpMethod.Get, $"/api/v3/activities/{Finisher.Id}", "activities-empty.json");
+        _app.Garmin.Activities.Add(Finisher);
+        // Garmin has not answered with the marathon's recording yet.
+        _app.Garmin.RespondAfter(new TaskCompletionSource().Task, HttpMethod.Get, FakeGarmin.RecordingPath(Finisher.Id));
         var browser = _app.CreateBrowser();
-        await _app.ConnectStravaAsync(browser);
+        await TestApp.ConnectGarminAsync(browser);
         await TestApp.WaitForStatusAsync(browser, s => s.Phase == "importing-details");
 
         var race = await browser.CreateGoalRaceAsync(new GoalRaceRequest("Vienna Marathon", new DateOnly(2026, 9, 27), Marathon, 5 * 3600, 14));

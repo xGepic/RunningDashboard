@@ -17,10 +17,28 @@ namespace RunningDashboard.Api.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
+            modelBuilder.Entity("RunningDashboard.Api.Persistence.ActivityRecordingFile", b =>
+                {
+                    b.Property<long>("ActivityId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Zip")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.HasKey("ActivityId");
+
+                    b.ToTable("ActivityRecordingFiles");
+                });
+
             modelBuilder.Entity("RunningDashboard.Api.Persistence.AthleteSettings", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("CurrentShoeId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("DistanceUnit")
                         .IsRequired()
@@ -101,6 +119,24 @@ namespace RunningDashboard.Api.Persistence.Migrations
                     b.ToTable("Breaks");
                 });
 
+            modelBuilder.Entity("RunningDashboard.Api.Persistence.GarminConnection", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApiKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("ConnectedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GarminConnections");
+                });
+
             modelBuilder.Entity("RunningDashboard.Api.Persistence.GoalRace", b =>
                 {
                     b.Property<int>("Id")
@@ -137,6 +173,9 @@ namespace RunningDashboard.Api.Persistence.Migrations
                     b.Property<long>("Id")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTimeOffset?>("DetailFetchedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("Distance")
                         .HasColumnType("REAL");
 
@@ -155,6 +194,9 @@ namespace RunningDashboard.Api.Persistence.Migrations
 
                     b.Property<string>("RawSummaryJson")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Route")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("SportType")
@@ -198,6 +240,9 @@ namespace RunningDashboard.Api.Persistence.Migrations
                     b.Property<double>("ElevationGain")
                         .HasColumnType("REAL");
 
+                    b.Property<bool>("HasRecording")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("MovingTime")
                         .HasColumnType("INTEGER");
 
@@ -205,15 +250,12 @@ namespace RunningDashboard.Api.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("RawDetailJson")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("RawSummaryJson")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<double?>("RelativeEffort")
-                        .HasColumnType("REAL");
+                    b.Property<string>("Route")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("ShoeId")
                         .HasMaxLength(50)
@@ -242,6 +284,9 @@ namespace RunningDashboard.Api.Persistence.Migrations
                     b.Property<bool>("Trainer")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double?>("TrainingLoad")
+                        .HasColumnType("REAL");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StartLocal");
@@ -257,16 +302,9 @@ namespace RunningDashboard.Api.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
-                    b.Property<double>("Distance")
-                        .HasColumnType("REAL");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("RawJson")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("Retired")
@@ -312,70 +350,10 @@ namespace RunningDashboard.Api.Persistence.Migrations
                     b.ToTable("Split");
                 });
 
-            modelBuilder.Entity("RunningDashboard.Api.Persistence.StravaApp", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("ClientId")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ClientSecret")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("StravaApps");
-                });
-
-            modelBuilder.Entity("RunningDashboard.Api.Persistence.StravaConnection", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("AccessToken")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTimeOffset>("AccessTokenExpiresAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<long>("AthleteId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateTimeOffset>("ConnectedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("RefreshToken")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("StravaConnections");
-                });
-
             modelBuilder.Entity("RunningDashboard.Api.Persistence.SyncState", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
-
-                    b.Property<DateTime?>("ImportCursor")
-                        .HasColumnType("TEXT");
 
                     b.Property<bool>("InitialImportCompleted")
                         .HasColumnType("INTEGER");
@@ -384,9 +362,6 @@ namespace RunningDashboard.Api.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTimeOffset?>("LastSyncedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime?>("LatestActivityStart")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("ReconnectRequired")
